@@ -35,7 +35,7 @@ Automated (candidate source `9ce26ee`)
 - [x] Completion sounds reproduce from source (6 files, 125,064 bytes)
 - [x] `flutter build apk --debug`, `flutter build apk --release` in a worktree without the key (debug-signed, never distributed)
 - [x] `flutter build ios --simulator`, `flutter build ios --release --no-codesign` (1.3.0 / 4), iOS About and v1.2 smokes on the simulator
-- [ ] Historical iOS integration smokes of phases 3–6: stale, fail identically on the baseline `138fc6f` (deferred; not a blocker)
+- [ ] Historical iOS integration smokes of phases 3–6: stale, fail identically on the baseline `138fc6f` (deferred; not a blocker; **owner-accepted as pre-existing** at Gate I, no iOS release planned)
 
 Signed candidate
 
@@ -59,27 +59,33 @@ Emulator (disposable AVDs, synthetic data)
 - [x] Sounds: one playback per completion, Perfect Day once, preview, none when off, on silent, on Do Not Disturb or on restore; no audio focus
 - [x] Per-UID network: zero bytes until **Check for updates** is tapped; one request; "newer than the latest published v1.2.0"
 
-Physical Android (OnePlus): **Gate I executed 29–30 Nov 2026** (owner-authorized; [PHASE_12I.md § V](PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution)); Gate I decision: owner
+Physical Android (OnePlus): **Gate I executed 29–30 Nov 2026** (owner-authorized; [PHASE_12I.md § V](PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution)); **Gate I APPROVED WITH DOCUMENTED DEFERRALS by the owner on 30 Nov 2026** ([§ W](PHASE_12I.md#w-gate-i--owner-final-decision-30-november-2026)). Merge and publication not authorized by it
 
 - [x] Device identity, installed official v1.2.0 (3) byte-identical to the published asset, its signer, first-install time
 - [x] Pre-upgrade backup exported in v1.2.0 (format 3), verified, kept on the phone and off-device
 - [x] `adb install -r` of the signed candidate (no `-d`, no uninstall, no data clear): Success, same signer, `firstInstallTime` unchanged
 - [x] Real v6 → v7 migration: the same user data as the pre-upgrade backup (136 / 136 values)
 - [x] Physical smoke of the v1.3 features, read-only on the owner's real Arc (ordering, saved setup, Pause, Restart and Delete: emulator only)
-- [x] Sounds on ringer, silent, vibrate, Do Not Disturb, with music and with Bluetooth, heard by the owner; wired headphones and the Perfect Day sound **not run**; the 1 s rule not reproducible (U-4)
-- [ ] TalkBack swipe order, double-tap, speech continuity during a sound (U-1, U-2): **NOT RUN, owner-elected deferral**
+- [x] Sounds on ringer, silent, vibrate, Do Not Disturb, with music and with Bluetooth, heard by the owner (U-4)
+- [ ] Wired headphones: **NOT RUN** (none available); owner-accepted as not run
+- [ ] Perfect Day completion sound on the phone: **NOT RUN** (needs a real Perfect Day); owner-accepted as not run, automated and emulator coverage retained
+- [ ] One-second never-late cutoff on the phone: **NOT REPRODUCIBLE** (58–129 ms); owner-accepted, automated coverage retained
+- [ ] TalkBack swipe order, double-tap, speech continuity during a sound (U-1, U-2): **NOT RUN; WAIVED by the owner for v1.3.0 only** (not a pass)
 - [x] Phone timings (U-8): cold launch 421 / 476 ms; sound start 58–129 ms
-- [x] Large text, landscape, reduced motion; Focus Guard live; update check; one reboot; settings restored; final format-4 preservation check
+- [x] Large text, landscape, reduced motion; Focus Guard live (permission, measurement, one nudge, paused state, restore); update check; one reboot; settings restored; final format-4 preservation check
+- [x] OxygenOS delayed Focus Guard's background check while NextRep was closed (it ran when the app opened): **owner-accepted limitation**, stated in the release notes; a timely nudge with the app closed was not demonstrated
 
 Documents and review
 
 - [x] Release notes [releases/v1.3.0.md](releases/v1.3.0.md) (status: release candidate, not published)
 - [x] README, CHANGELOG, PRIVACY, DIRECT_DISTRIBUTION, PROJECT_STATE updated; [PHASE_12I.md](PHASE_12I.md)
 - [x] Secret audit: no keystore, `key.properties`, password, token, APK, `.sha256`, personal backup, database or device dump tracked ([PHASE_12I.md § S](PHASE_12I.md#s-secret-artifact-and-data-audit))
-- [ ] CI green on the final PR head (see the PR)
-- [ ] Owner: independent review, Gate I decision, then merge
+- [x] Previously verified exact-head CI: run [46437486342](https://github.com/arunachaleswaranms/NextRep/actions/runs/46437486342) on `9282497`, both jobs successful (before the Gate I sign-off commit)
+- [ ] Both CI jobs ("Format, analyze and test", "Android builds and permission audit") successful on the **final PR head proposed for merge**: checked live and recorded on PR #32, not in this file
+- [x] Owner: Gate I decision: **approved with documented deferrals** (30 Nov 2026)
+- [ ] Owner: independent review, then merge
 
-Publication: separate owner authorization (Gate P), **not started**
+Publication: separate owner authorization (Gate P), **not authorized; not started**
 
 - [ ] On merged `main`: `flutter clean` + release script; SHA-256 byte-identical to `a7067597…54ec7f`
 - [ ] Tag `v1.3.0` (annotated) on the merge commit; draft with exactly `NextRep-v1.3.0-android.apk` and `.sha256`, downloaded and compared, then published as a full release

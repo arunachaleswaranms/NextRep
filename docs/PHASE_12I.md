@@ -15,12 +15,14 @@ version (`1.3.0+4`).
 | Gate | What | Status |
 |---|---|---|
 | I (emulator and desktop) | Source, automated suite, signed candidate, reproducibility, signed upgrade rehearsal, backups, Focus Guard, functional regression | **done here** (§§ C–P) |
-| I (physical) | Owner-authorized signed in-place upgrade on the owner's OnePlus; U-1, U-2, U-4, U-8 | **Executed 29–30 Nov 2026** (owner-authorized; [§ V](#v-physical-oneplus-qualification-gate-i-execution)): upgrade, migration, preservation, sounds heard by the owner, display, Focus Guard, update check and reboot PASS; **U-1 and U-2 (TalkBack) NOT RUN, owner-elected deferral**; wired headphones and the Perfect Day sound NOT RUN. Gate I decision: **the owner's** |
+| I (physical) | Owner-authorized signed in-place upgrade on the owner's OnePlus; U-1, U-2, U-4, U-8 | **Executed 29–30 Nov 2026** (owner-authorized; [§ V](#v-physical-oneplus-qualification-gate-i-execution)): upgrade, migration, preservation, sounds heard by the owner, display, Focus Guard, update check and reboot PASS; **U-1 and U-2 (TalkBack) NOT RUN, owner-elected deferral**; wired headphones and the Perfect Day sound NOT RUN. **APPROVED WITH DOCUMENTED DEFERRALS by the owner on 30 Nov 2026** ([§ W](#w-gate-i--owner-final-decision-30-november-2026)); TalkBack U-1 / U-2 waived for v1.3.0, not passed |
 | Review and merge | Independent review of the Phase 12I PR; owner merge | not started |
 | P | Rebuild of merged `main`, byte identity, tag, draft, publication | **not authorized; not started** ([§ T](#t-publication-boundary-gate-p)) |
 
 Results use **PASS**, **FIXED AND RETESTED**, **DEFERRED WITH REASON**,
-**NOT RUN** and **BLOCKER**. Every PASS below was measured in this phase,
+**NOT RUN**, **NOT REPRODUCIBLE** and **BLOCKER**; the owner's Gate I
+decisions add **WAIVED** and **OWNER-ACCEPTED LIMITATION** ([§ W](#w-gate-i--owner-final-decision-30-november-2026)),
+which never turn an item into a PASS. Every PASS below was measured in this phase,
 on this phase's source or candidate; nothing is carried over from an
 earlier phase's evidence.
 
@@ -59,7 +61,7 @@ Work happened in a new worktree `~/labs/NextRep-12I` on
 | 11 | D-1, D-2, C-1, C-2 on the signed candidate | real UI, pixel contrast, DB | § L | PASS | — | — |
 | 12 | Sounds: silent, DND, ringer, off, preview, no focus | `dumpsys audio` playback events; on the phone, the owner listening | § M, § V5 | PASS (emulator); PASS on the phone, heard by the owner (wired headphones and Perfect Day sound NOT RUN) | U-1 deferred by the owner | given (Gate I, 29–30 Nov) |
 | 13 | Manual update check with an installed candidate | per-UID netstats, live GitHub | § K | PASS | — | — |
-| 14 | Physical OnePlus signed upgrade, TalkBack, headphones, OxygenOS, timings | owner-authorized `adb install -r` over wireless debugging; private UI baseline and backups; owner listening | § V | PASS (§ V13); **U-1, U-2 NOT RUN: owner-elected deferral** | U-1, U-2 deferred; Focus Guard's background nudge on OxygenOS not observed | given 29–30 Nov 2026; Gate I decision pending |
+| 14 | Physical OnePlus signed upgrade, TalkBack, headphones, OxygenOS, timings | owner-authorized `adb install -r` over wireless debugging; private UI baseline and backups; owner listening | § V | PASS for the items run (§ V13); **U-1, U-2 NOT RUN: waived by the owner for v1.3.0** (§ W) | U-1, U-2 waived for v1.3.0 (not run); Focus Guard's background nudge on OxygenOS not observed (owner-accepted limitation) | given 29–30 Nov 2026; **Gate I approved with documented deferrals, 30 Nov 2026** ([§ W](#w-gate-i--owner-final-decision-30-november-2026)) |
 | 15 | Release documents | review | § Q | PASS | — | — |
 | 16 | Secrets and artifacts kept out of Git | diff and tracked-file audit | § S | PASS | — | — |
 | 17 | No publication | — | § T | held | — | **Gate P** |
@@ -514,7 +516,8 @@ on the phone (§ V5).
 ## R. Gate I: physical-device authorization request
 
 **Status: authorized and executed** on 29–30 November 2026; results in
-[§ V](#v-physical-oneplus-qualification-gate-i-execution). The request below was first put to the owner on 25
+[§ V](#v-physical-oneplus-qualification-gate-i-execution); **approved with documented deferrals** on 30
+November 2026 ([§ W](#w-gate-i--owner-final-decision-30-november-2026)). The request below was first put to the owner on 25
 November 2026, after the emulator qualification and with PR #32 open. The
 owner's decision then: **"Not now: keep Gate I pending."** At that time nothing was
 installed on, removed from or changed on any physical device; the phone
@@ -566,8 +569,9 @@ Gate I upgrade of the owner's own phone (§ V).
 The planned order after this PR:
 
 1. Independent review of the Phase 12I PR.
-2. Owner's Gate I decision on § V, including the deferred TalkBack
-   items (U-1, U-2).
+2. Owner's Gate I decision: **done**, approved with documented deferrals
+   on 30 Nov 2026 ([§ W](#w-gate-i--owner-final-decision-30-november-2026)). It authorizes neither the merge nor
+   publication.
 3. Owner merges.
 4. Post-merge CI green.
 5. Rebuild the merged `main` with the permanent key (`flutter clean` +
@@ -581,15 +585,22 @@ The planned order after this PR:
 
 ## U. Known limitations
 
-- **TalkBack on the phone not run (U-1, U-2)**: the owner elected to
-  defer it; TalkBack was qualified on the emulator only (Phase 12H).
-- Not run on the phone: wired headphones, the Perfect Day sound, and
-  ordering / saved setup / Pause / Restart / Delete on the owner's real
-  Arc (emulator only). The 1 s sound cutoff was not reproducible there.
-- OxygenOS deferred Focus Guard's background check while NextRep was
-  closed; the nudge came when the app was opened (§ V8).
+- **TalkBack on the phone not run (U-1, U-2)**: **waived by the owner for
+  v1.3.0** (§ W); not a pass. TalkBack was only exercised on the
+  emulator in Phase 12H (explore-by-touch; swipe order and speech
+  continuity couldn't be judged there).
+- Not run on the phone: wired headphones and the Perfect Day sound
+  (**owner-accepted as not run**), and ordering / saved setup / Pause /
+  Restart / Delete on the owner's real Arc (emulator only). The 1 s sound
+  cutoff was **not reproducible** there (owner-accepted; automated
+  coverage retained).
+- **OxygenOS delayed Focus Guard's background check** while NextRep was
+  closed; it ran, and the nudge came, when the app was opened (§ V8). A
+  timely nudge with NextRep closed was not demonstrated on the phone.
+  **Owner-accepted limitation**, stated in the release notes.
 - Four historical iOS integration smokes (phases 3–6) are stale and fail
-  the same way on the baseline (§ E3).
+  the same way on the baseline (§ E3); **owner-accepted as pre-existing**
+  (no iOS release planned).
 - From Phase 12H, unchanged: U-3 reorder drag animation under reduced
   motion (H-3); U-5 iOS sound and VoiceOver (no iOS release); U-6 G-R1
   residual (≤ ~300 ms, non-router transition); U-7 a clock set back on
@@ -881,3 +892,61 @@ re-hashed unchanged. **PASS.**
 
 No BLOCKER. No code changed, so the qualified APK is still exactly
 `a7067597…54ec7f`.
+
+## W. Gate I — Owner Final Decision (30 November 2026)
+
+**The owner explicitly approved Phase 12I Gate I for NextRep v1.3.0 on
+30 November 2026: APPROVED WITH DOCUMENTED DEFERRALS.** The decision
+accepts the physical OnePlus qualification completed on 29–30 November
+2026 (§ V) and the exceptions below. It follows the owner's 25 November
+decision to defer the physical upgrade ("Not now", § R) and the
+authorization of 29 November (§ V2).
+
+| Item | Evidence | Owner decision |
+|---|---|---|
+| Physical signed v1.2.0 → v1.3.0 upgrade | § V3 (PASS) | **APPROVED** |
+| v6 → v7 migration and data preservation | § V4, § V12 (PASS) | **APPROVED** |
+| Physical audio and Bluetooth results | § V5 (PASS, heard by the owner) | **APPROVED** |
+| TalkBack U-1: speech continuity during completion sounds | NOT RUN | **WAIVED for v1.3.0; NOT RUN** |
+| TalkBack U-2: swipe order and double-tap activation | NOT RUN | **WAIVED for v1.3.0; NOT RUN** |
+| Physical Perfect Day completion sound | NOT RUN (§ V5) | **ACCEPTED AS NOT RUN**; automated and emulator coverage (§ M) retained |
+| Wired headphones | NOT RUN (§ V5) | **ACCEPTED AS NOT RUN**; none available during qualification |
+| One-second never-late cutoff | NOT REPRODUCIBLE on the phone (§ V5) | **ACCEPTED AS NOT REPRODUCIBLE**; automated coverage (`completion_feedback_test`) retained |
+| OxygenOS Focus Guard background delay | § V8 | **ACCEPTED WITH DOCUMENTED LIMITATION** |
+| Four historical iOS integration smoke failures | § E3 | **ACCEPTED AS PRE-EXISTING**; no iOS release planned |
+| **Gate I overall** | §§ C–V | **APPROVED WITH DOCUMENTED DEFERRALS** |
+| Phase 12I merge | — | **NOT AUTHORIZED** by this decision |
+| Gate P publication | § T | **NOT AUTHORIZED** |
+
+What this decision does and doesn't mean:
+
+1. **TalkBack U-1 and U-2 remain untested on a phone.** The waiver applies
+   to v1.3.0 release qualification only. It does not establish that
+   TalkBack works correctly with NextRep, and it does not prevent future
+   testing. Nothing above records them as PASS.
+2. **OxygenOS background delay.** On the owner's OnePlus the Usage Access
+   flow, the scheduled worker, the usage measurement, exactly one
+   budget-reached nudge, the paused state without Usage Access and the
+   restore of the original settings all behaved as specified. But
+   OxygenOS held the scheduled background check while NextRep stayed
+   closed, and the check ran when NextRep was opened. A timely nudge
+   with NextRep closed was **not demonstrated**. This is an observed
+   Android / OxygenOS background-scheduling limitation, not evidence that
+   the app always runs on time; the release notes say so to users.
+3. **Data preservation.** The real-device upgrade kept the owner's
+   original data: 136 / 136 values identical between the pre-upgrade
+   format-3 and the post-upgrade format-4 backups (§ V4), and all 134
+   original values unchanged in the final format-4 backup after the
+   tests and the reboot (§ V12). The only additions came from the
+   owner-approved tests (§ V6).
+4. **No further device work** is needed for this decision: no further
+   install, backup, restore, reboot or setting change on the phone.
+5. **No defect** in the application was found during the physical
+   qualification; no packaged code changed after the candidate source
+   `9ce26ee`, and the qualified APK stays `NextRep-v1.3.0-android.apk`,
+   68,142,073 bytes, SHA-256
+   `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`,
+   signer `65b70cd096d1bbf2c0f50ee02f4b55974625cc4cdbead739225f0675afc8f0ba`.
+6. **Gate I does not authorize merging or publication.** Merging PR #32
+   needs the independent review and the owner's merge decision;
+   publication needs a separate Gate P authorization (§ T).

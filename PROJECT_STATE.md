@@ -13,16 +13,17 @@ Arc deletion (PR #29), Phase 12G completion sounds (PR #30) and Phase
 version `1.2.0+3`. **v1.3.0 is not published. Active phase: 12I (v1.3.0
 release qualification) on `phase/12i-v1.3-release-qualification`, which
 bumps the version to `1.3.0+4`. The owner-authorized physical OnePlus
-qualification ran on 29–30 Nov 2026 (TalkBack deferred by the owner); the
-Gate I decision is the owner's; publication needs a separate Gate P
-authorization.**_
+qualification ran on 29–30 Nov 2026 and **Gate I was approved with
+documented deferrals on 30 Nov 2026** (TalkBack U-1 / U-2 waived for
+v1.3.0, not passed). PR #32 is open and unmerged; publication needs a
+separate Gate P authorization.**_
 
 | | |
 |---|---|
 | PUBLISHED | **v1.2.0 (3)**: [GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.2.0), full (not draft or prerelease), signed APK `e3847628…de3e2`; v1.1.0 (2) and v1.0.0 (1) before it |
 | PUBLICATION VERIFIED | Public download byte-identical to the qualified candidate, checksum OK, signer `65b70cd0…f0ba`; `releases/latest` API → `v1.2.0` with both assets. See [docs/PHASE_11F.md](docs/PHASE_11F.md#aj-publication-outcome-gate-d) |
 | ANDROID PHYSICAL (v1.2.0) | **PASS** (17–18 Oct 2026, owner-authorized): the official v1.1.0 on the OnePlus CPH2707 updated in place by the signed candidate (the same bytes as the published APK); real v5 → v6, all user data preserved; Hydration Coach, Focus Guard, notifications, update check and format-3 backup qualified; settings restored. v1.2.0 stays installed |
-| ANDROID PHYSICAL (v1.3.0 candidate) | **PASS, TalkBack deferred** (29–30 Nov 2026, owner-authorized): the official v1.2.0 on the OnePlus CPH2707 updated in place by the signed candidate `a7067597…54ec7f`; real v6 → v7, all user data preserved; sounds heard by the owner, display, Focus Guard, update check and a reboot qualified; settings restored. U-1 / U-2 not run (owner-elected deferral). The candidate stays installed. See [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution) |
+| ANDROID PHYSICAL (v1.3.0 candidate) | **PASS for the items run; TalkBack U-1 / U-2 NOT RUN, waived for v1.3.0** (29–30 Nov 2026, owner-authorized; Gate I approved with documented deferrals on 30 Nov 2026): the official v1.2.0 on the OnePlus CPH2707 updated in place by the signed candidate `a7067597…54ec7f`; real v6 → v7, all user data preserved; sounds heard by the owner, display, Focus Guard, update check and a reboot qualified; settings restored. U-1 / U-2 not run (owner-elected deferral). The candidate stays installed. See [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution) |
 | POST-PUBLICATION UPDATE CHECK ON THE PHONE | **NOT RUN** by the qualification: authorized, but the phone wasn't reachable over wireless adb on 18 October. The owner later reported running it (owner-reported, not instrumented) |
 | STORE SUBMISSION | **NOT APPLICABLE / NOT PLANNED** |
 
@@ -60,7 +61,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
   Phase 12F; #30 Phase 12G; #31 Phase 12H.
 
-## Phase 12I (v1.3.0 release qualification, active; physical qualification done, TalkBack deferred; PR open, not merged)
+## Phase 12I (v1.3.0 release qualification, active; Gate I approved with documented deferrals; PR open, not merged)
 
 Matrix, evidence, the Gate I request and the publication boundary:
 [docs/PHASE_12I.md](docs/PHASE_12I.md). Baseline `main` `138fc6f` (PR #31
@@ -101,9 +102,18 @@ permission, dependency or signing change.
   OxygenOS deferred the background check until the app opened); update
   check; reboot recovery (58 alarms, identical times); settings restored;
   final format-4 check: original data identical, only the authorized test
-  changes added. **U-1, U-2 (TalkBack) NOT RUN: owner-elected deferral**;
-  wired headphones and the Perfect Day sound not run. No defect. The
-  Gate I decision is the owner's. [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution).
+  changes added. **U-1, U-2 (TalkBack) NOT RUN**; wired headphones and
+  the Perfect Day sound not run; the 1 s cutoff not reproducible. No new
+  application defect. [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution).
+- **Gate I decision (30 Nov 2026): APPROVED WITH DOCUMENTED DEFERRALS.**
+  Upgrade, migration / data preservation and audio / Bluetooth approved;
+  TalkBack U-1 / U-2 **waived for v1.3.0, not passed**; Perfect Day sound
+  and wired headphones accepted as not run; the 1 s cutoff accepted as
+  not reproducible; the OxygenOS Focus Guard background delay accepted
+  as a documented limitation (known; in the release notes); the four
+  historical iOS smokes accepted as pre-existing. It authorizes neither
+  the merge nor publication. [docs/PHASE_12I.md § W](docs/PHASE_12I.md#w-gate-i--owner-final-decision-30-november-2026).
+- **PR #32:** open, not merged. **v1.3.0 is not published.**
 - **Gate P:** not authorized; no tag, release or upload.
 
 ## Phase 12H (v1.3.0 integration, accessibility, migration and regression, merged)
