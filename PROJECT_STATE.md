@@ -1,30 +1,28 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30. **Latest published release: v1.2.0** (tag
-`v1.2.0` on `8ab0c43`, PR #20), published 18 October 2026; v1.1.0 and
-v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F, PRs #15–#20), the
-publication record (PR #21), the Phase 12A plan (PR #22), the Phase 12A
-Addendum (PR #23), the Phase 12E1 lifecycle foundation (PR #24), the
-Phase 12B Weekly Arc Review (PR #25), the Phase 12C Arc Consistency
-Calendar (PR #26), Phase 12D habit ordering and saved setup (PR #27),
-Phase 12E2 Freeze and Resume (PR #28), Phase 12F Restart and optional
-Arc deletion (PR #29), Phase 12G completion sounds (PR #30) and Phase
-12H integration hardening (PR #31) are merged. `main` is `138fc6f`,
-version `1.2.0+3`. **v1.3.0 is not published. Active phase: 12I (v1.3.0
-release qualification) on `phase/12i-v1.3-release-qualification`, which
-bumps the version to `1.3.0+4`. The owner-authorized physical OnePlus
-qualification ran on 29–30 Nov 2026 and **Gate I was approved with
-documented deferrals on 30 Nov 2026** (TalkBack U-1 / U-2 waived for
-v1.3.0, not passed). PR #32 is open and unmerged; publication needs a
-separate Gate P authorization.**_
+_Last updated: 2026-11-30. **Latest published release: v1.3.0** (tag
+`v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
+[NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
+v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
+PRs #15–#20), the v1.2.0 publication record (PR #21) and the v1.3
+roadmap (Phases 12A–12I, PRs #22–#32) are merged. `main` is `bba684b`,
+version `1.3.0+4`. Phase 12I qualified the release (Gate I **approved
+with documented deferrals**, 30 Nov 2026; TalkBack U-1 / U-2 waived for
+v1.3.0, not passed). After the merge, the owner separately authorized
+Gate P, which was executed and verified the same day: the merged `main`
+rebuilt byte-identical to the qualified candidate and was published with
+it. No phase is active._
 
 | | |
 |---|---|
-| PUBLISHED | **v1.2.0 (3)**: [GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.2.0), full (not draft or prerelease), signed APK `e3847628…de3e2`; v1.1.0 (2) and v1.0.0 (1) before it |
-| PUBLICATION VERIFIED | Public download byte-identical to the qualified candidate, checksum OK, signer `65b70cd0…f0ba`; `releases/latest` API → `v1.2.0` with both assets. See [docs/PHASE_11F.md](docs/PHASE_11F.md#aj-publication-outcome-gate-d) |
-| ANDROID PHYSICAL (v1.2.0) | **PASS** (17–18 Oct 2026, owner-authorized): the official v1.1.0 on the OnePlus CPH2707 updated in place by the signed candidate (the same bytes as the published APK); real v5 → v6, all user data preserved; Hydration Coach, Focus Guard, notifications, update check and format-3 backup qualified; settings restored. v1.2.0 stays installed |
-| ANDROID PHYSICAL (v1.3.0 candidate) | **PASS for the items run; TalkBack U-1 / U-2 NOT RUN, waived for v1.3.0** (29–30 Nov 2026, owner-authorized; Gate I approved with documented deferrals on 30 Nov 2026): the official v1.2.0 on the OnePlus CPH2707 updated in place by the signed candidate `a7067597…54ec7f`; real v6 → v7, all user data preserved; sounds heard by the owner, display, Focus Guard, update check and a reboot qualified; settings restored. U-1 / U-2 not run (owner-elected deferral). The candidate stays installed. See [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution) |
-| POST-PUBLICATION UPDATE CHECK ON THE PHONE | **NOT RUN** by the qualification: authorized, but the phone wasn't reachable over wireless adb on 18 October. The owner later reported running it (owner-reported, not instrumented) |
+| PUBLISHED | **v1.3.0 (4)**: [GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0) (release id `463640175`), published 2026-11-30 16:47:50 UTC, full (not draft or prerelease), latest; tag `v1.3.0` → `bba684b`; signed APK 68,142,073 bytes, SHA-256 `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`, the same as the qualified candidate. v1.2.0 (3), v1.1.0 (2) and v1.0.0 (1) before it |
+| PUBLICATION VERIFIED (v1.3.0) | **Gate P approved, executed and verified** (30 Nov 2026): post-merge CI green (both jobs); merged-`main` signed rebuild byte-identical; draft assets audited; public unauthenticated download byte-identical, checksum OK, signer `65b70cd0…f0ba`, the same 7 permissions and 19 components; `releases/latest` → `v1.3.0` with exactly the two assets. See [docs/PHASE_12I.md § X](docs/PHASE_12I.md#x-publication-outcome-gate-p) |
+| RELEASE PAGE (v1.3.0) | The in-page link `#updating-from-v120` doesn't scroll: GitHub gives Release headings no ids. Cosmetic; a fix needs an authorized Release-body edit. [§ X6](docs/PHASE_12I.md#x6-release-page-anchor-updating-from-v120) |
+| PUBLICATION VERIFIED (v1.2.0) | Public download byte-identical to the qualified candidate, checksum OK, signer `65b70cd0…f0ba`; `releases/latest` API → `v1.2.0` with both assets (18 Oct 2026). See [docs/PHASE_11F.md](docs/PHASE_11F.md#aj-publication-outcome-gate-d) |
+| ANDROID PHYSICAL (v1.2.0) | **PASS** (17–18 Oct 2026, owner-authorized): the official v1.1.0 on the OnePlus CPH2707 updated in place by the signed candidate (the same bytes as the published APK); real v5 → v6, all user data preserved; Hydration Coach, Focus Guard, notifications, update check and format-3 backup qualified; settings restored. v1.2.0 stayed installed until the Phase 12I upgrade to the v1.3.0 candidate |
+| ANDROID PHYSICAL (v1.3.0) | **PASS for the items run; TalkBack U-1 / U-2 NOT RUN, waived for v1.3.0** (on the candidate, byte-identical to the published APK; 29–30 Nov 2026, owner-authorized; Gate I approved with documented deferrals on 30 Nov 2026): the official v1.2.0 on the OnePlus CPH2707 updated in place by the signed candidate `a7067597…54ec7f`; real v6 → v7, all user data preserved; sounds heard by the owner, display, Focus Guard, update check and a reboot qualified; settings restored. U-1 / U-2 not run (owner-elected deferral). The candidate stays installed. See [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution) |
+| POST-PUBLICATION UPDATE CHECK ON THE PHONE (v1.3.0) | **NOT RUN: optional post-publication phone update check** (not authorized) |
+| POST-PUBLICATION UPDATE CHECK ON THE PHONE (v1.2.0) | **NOT RUN** by the qualification: authorized, but the phone wasn't reachable over wireless adb on 18 October. The owner later reported running it (owner-reported, not instrumented) |
 | STORE SUBMISSION | **NOT APPLICABLE / NOT PLANNED** |
 
 NextRep is distributed as a signed Android APK on GitHub Releases
@@ -36,8 +34,13 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `138fc6f` (squash merge of PR #31, Phase 12H, 25 November 2026,
-  final head `6760290`; post-merge CI run
+- `main`: `bba684b` (squash merge of PR #32, Phase 12I, 30 November 2026,
+  final head `e3d1988`; PR-head CI run
+  [46443814346](https://github.com/arunachaleswaranms/NextRep/actions/runs/46443814346)
+  and post-merge CI run
+  [46449901323](https://github.com/arunachaleswaranms/NextRep/actions/runs/46449901323)
+  green, both jobs), on top of `138fc6f` (squash merge of PR #31, Phase
+  12H, 25 November 2026, final head `6760290`; post-merge CI run
   [45535474488](https://github.com/arunachaleswaranms/NextRep/actions/runs/45535474488)
   green, both jobs), on top of `20712d2` (PR #30, Phase 12G, 24 November
   2026, final head `a1147a4`; post-merge CI run
@@ -55,13 +58,14 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   `28db2af` (PR #21, the v1.2.0 publication record) and `8ab0c43` (squash
   merge of PR #20, Phase 11F; CI run
   [39096524587](https://github.com/arunachaleswaranms/NextRep/actions/runs/39096524587)
-  green, both jobs). Tags `v1.0.0` (`b3f9c5c`), `v1.1.0` (`7e563e2`) and
-  `v1.2.0` (`8ab0c43`). PRs #1–#20 are Phases 1–11F; #21 the publication
+  green, both jobs). Tags `v1.0.0` (`b3f9c5c`), `v1.1.0` (`7e563e2`),
+  `v1.2.0` (`8ab0c43`) and `v1.3.0` (`bba684b`, annotated, object
+  `e2a2442`). PRs #1–#20 are Phases 1–11F; #21 the publication
   record; #22 Phase 12A; #23 the Phase 12A Addendum; #24 Phase 12E1;
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
-  Phase 12F; #30 Phase 12G; #31 Phase 12H.
+  Phase 12F; #30 Phase 12G; #31 Phase 12H; #32 Phase 12I.
 
-## Phase 12I (v1.3.0 release qualification, active; Gate I approved with documented deferrals; PR open, not merged)
+## Phase 12I (v1.3.0 release qualification, merged and published)
 
 Matrix, evidence, the Gate I request and the publication boundary:
 [docs/PHASE_12I.md](docs/PHASE_12I.md). Baseline `main` `138fc6f` (PR #31
@@ -113,8 +117,28 @@ permission, dependency or signing change.
   as a documented limitation (known; in the release notes); the four
   historical iOS smokes accepted as pre-existing. It authorizes neither
   the merge nor publication. [docs/PHASE_12I.md § W](docs/PHASE_12I.md#w-gate-i--owner-final-decision-30-november-2026).
-- **PR #32:** open, not merged. **v1.3.0 is not published.**
-- **Gate P:** not authorized; no tag, release or upload.
+- **At the Gate I decision** (30 Nov 2026), PR #32 was still open and
+  Gate P not authorized; the bullets above are the qualification record.
+- **Merged** afterwards as PR #32 (30 Nov 2026 15:24 UTC, `bba684b`, tree
+  identical to the final head `e3d1988`; no GitHub review recorded on the
+  PR). PR-head CI 46443814346 and post-merge CI 46449901323 green, both
+  jobs.
+- **Gate P (separate owner authorization, 30 Nov 2026, after the
+  merge): approved, executed and verified.**
+  - `flutter clean` + release script on `bba684b` (2,460 / 2,460) gave
+    the same bytes as the qualified candidate; the signing checkout was
+    restored.
+  - Annotated tag `v1.3.0` on `bba684b`; draft `463640175` with the
+    corrected body and exactly the two assets, downloaded and compared.
+  - Published 16:47:50 UTC as a full, latest release.
+  - Unauthenticated `releases/latest`, public download, checksum, signer,
+    permissions and components verified.
+  - The Release body (not the tagged file) adds the Perfect Day /
+    wired-headphone / one-second-cutoff / TalkBack disclosures.
+  - The in-page `#updating-from-v120` link doesn't scroll on the Release
+    page (cosmetic; not fixed).
+  - Phone update check NOT RUN (optional, not authorized).
+  - [docs/PHASE_12I.md § X](docs/PHASE_12I.md#x-publication-outcome-gate-p).
 
 ## Phase 12H (v1.3.0 integration, accessibility, migration and regression, merged)
 
@@ -848,11 +872,11 @@ Evidence and rules: [docs/PHASE_10A.md](docs/PHASE_10A.md).
 
 | | |
 |---|---|
-| Version | Published: `1.2.0+3` (versionName 1.2.0, versionCode 3), 1.1.0 (2) and 1.0.0 (1). Release candidate (not published): `1.3.0+4` |
-| Tag | `v1.0.0` on `b3f9c5c`; `v1.1.0` on `7e563e2`; `v1.2.0` on `8ab0c43` (annotated, "NextRep v1.2.0") |
+| Version | Published: `1.3.0+4` (versionName 1.3.0, versionCode 4), latest; 1.2.0 (3), 1.1.0 (2) and 1.0.0 (1) before it |
+| Tag | `v1.0.0` on `b3f9c5c`; `v1.1.0` on `7e563e2`; `v1.2.0` on `8ab0c43` (annotated, "NextRep v1.2.0"); `v1.3.0` on `bba684b` (annotated, "NextRep v1.3.0", object `e2a2442`) |
 | Android `applicationId` | `com.nextrep.nextrep` (kept for update continuity) |
-| Database schema | **v5** in v1.1.0; **v6** since Phase 11B, first released with v1.2.0; **v7** since Phase 12E1, in the v1.3.0 candidate |
-| Backup | export `formatVersion` **2** in v1.1.0; from Phase 11B (v1.2.0): writes **3**, reads 1, 2 and 3; from Phase 12E1 (v1.3.0 candidate): writes **4**, reads 1–4 |
+| Database schema | **v5** in v1.1.0; **v6** since Phase 11B, first released with v1.2.0; **v7** since Phase 12E1, first released with v1.3.0 |
+| Backup | export `formatVersion` **2** in v1.1.0; from Phase 11B (v1.2.0): writes **3**, reads 1, 2 and 3; from Phase 12E1 (released in v1.3.0): writes **4**, reads 1–4 |
 | License | MIT, © 2026 Arunachaleswaran M S |
 | Signing certificate | `CN=Arunachaleswaran M S, OU=NextRep`, RSA 4096, valid 2026-10-08 to 2056-09-30 |
 | Certificate SHA-256 | `65:B7:0C:D0:96:D1:BB:F2:C0:F5:0E:E0:2F:4B:55:97:46:25:CC:4C:DB:EA:D7:39:22:5F:06:75:AF:C8:F0:BA` |
@@ -864,8 +888,8 @@ Evidence and rules: [docs/PHASE_10A.md](docs/PHASE_10A.md).
 | Release permissions (v1.2.0) | v1.1.0's plus `PACKAGE_USAGE_STATS`, `WAKE_LOCK` (11C) and `INTERNET` (11D, manual update check only): exactly 7, audited on the signed and on the published APK |
 | v1.2.0 APK | `NextRep-v1.2.0-android.apk`, 66,360,265 bytes, minSdk 24, targetSdk 36; qualified from `bc4009f`, rebuilt byte-identical from `main` `8ab0c43` (docs-only difference) |
 | v1.2.0 APK SHA-256 | `e384762832a8c3fa697e84fc4951c9adfd48fa65c7bce52e66723b4883bde3e2`; **published** 2026-10-18 with its `.sha256`, public download verified |
-| v1.3.0 candidate | `NextRep-v1.3.0-android.apk`, 68,142,073 bytes, minSdk 24, targetSdk 36, the same 7 permissions; qualified from `9ce26ee` (Phase 12I); **not published** |
-| v1.3.0 candidate SHA-256 | `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f` (byte-identical across two clean builds, fixed environment) |
+| v1.3.0 APK | `NextRep-v1.3.0-android.apk`, 68,142,073 bytes, minSdk 24, targetSdk 36, the same 7 permissions; qualified from `9ce26ee` (Phase 12I), rebuilt byte-identical from `main` `bba684b` (docs-only difference) |
+| v1.3.0 APK SHA-256 | `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f` (byte-identical across three clean builds, fixed environment); **published** 2026-11-30 with its `.sha256` ([release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0), id `463640175`), public download verified |
 
 The keystore and `android/key.properties` live only on the owner's machine
 and are git-ignored. Key rules:
@@ -874,7 +898,7 @@ and are git-ignored. Key rules:
 
 ## Results
 
-| Gate | v1.3.0 candidate (Phase 12I) | v1.2.0 (Phase 11F) | Phase 11D | Phase 11C | Phase 11B | Phase 11A | v1.1.0 (Phase 10D) | Phase 10C | Phase 10B | Phase 10A | v1.0.0 |
+| Gate | v1.3.0 (Phase 12I) | v1.2.0 (Phase 11F) | Phase 11D | Phase 11C | Phase 11B | Phase 11A | v1.1.0 (Phase 10D) | Phase 10C | Phase 10B | Phase 10A | v1.0.0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | format / analyze | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues | clean / no issues |
 | `flutter test` | **2460 / 2460** (+ 87 native JVM) | **1265 / 1265** (+ 67 native JVM) | **1144 / 1144** (+ 67 native JVM) | **976 / 976** (+ 67 native JVM) | 902 / 902 | **800 / 800** | **769 / 769** | 766 / 766 | 693 / 693 | 635 / 635 | 605 / 605 |
