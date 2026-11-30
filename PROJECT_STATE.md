@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-25. **Latest published release: v1.2.0** (tag
+_Last updated: 2026-11-30. **Latest published release: v1.2.0** (tag
 `v1.2.0` on `8ab0c43`, PR #20), published 18 October 2026; v1.1.0 and
 v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F, PRs #15–#20), the
 publication record (PR #21), the Phase 12A plan (PR #22), the Phase 12A
@@ -12,8 +12,9 @@ Arc deletion (PR #29), Phase 12G completion sounds (PR #30) and Phase
 12H integration hardening (PR #31) are merged. `main` is `138fc6f`,
 version `1.2.0+3`. **v1.3.0 is not published. Active phase: 12I (v1.3.0
 release qualification) on `phase/12i-v1.3-release-qualification`, which
-bumps the version to `1.3.0+4`. Gate I (the owner's authorization of the
-physical OnePlus upgrade) is pending; publication needs a separate Gate P
+bumps the version to `1.3.0+4`. The owner-authorized physical OnePlus
+qualification ran on 29–30 Nov 2026 (TalkBack deferred by the owner); the
+Gate I decision is the owner's; publication needs a separate Gate P
 authorization.**_
 
 | | |
@@ -21,6 +22,7 @@ authorization.**_
 | PUBLISHED | **v1.2.0 (3)**: [GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.2.0), full (not draft or prerelease), signed APK `e3847628…de3e2`; v1.1.0 (2) and v1.0.0 (1) before it |
 | PUBLICATION VERIFIED | Public download byte-identical to the qualified candidate, checksum OK, signer `65b70cd0…f0ba`; `releases/latest` API → `v1.2.0` with both assets. See [docs/PHASE_11F.md](docs/PHASE_11F.md#aj-publication-outcome-gate-d) |
 | ANDROID PHYSICAL (v1.2.0) | **PASS** (17–18 Oct 2026, owner-authorized): the official v1.1.0 on the OnePlus CPH2707 updated in place by the signed candidate (the same bytes as the published APK); real v5 → v6, all user data preserved; Hydration Coach, Focus Guard, notifications, update check and format-3 backup qualified; settings restored. v1.2.0 stays installed |
+| ANDROID PHYSICAL (v1.3.0 candidate) | **PASS, TalkBack deferred** (29–30 Nov 2026, owner-authorized): the official v1.2.0 on the OnePlus CPH2707 updated in place by the signed candidate `a7067597…54ec7f`; real v6 → v7, all user data preserved; sounds heard by the owner, display, Focus Guard, update check and a reboot qualified; settings restored. U-1 / U-2 not run (owner-elected deferral). The candidate stays installed. See [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution) |
 | POST-PUBLICATION UPDATE CHECK ON THE PHONE | **NOT RUN** by the qualification: authorized, but the phone wasn't reachable over wireless adb on 18 October. The owner later reported running it (owner-reported, not instrumented) |
 | STORE SUBMISSION | **NOT APPLICABLE / NOT PLANNED** |
 
@@ -58,7 +60,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
   Phase 12F; #30 Phase 12G; #31 Phase 12H.
 
-## Phase 12I (v1.3.0 release qualification, active; Gate I physical pending; PR open, not merged)
+## Phase 12I (v1.3.0 release qualification, active; physical qualification done, TalkBack deferred; PR open, not merged)
 
 Matrix, evidence, the Gate I request and the publication boundary:
 [docs/PHASE_12I.md](docs/PHASE_12I.md). Baseline `main` `138fc6f` (PR #31
@@ -90,8 +92,18 @@ permission, dependency or signing change.
 - **Regression:** the full v1.3 feature set on the signed candidate; D-1,
   D-2, C-1, C-2 rechecked; sounds silent on silent and DND; zero network
   until the update check ("newer than the latest published v1.2.0").
-- **Gate I:** the physical OnePlus upgrade is **not authorized**: asked
-  on 25 Nov 2026, the owner chose "not now". U-1, U-2, U-4, U-8 open. Request: [docs/PHASE_12I.md § R](docs/PHASE_12I.md#r-gate-i-physical-device-authorization-request).
+- **Gate I (physical OnePlus, 29–30 Nov 2026, owner-authorized):** the
+  official v1.2.0 updated in place by the candidate (`install -r`, same
+  signer, `firstInstallTime` unchanged); real v6 → v7 with **136 / 136**
+  backup values identical; sounds on ringer, vibrate, silent, DND, music
+  and Bluetooth **heard by the owner**, no audio focus; large text,
+  landscape, reduced motion; Focus Guard live (one nudge, paused state;
+  OxygenOS deferred the background check until the app opened); update
+  check; reboot recovery (58 alarms, identical times); settings restored;
+  final format-4 check: original data identical, only the authorized test
+  changes added. **U-1, U-2 (TalkBack) NOT RUN: owner-elected deferral**;
+  wired headphones and the Perfect Day sound not run. No defect. The
+  Gate I decision is the owner's. [docs/PHASE_12I.md § V](docs/PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution).
 - **Gate P:** not authorized; no tag, release or upload.
 
 ## Phase 12H (v1.3.0 integration, accessibility, migration and regression, merged)
@@ -860,8 +872,8 @@ and are git-ignored. Key rules:
 | APK debug | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
 | APK release | **PASS, release key, reproducible** (7 permissions, = v1.2.0) | **PASS, release key, reproducible** (7 permissions) | PASS, 11C's + `INTERNET` | PASS, v1.1.0 + `PACKAGE_USAGE_STATS`, `WAKE_LOCK` | PASS, permissions = v1.1.0 | PASS, permissions = v1.1.0 | **PASS, release key, reproducible** | PASS (local) | PASS (local) | not built | PASS |
 | iOS simulator / no-codesign build | PASS / PASS (+ About and v1.2 smokes; 4 stale historical smokes deferred) | PASS / PASS (+ 4 simulator smokes) | PASS / PASS (+ simulator run) | PASS / PASS | PASS / PASS | PASS / PASS | PASS / PASS | PASS (local) | PASS (local) | not run | PASS |
-| Signed update continuity (physical, `adb install -r`, same key) | emulator rehearsal **PASS** v1.2.0 → v1.3.0 (v6 → v7, every row kept); **physical pending Gate I** | **PASS** v1.1.0 → v1.2.0, data kept; emulator rehearsal PASS | n/a (11F) | n/a (11F) | n/a | n/a | **PASS** v1.0.0 → v1.1.0, data kept | n/a | n/a | n/a | **PASS**, data kept |
-| Physical smoke | **pending Gate I** | **PASS** (incl. Hydration Coach, Focus Guard, notifications, update check) | deferred (not connected) | deferred (not connected) | not run | feasibility only (probe package) | **PASS** (incl. share sheet) | n/a | n/a | n/a | **PASS** |
+| Signed update continuity (physical, `adb install -r`, same key) | emulator rehearsal **PASS** v1.2.0 → v1.3.0 (v6 → v7, every row kept); **physical PASS** (OnePlus, data kept) | **PASS** v1.1.0 → v1.2.0, data kept; emulator rehearsal PASS | n/a (11F) | n/a (11F) | n/a | n/a | **PASS** v1.0.0 → v1.1.0, data kept | n/a | n/a | n/a | **PASS**, data kept |
+| Physical smoke | **PASS** (sounds heard, Focus Guard, update check, reboot; TalkBack deferred by the owner) | **PASS** (incl. Hydration Coach, Focus Guard, notifications, update check) | deferred (not connected) | deferred (not connected) | not run | feasibility only (probe package) | **PASS** (incl. share sheet) | n/a | n/a | n/a | **PASS** |
 
 Coverage of handwritten lib: 93.8% at v1.1.0 (93.3% at v1.0.0).
 Earlier results: integration 7 / 7 on emulator-5554 and on the iPhone 17

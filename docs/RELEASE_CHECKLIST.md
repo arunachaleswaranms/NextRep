@@ -59,16 +59,17 @@ Emulator (disposable AVDs, synthetic data)
 - [x] Sounds: one playback per completion, Perfect Day once, preview, none when off, on silent, on Do Not Disturb or on restore; no audio focus
 - [x] Per-UID network: zero bytes until **Check for updates** is tapped; one request; "newer than the latest published v1.2.0"
 
-Physical Android (OnePlus): **Gate I, pending**: asked on 25 Nov 2026, the owner chose "not now"
+Physical Android (OnePlus): **Gate I executed 29–30 Nov 2026** (owner-authorized; [PHASE_12I.md § V](PHASE_12I.md#v-physical-oneplus-qualification-gate-i-execution)); Gate I decision: owner
 
-- [ ] Device identity, installed official v1.2.0 (3) byte-identical to the published asset, its signer, first-install time
-- [ ] Pre-upgrade backup exported in v1.2.0 (format 3), verified, kept on the phone and off-device
-- [ ] `adb install -r` of the signed candidate (no `-d`, no uninstall, no data clear): Success, same signer, `firstInstallTime` unchanged
-- [ ] Real v6 → v7 migration: the same user data as the pre-upgrade backup
-- [ ] Physical smoke of every v1.3 feature
-- [ ] Sounds on ringer, silent, vibrate, Do Not Disturb, with music, with headphones / Bluetooth; the 1 s rule (U-4)
-- [ ] TalkBack swipe order, double-tap, speech continuity during a sound, confirmed by a person listening (U-1, U-2)
-- [ ] Optional phone timings (U-8)
+- [x] Device identity, installed official v1.2.0 (3) byte-identical to the published asset, its signer, first-install time
+- [x] Pre-upgrade backup exported in v1.2.0 (format 3), verified, kept on the phone and off-device
+- [x] `adb install -r` of the signed candidate (no `-d`, no uninstall, no data clear): Success, same signer, `firstInstallTime` unchanged
+- [x] Real v6 → v7 migration: the same user data as the pre-upgrade backup (136 / 136 values)
+- [x] Physical smoke of the v1.3 features, read-only on the owner's real Arc (ordering, saved setup, Pause, Restart and Delete: emulator only)
+- [x] Sounds on ringer, silent, vibrate, Do Not Disturb, with music and with Bluetooth, heard by the owner; wired headphones and the Perfect Day sound **not run**; the 1 s rule not reproducible (U-4)
+- [ ] TalkBack swipe order, double-tap, speech continuity during a sound (U-1, U-2): **NOT RUN, owner-elected deferral**
+- [x] Phone timings (U-8): cold launch 421 / 476 ms; sound start 58–129 ms
+- [x] Large text, landscape, reduced motion; Focus Guard live; update check; one reboot; settings restored; final format-4 preservation check
 
 Documents and review
 

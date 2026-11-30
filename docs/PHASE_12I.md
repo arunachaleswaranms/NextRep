@@ -15,7 +15,7 @@ version (`1.3.0+4`).
 | Gate | What | Status |
 |---|---|---|
 | I (emulator and desktop) | Source, automated suite, signed candidate, reproducibility, signed upgrade rehearsal, backups, Focus Guard, functional regression | **done here** (§§ C–P) |
-| I (physical) | Owner-authorized signed in-place upgrade on the owner's OnePlus; U-1, U-2, U-4, U-8 | **PENDING**: the owner was asked on 25 Nov 2026 and chose "not now". Request: [§ R](#r-gate-i-physical-device-authorization-request) |
+| I (physical) | Owner-authorized signed in-place upgrade on the owner's OnePlus; U-1, U-2, U-4, U-8 | **Executed 29–30 Nov 2026** (owner-authorized; [§ V](#v-physical-oneplus-qualification-gate-i-execution)): upgrade, migration, preservation, sounds heard by the owner, display, Focus Guard, update check and reboot PASS; **U-1 and U-2 (TalkBack) NOT RUN, owner-elected deferral**; wired headphones and the Perfect Day sound NOT RUN. Gate I decision: **the owner's** |
 | Review and merge | Independent review of the Phase 12I PR; owner merge | not started |
 | P | Rebuild of merged `main`, byte identity, tag, draft, publication | **not authorized; not started** ([§ T](#t-publication-boundary-gate-p)) |
 
@@ -57,9 +57,9 @@ Work happened in a new worktree `~/labs/NextRep-12I` on
 | 9 | Focus Guard after the upgrade (native gate 7, natural run) | Usage Access, chosen apps, natural JobScheduler run | § J | PASS | — | — |
 | 10 | Functional regression of the minified signed candidate | real UI on two disposable AVDs, DB checks | § K | PASS (items not run listed) | see § K "not run" | — |
 | 11 | D-1, D-2, C-1, C-2 on the signed candidate | real UI, pixel contrast, DB | § L | PASS | — | — |
-| 12 | Sounds: silent, DND, ringer, off, preview, no focus | `dumpsys audio` playback events | § M | PASS (emulator, no listening) | U-1, U-4 need a person and a phone | **Gate I** |
+| 12 | Sounds: silent, DND, ringer, off, preview, no focus | `dumpsys audio` playback events; on the phone, the owner listening | § M, § V5 | PASS (emulator); PASS on the phone, heard by the owner (wired headphones and Perfect Day sound NOT RUN) | U-1 deferred by the owner | given (Gate I, 29–30 Nov) |
 | 13 | Manual update check with an installed candidate | per-UID netstats, live GitHub | § K | PASS | — | — |
-| 14 | Physical OnePlus signed upgrade, TalkBack, headphones, OxygenOS, timings | — | § R | **NOT RUN: authorization pending** | U-1, U-2, U-4, U-8 open | **Gate I** |
+| 14 | Physical OnePlus signed upgrade, TalkBack, headphones, OxygenOS, timings | owner-authorized `adb install -r` over wireless debugging; private UI baseline and backups; owner listening | § V | PASS (§ V13); **U-1, U-2 NOT RUN: owner-elected deferral** | U-1, U-2 deferred; Focus Guard's background nudge on OxygenOS not observed | given 29–30 Nov 2026; Gate I decision pending |
 | 15 | Release documents | review | § Q | PASS | — | — |
 | 16 | Secrets and artifacts kept out of Git | diff and tracked-file audit | § S | PASS | — | — |
 | 17 | No publication | — | § T | held | — | **Gate P** |
@@ -444,7 +444,8 @@ Automatic time was restored afterwards.
 
 Evidence is Android's own playback record (`dumpsys audio`: NextRep's
 `SoundPool` player, `USAGE_ASSISTANCE_SONIFICATION`, and
-`event:started`). Nobody listened; that is a Gate I item.
+`event:started`). Nobody listened on the emulator; the owner listened
+on the phone (§ V5).
 
 | Check | Playback starts | Result |
 |---|---|---|
@@ -461,9 +462,9 @@ Evidence is Android's own playback record (`dumpsys audio`: NextRep's
 
 | Device item (owner's phone) | Status |
 |---|---|
-| Vibrate ringer, music playing (no ducking), headphones / Bluetooth, OxygenOS, the 1 s "never late" rule (U-4) | **NOT RUN: Gate I** |
-| TalkBack speech continuity with a sound (U-1); swipe order and double-tap (U-2); confirmations, ordering alternatives, Perfect Day announcement by a listener | **NOT RUN: Gate I** |
-| Real-device timings (U-8) | **NOT RUN: Gate I** |
+| Vibrate ringer, music playing (no ducking), headphones / Bluetooth, OxygenOS, the 1 s "never late" rule (U-4) | PASS on the phone, heard by the owner, except wired headphones and the Perfect Day sound (NOT RUN) and the 1 s rule (NOT REPRODUCIBLE): [§ V5](#v5-completion-sounds-on-the-phone-u-4) |
+| TalkBack speech continuity with a sound (U-1); swipe order and double-tap (U-2); confirmations, ordering alternatives, Perfect Day announcement by a listener | **NOT RUN: owner-elected deferral** (§ V13) |
+| Real-device timings (U-8) | cold launch 421 ms (first after the upgrade) and 476 ms (after the reboot); sound start 58–129 ms after the tap (§ V13) |
 
 ## N. Permission, dependency and network audit
 
@@ -512,9 +513,10 @@ Evidence is Android's own playback record (`dumpsys audio`: NextRep's
 
 ## R. Gate I: physical-device authorization request
 
-**Status: PENDING.** The request below was put to the owner on 25
+**Status: authorized and executed** on 29–30 November 2026; results in
+[§ V](#v-physical-oneplus-qualification-gate-i-execution). The request below was first put to the owner on 25
 November 2026, after the emulator qualification and with PR #32 open. The
-owner's decision: **"Not now: keep Gate I pending."** Nothing was
+owner's decision then: **"Not now: keep Gate I pending."** At that time nothing was
 installed on, removed from or changed on any physical device; the phone
 was not connected (`adb devices` and `adb mdns services` empty). The
 request stands for a later decision; it authorizes nothing by itself.
@@ -535,8 +537,8 @@ request stands for a later decision; it authorizes nothing by itself.
 | Stop conditions | device identity, installed version, installed APK hash or signer not as expected; the backup fails to export or verify; `install -r` fails or reports a signing conflict (**stop, never uninstall**); onboarding, a crash or missing data after the update; any difference in the preserved data; anything the owner asks to stop |
 | Results | each item PASS, FAIL, UNRESOLVED or NOT RUN; a person must confirm audibility and speech continuity; no energy measurement substitutes for listening; no private data in logs, docs or the PR |
 
-If the owner doesn't authorize it, Gate I stays open with the physical
-qualification explicitly pending, and the release is not fully qualified.
+The owner authorized it on 29 November 2026 and the remaining tests on
+29–30 November, except TalkBack, which they elected to defer (§ V).
 
 ## S. Secret, artifact and data audit
 
@@ -558,13 +560,14 @@ outside the repository (§ P).
 
 Not done, and not authorized: no tag `v1.3.0`, no GitHub Release or
 draft, no asset upload, no public link to the candidate, no change to
-`releases/latest`, no installation on a physical device.
+`releases/latest`. The only physical installation is the owner-authorized
+Gate I upgrade of the owner's own phone (§ V).
 
 The planned order after this PR:
 
 1. Independent review of the Phase 12I PR.
-2. Owner approves Gate I (the physical qualification above, or an
-   explicit decision about it).
+2. Owner's Gate I decision on § V, including the deferred TalkBack
+   items (U-1, U-2).
 3. Owner merges.
 4. Post-merge CI green.
 5. Rebuild the merged `main` with the permanent key (`flutter clean` +
@@ -578,7 +581,13 @@ The planned order after this PR:
 
 ## U. Known limitations
 
-- **Physical qualification pending (Gate I)**: U-1, U-2, U-4, U-8 open.
+- **TalkBack on the phone not run (U-1, U-2)**: the owner elected to
+  defer it; TalkBack was qualified on the emulator only (Phase 12H).
+- Not run on the phone: wired headphones, the Perfect Day sound, and
+  ordering / saved setup / Pause / Restart / Delete on the owner's real
+  Arc (emulator only). The 1 s sound cutoff was not reproducible there.
+- OxygenOS deferred Focus Guard's background check while NextRep was
+  closed; the nudge came when the app was opened (§ V8).
 - Four historical iOS integration smokes (phases 3–6) are stale and fail
   the same way on the baseline (§ E3).
 - From Phase 12H, unchanged: U-3 reorder drag animation under reduced
@@ -590,3 +599,285 @@ The planned order after this PR:
 - Reproducibility is shown for one fixed environment.
 
 No **BLOCKER** is open.
+
+## V. Physical OnePlus qualification (Gate I execution)
+
+**Authorized by the owner on 29 November 2026** after the Go/No-Go report
+(V2): the in-place install of exactly
+`a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`, the
+first launch and migration, the preservation check and a format-4 export.
+On 29–30 November the owner separately approved the remaining tests
+(temporary single-habit completions, audio modes changed by the owner,
+display settings, a live Focus Guard test, the update check and one
+reboot) and **elected to skip all TalkBack testing**. Nothing was
+uninstalled, cleared, downgraded or restored; no Arc was paused,
+restarted or deleted. Device serial, network addresses, habit names,
+progress values, reflections, the owner's app list and other apps' data
+are **not recorded here**; screenshots and dumps stayed in a private
+scratch folder and were not committed.
+
+### V1. Device, connection and installed app
+
+| | |
+|---|---|
+| Device | OnePlus **CPH2707**, Android **16** (API 36), OxygenOS build `CPH2707_16.0.5.1301(EX01)`; `ro.build.type` user, release-keys; `ro.kernel.qemu` empty: a physical phone |
+| Connection | the owner's existing wireless debugging; two transports (IP and mDNS) confirmed to be the same phone by a hash of `ro.serialno`; every command addressed the mDNS transport explicitly. It dropped once for a few seconds and came back; identity was re-checked before continuing |
+| Installed before | `com.nextrep.nextrep` **1.2.0 (3)**, enabled; pulled `base.apk` SHA-256 `e3847628…de3e2` = **the published v1.2.0 asset**; one signer `65b70cd0…f0ba` (v2), `signatures:[487b1b9c]`, no past signatures; `firstInstallTime` 2026-10-08 22:02:50, `lastUpdateTime` 2026-10-17 20:39:26 |
+| Permissions before | notifications granted (user set); Usage Access app-op `ignore` (left so by the Phase 11F restore); no NextRep job; no pending alarm |
+| Data before (private baseline) | one active Rolling Arc, no past Arcs; full UI text of Today, Journey, Journal, Insights, History, Achievements, Reminders and Focus Guard captured privately. Reminders: daily and evening reflection on, Hydration Coach on; Focus Guard off, no apps, 1 h |
+| Note | opening v1.2.0 for the baseline was the first launch in weeks: **v1.2.0 itself** awarded the day-14 achievement and re-planned its reminder horizon (0 → 59 alarms). Both happened before the backup and are part of the baseline. One stray tap landed on a habit's decrease button at 0 (no effect; no progress row in the backup) |
+
+### V2. Pre-upgrade backup and the Go/No-Go checkpoint
+
+| | |
+|---|---|
+| Export | v1.2.0's own Data & Backup → Export Backup → system picker → `Download/` (no existing file overwritten) |
+| File | **format 3**, appVersion 1.2.0, 2,888 bytes, SHA-256 `ab144ef2…c8e4` |
+| Off-device copy | the owner's private backup folder on the Mac, **read-only (mode 400)**, outside every repository; SHA-256 identical to the phone's; re-hashed after every later step: unchanged |
+| Validation | v1.3.0's `BackupCodec.decode` and `BackupValidator.validate` (counts only): checksum OK, valid; counts equal the UI baseline. Negative control: an in-memory copy with one byte changed was rejected |
+| Candidate | re-verified from `~/nextrep-release-candidates/v1.3.0-build1/` (byte-identical to build 2): 68,142,073 bytes, `a7067597…54ec7f`, one signer `65b70cd0…f0ba`, 1.3.0 (4), the same 7 permissions and 19 components as v1.2.0, Focus Guard provider not exported in `:focus_guard`, no foreground service; key outside the worktree and history |
+| Checkpoint | the report above, the actions that modify the phone and the rollback limit (no downgrade; the way back is uninstall + v1.2.0 + this format-3 file) were put to the owner, who replied **"GO"** for this exact SHA-256 |
+
+### V3. Signed in-place upgrade
+
+`adb -s <verified transport> install -r NextRep-v1.3.0-android.apk` (no
+`-d`, no uninstall, no `pm clear`) → **Success** (17:50:24–17:52:30,
+streamed over wireless adb).
+
+| After the install | |
+|---|---|
+| Package / version | `com.nextrep.nextrep` **1.3.0 (4)** |
+| `firstInstallTime` | 2026-10-08 22:02:50 (**unchanged**) |
+| `lastUpdateTime` | 2026-11-29 17:52:29 |
+| Signer | unchanged (`signatures:[487b1b9c]`, no past signatures) |
+| Installed `base.apk` | pulled again: SHA-256 `a7067597…54ec7f` = the candidate |
+| Data directory | same CE and DE inodes (not recreated) |
+| Permissions | notifications still granted; Usage Access unchanged |
+| Side effects | OxygenOS showed its own "installed" screen with a storage clean-up offer; only **Close** was tapped. `MY_PACKAGE_REPLACED` started the notification receiver; the 59 alarms remained |
+
+First launch: process start for the activity, **Displayed +421 ms**
+(cold); no onboarding, no NextRep entry in the crash buffer, no
+`E/flutter`. **PASS.**
+
+### V4. Real v6 → v7 migration and data preservation
+
+The phone isn't rooted and the release build isn't debuggable, so the
+database file was **not** read (nothing was done to get around that). The
+migration is shown by the app opening the existing data on 1.3.0 and by
+the exports below.
+
+- **Screens:** the same screens' text diffed against the private
+  baseline: Today, Journal, Insights, History's Arc card, Reminders
+  (times, all three switches, mode, window) and Focus Guard **identical**.
+  Additions only: Today's Sound & Feedback and More options buttons,
+  History's Sound & Feedback entry, Journey's Path / Calendar switch and
+  Week review. Journey's past days read "No progress" instead of
+  "Missed": the documented v1.3 wording ([releases/v1.3.0.md](releases/v1.3.0.md)); every past day, chapter and milestone present.
+- **New defaults:** Sound & Feedback on, Ice Crystal (no stored row).
+- **Scheduling:** 59 pending alarms with the same per-day distribution
+  before and after; no job (Focus Guard off). About: Version 1.3.0 · Build 4.
+- **Format-4 export** right after the upgrade: format **4**, appVersion
+  1.3.0, 2,933 bytes, SHA-256 `f766afce…52b8` (phone = Mac copy, mode
+  400); decode and validate OK; negative control rejected.
+- **Normalised comparison** with the pre-upgrade format-3 file (key paths
+  only, values not printed): after removing `formatVersion`,
+  `appVersion`, `exportedAt`, `checksum` and format 4's documented
+  additions (`freezes: []`, `closedOn: null`, `feedback: null`),
+  **136 / 136 leaf values identical**.
+
+**No user data was lost. No restore was done on the phone.** PASS.
+
+### V5. Completion sounds on the phone (U-4)
+
+Evidence per test: what the app requested, Android's own playback record
+(`dumpsys audio`: NextRep's `SoundPool` player, `USAGE_ASSISTANCE_SONIFICATION`,
+`event:started`), and **what the owner heard**, asked right after each
+step. Audibility comes from the owner only.
+
+| Test | Requested | Android started | Owner heard | Result |
+|---|---|---|---|---|
+| Previews, normal ringer: Ice Crystal, Summit Spark, Warm Ember | 3 | 3 (73–120 ms after the tap) | all 3; volume good; themes distinct | PASS |
+| A real habit's intermediate steps (2 taps), then the completing tap | 1 (the completion) | 1 (58 ms) | — (first run not judged; redone) | — |
+| Redo after undo (three decreases, three increases, one more) | 1 | 1 (58 ms) | **one, on the completing tap** | PASS |
+| A tap past the target (value capped, still complete) | 0 | 0 | — | PASS |
+| Rapid input: 6 alternating taps in 366 ms | ≤ 1 | 1 | **one** | PASS (final state complete, XP +15 once) |
+| Completion then Home at once; reopen 6 s later | 1 | 1 (81 ms), nothing later | one, at the tap; nothing on return | PASS |
+| Completion then another tab at once; back 6 s later | 1 | 1 (98 ms), nothing later | one, at the tap | PASS |
+| Summit Spark chosen (selection previews it, as specified), then a completion | 2 | 2 (completion 117 ms) | 2 | PASS |
+| Warm Ember chosen, then a completion | 2 | 2 (completion 129 ms) | 2 | PASS |
+| Sounds off: preview tap and a completion | 0 | 0 | nothing | PASS |
+| Sounds on again, Ice Crystal chosen | 1 | 1 | 1 | PASS |
+| Vibrate (set by the owner), preview | 0 | 0 | silent, no vibration | PASS |
+| Silent, preview | 0 | 0 | silent | PASS |
+| Do Not Disturb with silent, preview | 0 | 0 | silent | PASS |
+| Do Not Disturb with Ring selected, preview | 0 | 0 | silent | PASS (see note) |
+| Music playing on the speaker (a media app, `USAGE_MEDIA`), 2 previews | 2 | 2 (88, 63 ms) | both, over the music; **music unaffected** | PASS: no event on the music player, no ducked player, no focus request |
+| Bluetooth earbuds (A2DP; the system stream routed to `bt_a2dp`), preview | 1 | 1 (88 ms) | **in the earbuds**; volume fine; music unaffected | PASS |
+| Wired headphones | — | — | — | **NOT RUN** (none available) |
+| Audio focus requested by NextRep, any test | none | — | — | PASS |
+| **Perfect Day sound** (any theme) | — | — | — | **NOT RUN**: needs every habit complete; nothing real to log and a temporary Perfect Day was not approved |
+| 1 s "never late" cutoff | — | — | — | **NOT REPRODUCIBLE** on this phone: every save started its sound 58–129 ms after the tap; the late and cancelled paths stay covered by `completion_feedback_test` |
+
+Notes:
+
+- On OxygenOS, turning Do Not Disturb on makes the ringer mode reported to
+  apps SILENT even with Ring selected (internal NORMAL, external SILENT),
+  so the app's ringer and DND branches can't be told apart on this phone;
+  the outcome (silence) is right either way, and DND's policy here also
+  muted the system stream.
+- The playback record's timestamps are Android's; the tap times come from
+  the phone's clock just before `input tap`, so the latencies include
+  input injection (an upper bound).
+- Navigating away right after a tap never produced a late sound; the
+  cancellation-before-start path itself can't be reached by hand on this
+  phone because the save finishes before the navigation.
+
+### V6. Habit records changed by the tests
+
+Approved by the owner beforehand: one habit, completed and undone
+repeatedly to drive the tests above, ending at its real value.
+
+- The tests left that habit **complete on 29 November** while the session
+  paused overnight; at midnight the day closed, and past days can't be
+  edited, so **29 November keeps one completion of that habit: +15 XP, the
+  "First Rep" achievement and a 1-day streak on it**. This differs from
+  the approved "undo afterwards"; it was reported to the owner the next
+  morning, who **accepted it**. Nothing was done to work around it (no
+  restore, no clock change).
+- Undo on the same day revoked that habit's XP and today-dated
+  achievement each time, and redo granted them once: the ledger ended at
+  exactly one 15-XP award (no duplicate across the undo / redo cycles and
+  the rapid burst).
+- Sound & Feedback was changed and restored to on / Ice Crystal, which now
+  stores a preference row (format 4 exports it as `feedback`).
+- No other habit, goal, order, reminder or Hydration setting changed.
+
+### V7. Display and reduced motion
+
+Font scale 2.0 and all animator scales 0, then landscape; restored to 1.0,
+auto-rotate on, rotation 0 and scales 1.0, each read back.
+
+| Screen | Result |
+|---|---|
+| Today (header, progress card, habit cards) | PASS: header buttons on their own row; cards wrap; − / + full size |
+| ⋮ → Pause Arc sheet | PASS: scrolls to **Pause from tomorrow** / **Not now**; Not now tapped; no pause created |
+| Habits → Restart with this setup | PASS: the stated end day is the previous challenge day, with nothing logged today: the rule of `lastLivedDay` (D-2 logic: the previous challenge day unless today has activity or is a resume day); the habit count in the C-2 wording; **Restart Arc** disabled until RESTART is typed; Cancel used |
+| Delete Arc warning | **NOT RUN on the phone**: for a running Arc, deletion is offered only after a confirmed restart; covered on the emulator (§ K, typed DELETE) |
+| Weekly review | PASS: the day strip wraps to two rows; the test day shows as Partial with its percentage; read-only footer |
+| Calendar | PASS |
+| Journey header | PASS: by design it takes at most half the screen and scrolls within itself (source comment in `journey_screen.dart`); at 2× (portrait and landscape) the cut line is the scroll edge, and scrolling inside the header reveals the level / XP row and Week review. No explicit scroll indicator besides the cut line (cosmetic note) |
+| Sound & Feedback | PASS |
+| Landscape at 2× and 1× | PASS: usable; Journey as above |
+| Reduced motion | PASS: with animator scales 0 the Today backdrop is static (0 changed pixels sampled over 1.5 s); at 1.0 it animates (2,393) |
+| Saved setup / Confirm & Start | **NOT RUN on the phone** (the Arc is running; not changed to reach them); emulator § K |
+
+### V8. Focus Guard live test
+
+Approved by the owner: two of the phone's own system apps as the guarded
+apps, the smallest budget, then everything put back.
+
+| Step | Result |
+|---|---|
+| Before | Focus Guard off, no apps, 1 h; Usage Access "Not allowed" (app-op `ignore`); the switch disabled with its explanation (missing-permission handling) |
+| Allow Usage Access | NextRep's button opened the system Usage Access page for NextRep; the switch was turned on there (app-op `allow`). Nothing was granted by shell |
+| Setup | two system apps chosen through the in-app search; budget **1 minute**; Focus Guard on. One WorkManager job scheduled through `SystemJobService` (first run right away: under budget, no nudge; next run eligible about 15 minutes later). No foreground service, overlay or accessibility service |
+| Usage | one guarded app in the foreground for about 3 minutes, then Home |
+| Natural run | once eligible, OxygenOS **held the job** while NextRep was in the background (`dumpsys jobscheduler`: only `BACKGROUND_NOT_RESTRICTED` unsatisfied). When the owner opened NextRep, WorkManager ran the work **in-process** (JobScheduler START/STOP "cancelled while waiting for bind") and posted **exactly one nudge** within a second: "You've reached today's 1-minute Focus Guard budget. Time to come back to your Arc?" (channel `focus_guard`) |
+| Missing permission while on | Usage Access turned off on the system page → NextRep shows "On, but paused: Usage Access is off." PASS |
+| Restore | Focus Guard switched off, both apps removed ("No apps chosen yet"), budget back to 1 h and saved; Usage Access off; no NextRep job pending |
+
+**PASS, with a note:** the check, the budget, the single nudge and the
+paused state behave as specified on the phone; with NextRep closed,
+OxygenOS's background restriction deferred the check until the app was
+opened. That is OxygenOS's job policy for a backgrounded app, not a
+NextRep change; a purely background nudge was **not observed** on this
+phone (UNRESOLVED for OxygenOS; the natural background run is shown on
+the emulator, § J).
+
+As in Phase 11F, the restore leaves Usage Access "user set" (`ignore`)
+rather than never-asked; the owner was told beforehand.
+
+### V9. Manual update check
+
+App UID per `dumpsys netstats` (forced poll): **0 / 0** bytes before
+opening the app, after opening it and after 20 s on About. **One tap** on
+Check for updates → **10,992 rx / 1,251 tx bytes**, unchanged 30 s later.
+The app showed "This build is newer than the latest published release.
+Installed: v1.3.0 · Latest published: v1.2.0". No download, no installer.
+**PASS.**
+
+### V10. Reboot and recovery
+
+One reboot, authorized by the owner, after every setting had been put
+back.
+
+| | Before (19:36) | After |
+|---|---|---|
+| Identity, version, signer, `base.apk` | the verified phone; 1.3.0 (4); `[487b1b9c]`; `a7067597…54ec7f` | the same, re-verified on reconnection; `firstInstallTime` unchanged |
+| NextRep alarms | 58 (the next at 20:36 and 21:00) | 0 at boot, then **58 with identical trigger times** |
+| Recovery | — | `BOOT_COMPLETED` started NextRep's `ScheduledNotificationBootReceiver` about 2.5 minutes after the reboot, **before the app was opened** |
+| Jobs | none (Focus Guard off) | none |
+| Notifications permission, Usage Access | granted; `ignore` | granted; `ignore` |
+| Cold launch | — | process started for the activity; **476 ms** to first frame; no crash, no `E/flutter` |
+| App | — | the same Arc, day, XP and achievements as before the reboot; Focus Guard off, Usage Access "Not allowed", no apps, 1 h; Reminders text identical to the baseline |
+
+`adb reboot` was sent over wireless debugging; the phone was back on the
+same transport 90 s later. **PASS.**
+
+### V11. Settings restored
+
+Read back after the reboot: ringer normal, Do Not Disturb off (its
+scheduled rule untouched), screen timeout at its original value, font
+scale 1.0, auto-rotate on and rotation 0 (the owner had changed
+auto-rotate themselves in the meantime), all three animator scales 1.0,
+no accessibility service enabled, no NextRep notification and no NextRep
+job. Volume levels differ from the first-day snapshot; the owner chose
+to keep the current levels. Usage Access is denied, with Android's
+"user set" history (V8). **PASS.**
+
+### V12. Final preservation check
+
+A last **format-4** export after the reboot (v1.3.0's own Export Backup,
+a new file in `Download/`, nothing overwritten): 3,416 bytes, SHA-256
+`d3b1ec43…b668`, phone = Mac copy (mode 400); decode and validate OK;
+negative control rejected. Compared path by path with the format-4 file
+taken right after the upgrade (V4), after removing `exportedAt` and
+`checksum`:
+
+| | |
+|---|---|
+| Original data | **all 134 values identical** (every Arc, habit, goal, reminder and Hydration value from before the tests) |
+| From the authorized tests only | one progress row on 29 November (V6), its one 15-XP ledger row, the "First Rep" achievement earned on 29 November; the sound preference (on, Ice Crystal); Focus Guard's stored settings (1 h, no apps) |
+| Anything else | none: no activity on 30 November, no other change |
+
+The three backups (pre-upgrade format 3, post-upgrade format 4, final
+format 4) are kept on the phone and in the owner's private folder,
+re-hashed unchanged. **PASS.**
+
+### V13. Results by item
+
+| Item | Result |
+|---|---|
+| Device identity, installed official v1.2.0 = published asset, signer, first-install time | PASS |
+| Pre-upgrade format-3 backup, verified, kept on and off the phone | PASS |
+| Owner's Go/No-Go for the exact SHA-256 | given |
+| Signed in-place `install -r`: same signer, `firstInstallTime` unchanged, data directory kept | PASS |
+| Real v6 → v7 migration, data preserved (screens; 136 / 136 values) | PASS |
+| Physical smoke of the v1.3 features (Weekly Review, Calendar, Journey, Sound & Feedback, Pause sheet, Restart page; read-only on the real Arc) | PASS; ordering, saved setup, Confirm & Start, Pause, Restart and Delete not run on the real Arc (emulator § K) |
+| U-4 sounds: ringer, vibrate, silent, DND, music, Bluetooth, off, previews, rapid input, navigation | PASS, heard by the owner |
+| U-4 wired headphones | NOT RUN (none available) |
+| U-4 Perfect Day sound | NOT RUN (needs a real Perfect Day) |
+| U-4 1 s "never late" cutoff | NOT REPRODUCIBLE (58–129 ms) |
+| **U-1** TalkBack speech continuity during a sound | **NOT RUN, owner-elected deferral** |
+| **U-2** TalkBack swipe order, double-tap, announcements | **NOT RUN, owner-elected deferral** |
+| U-8 timings | cold first launch after the upgrade 421 ms, after the reboot 476 ms; completion sound start 58–129 ms after the tap |
+| Large text, landscape, reduced motion | PASS |
+| Focus Guard live: permission, apps, budget, one nudge, paused state, restore | PASS; a purely background nudge with NextRep closed was not observed on OxygenOS (V8) |
+| Manual update check | PASS |
+| Reboot recovery | PASS |
+| Settings restored | PASS |
+| Final preservation | PASS |
+| Defects found | none |
+
+No BLOCKER. No code changed, so the qualified APK is still exactly
+`a7067597…54ec7f`.
