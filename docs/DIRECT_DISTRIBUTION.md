@@ -24,7 +24,7 @@ The checksum shows that the file you downloaded is the file that was
 published, and wasn't damaged or swapped on the way.
 
 macOS / Linux, with both files in the same folder (for example
-`<version>` = `1.2.0`):
+`<version>` = `1.3.0`):
 
 ```bash
 shasum -a 256 -c NextRep-v<version>-android.apk.sha256
@@ -146,7 +146,9 @@ Release steps, in order:
    release commit and a **draft** GitHub Release from
    `docs/releases/v<version>.md`, with its relative links rewritten to
    absolute `https://github.com/arunachaleswaranms/NextRep/blob/v<version>/…`
-   URLs (relative links don't resolve on a Release page). Attach the two
+   URLs (relative links don't resolve on a Release page). A Release page
+   gives its headings no anchor ids, so an in-page `#section` link there
+   doesn't scroll: name the section in plain text instead. Attach the two
    staged files, and nothing else. Download the draft's assets and compare
    them with the staged files before publishing.
 

@@ -44,7 +44,7 @@ Signed candidate
 - [x] Independent audit against the published v1.2.0 APK: permissions identical (7), components identical (19), Focus Guard provider not exported, R8 constructors kept, six sounds stored uncompressed, not debuggable
 - [x] Byte-identical across two clean builds of `9ce26ee`: 68,142,073 bytes, `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`
 - [x] Size and SHA-256 in [releases/v1.3.0.md](releases/v1.3.0.md)
-- [ ] Rebuilt on the PR's final head (docs-only after `9ce26ee`) and on merged `main`: byte-identical (Gate P step)
+- [x] Rebuilt on merged `main` `bba684b` (its tree is identical to the PR's final head `e3d1988`; docs only after `9ce26ee`): `flutter clean` + release script, 2,460 / 2,460, byte-identical to builds 1 and 2 ([PHASE_12I.md § X2](PHASE_12I.md#x2-signed-rebuild-of-merged-main))
 
 Emulator (disposable AVDs, synthetic data)
 
@@ -77,20 +77,39 @@ Physical Android (OnePlus): **Gate I executed 29–30 Nov 2026** (owner-authoriz
 
 Documents and review
 
-- [x] Release notes [releases/v1.3.0.md](releases/v1.3.0.md) (status: release candidate, not published)
+- [x] Release notes [releases/v1.3.0.md](releases/v1.3.0.md) (status at merge: release candidate, not published; aligned with the published Release body after publication)
 - [x] README, CHANGELOG, PRIVACY, DIRECT_DISTRIBUTION, PROJECT_STATE updated; [PHASE_12I.md](PHASE_12I.md)
 - [x] Secret audit: no keystore, `key.properties`, password, token, APK, `.sha256`, personal backup, database or device dump tracked ([PHASE_12I.md § S](PHASE_12I.md#s-secret-artifact-and-data-audit))
 - [x] Previously verified exact-head CI: run [46437486342](https://github.com/arunachaleswaranms/NextRep/actions/runs/46437486342) on `9282497`, both jobs successful (before the Gate I sign-off commit)
-- [ ] Both CI jobs ("Format, analyze and test", "Android builds and permission audit") successful on the **final PR head proposed for merge**: checked live and recorded on PR #32, not in this file
+- [x] Both CI jobs ("Format, analyze and test", "Android builds and permission audit") successful on the **final PR head** `e3d1988`: run [46443814346](https://github.com/arunachaleswaranms/NextRep/actions/runs/46443814346)
 - [x] Owner: Gate I decision: **approved with documented deferrals** (30 Nov 2026)
-- [ ] Owner: independent review, then merge
+- [x] Owner: merge. PR #32 merged 30 Nov 2026 15:24 UTC → `bba684b` (squash; tree identical to `e3d1988`)
+- [ ] Independent review recorded on PR #32: **none recorded on GitHub** (no review or review comment); the merge was the owner's decision
+- [x] Post-merge CI on `bba684b`: run [46449901323](https://github.com/arunachaleswaranms/NextRep/actions/runs/46449901323), both jobs successful
 
-Publication: separate owner authorization (Gate P), **not authorized; not started**
+Publication: separate owner authorization (Gate P), **authorized and done 30 Nov 2026**. Evidence: [PHASE_12I.md § X](PHASE_12I.md#x-publication-outcome-gate-p). Release: [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0), release id `463640175`, published **2026-11-30 16:47:50 UTC**, APK SHA-256 `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`
 
-- [ ] On merged `main`: `flutter clean` + release script; SHA-256 byte-identical to `a7067597…54ec7f`
-- [ ] Tag `v1.3.0` (annotated) on the merge commit; draft with exactly `NextRep-v1.3.0-android.apk` and `.sha256`, downloaded and compared, then published as a full release
-- [ ] `releases/latest` API (unauthenticated): `tag_name` v1.3.0, both assets; public download byte-identical, SHA-256 and signer match
-- [ ] On an upgraded phone: About → Check for updates → "Latest published: v1.3.0"
+Release requirements (done, with evidence)
+
+- [x] On merged `main` (`bba684b`): `flutter clean` + release script; 68,142,073 bytes, SHA-256 byte-identical to `a7067597…54ec7f`; signing checkout restored to its branch afterwards
+- [x] Permanent signing certificate: one signer `65b70cd0…f0ba` (v2), on the rebuild, the draft assets and the public download
+- [x] Exactly the 7 permissions and 19 components of v1.2.0; Focus Guard provider not exported; R8 constructors kept; six sounds stored (rebuild and public download)
+- [x] Annotated tag `v1.3.0` ("NextRep v1.3.0", object `e2a2442`) on `bba684b`, pushed without force
+- [x] Draft release created from the tag with the corrected body; exactly `NextRep-v1.3.0-android.apk` and `NextRep-v1.3.0-android.apk.sha256` uploaded; both downloaded and compared byte for byte
+- [x] Published as a full release (not draft, not prerelease), marked latest
+- [x] `releases/latest` API (unauthenticated): `tag_name` v1.3.0, exactly the two assets
+- [x] Public download (unauthenticated): APK byte-identical to the qualified candidate, SHA-256 `a7067597…54ec7f`, the public `.sha256` validates it, signer `65b70cd0…f0ba`
+- [x] Published body states the accepted limitations: TalkBack U-1 / U-2 waived (not a pass), habit sounds heard vs. the untested Perfect Day sound, wired headphones not tested, one-second cutoff not reproducible, OxygenOS Focus Guard delay, update and backup compatibility ([§ X3](PHASE_12I.md#x3-release-body))
+- [x] Release-body links to `blob/v1.3.0/` resolve (200)
+- [x] No application-code change after the candidate source `9ce26ee` (Markdown only), so the published APK is the physically qualified one
+- [x] Tag and `main` unchanged after publication (`v1.3.0` → `bba684b`; `main` `bba684b`)
+
+Open after publication (not release requirements)
+
+- [ ] In-page link `#updating-from-v120` on the Release page: **FAIL (cosmetic)**. GitHub gives Release headings no ids, so it doesn't scroll. Fixing it needs a Release-body edit, which is not authorized ([§ X6](PHASE_12I.md#x6-release-page-anchor-updating-from-v120))
+- [ ] On an upgraded phone: About → Check for updates → "Latest published: v1.3.0": **NOT RUN, optional post-publication phone update check** (not authorized)
+
+Accepted testing exceptions (not passes; unchanged by publication, see Physical Android above): TalkBack U-1 / U-2 **NOT RUN, waived for v1.3.0**; Perfect Day sound on the phone **NOT RUN**; wired headphones **NOT RUN**; one-second cutoff **NOT REPRODUCIBLE** on the phone (automated coverage kept); OxygenOS Focus Guard background delay **accepted limitation**; four historical iOS smokes **pre-existing**, no iOS release planned.
 
 ## Direct distribution: v1.2.0 (Phase 11F)
 

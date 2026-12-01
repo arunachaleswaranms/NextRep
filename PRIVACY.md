@@ -1,11 +1,10 @@
 # NextRep Privacy
 
-_Last updated: 25 November 2026 (NextRep 1.3.0, in release qualification
-and not yet published: pauses, Arcs ended early and completion-sound
-settings, with no new permission or network request). Applies to NextRep
-1.3.0 once it is published; to 1.2.0, which adds Hydration Coach, Focus
-Guard and a manual update check; and to the earlier 1.0.0 and 1.1.0
-(Winter Arc)._
+_Last updated: 30 November 2026 (NextRep 1.3.0, published on 30 November
+2026: pauses, Arcs ended early and completion-sound settings, with no new
+permission or network request). Applies to NextRep 1.3.0; to 1.2.0, which
+adds Hydration Coach, Focus Guard and a manual update check; and to the
+earlier 1.0.0 and 1.1.0 (Winter Arc)._
 
 NextRep is a local-first app that works offline. Everything you put into it
 stays on your device, in the app's own storage, unless you choose to move

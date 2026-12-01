@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.3.0 — release candidate (not yet published)
+## 1.3.0 — 2026
+
+Published on 30 November 2026 as the
+[v1.3.0 GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0)
+(tag `v1.3.0` on `bba684b`; APK SHA-256
+`a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`).
 
 Installs over 1.2.0 and keeps your data: the database moves from schema v6
 to v7 on first launch, only adding to it. Release notes:

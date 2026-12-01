@@ -3,11 +3,10 @@
 **A private, local-first Winter Arc: a 92-day self-improvement challenge
 for your daily habits.**
 
-> **Status: v1.2.0 is the latest published release** (18 October 2026;
-> [release notes](docs/releases/v1.2.0.md)). **v1.3.0 is in release
-> qualification and not yet published** (draft notes:
-> [docs/releases/v1.3.0.md](docs/releases/v1.3.0.md)). Android APKs are
-> published on the
+> **Status: v1.3.0 is the latest published release** (30 November 2026;
+> [GitHub Release](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0),
+> [release notes](docs/releases/v1.3.0.md)). Android APKs are published on
+> the
 > [GitHub Releases](https://github.com/arunachaleswaranms/NextRep/releases)
 > page, which always lists the current release.
 
@@ -67,7 +66,7 @@ analytics and no cloud sync. Everything stays on your phone.
 - A winter scene that respects reduced motion, large-text support and
   screen-reader labels.
 
-**Coming in v1.3.0 (in release qualification, not yet published):**
+**New in v1.3.0:**
 
 - **Weekly Arc Review**: each Arc week's completion, consistency, XP,
   Perfect and Minimum Days, highlights and a short summary. Read-only.
@@ -97,9 +96,13 @@ file.
 The newest release is always at the top of the
 [Releases](https://github.com/arunachaleswaranms/NextRep/releases) page.
 At the time of writing that is
-[v1.2.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.2.0)
-([release notes](docs/releases/v1.2.0.md)); v1.1.0
-([release notes](docs/releases/v1.1.0.md)) came before it.
+[v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0)
+([release notes](docs/releases/v1.3.0.md)); v1.2.0
+([release notes](docs/releases/v1.2.0.md)) came before it.
+
+**Already using NextRep v1.2.0 or earlier?** Export a backup first, then
+install v1.3.0 over your existing official app. **Don't uninstall first**:
+uninstalling deletes your NextRep data. See [Updating](#updating).
 
 Only download NextRep from this repository's Releases page. How to check a
 download: [docs/DIRECT_DISTRIBUTION.md](docs/DIRECT_DISTRIBUTION.md).
