@@ -1,0 +1,759 @@
+# Phase 13A: NextRep v1.4.0 product planning, architecture and UI/UX audit
+
+Theme: **Arc Companion — Simpler, Smarter, Closer.**
+
+Companion documents:
+[V1_4_ROADMAP.md](V1_4_ROADMAP.md) (scope, phases, gates, release safety),
+[UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md) (screen audit, design system,
+contextual help, wireframes, acceptance criteria),
+[ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) (both widgets, snapshot,
+command path, threat model, probe, qualification) and
+[WEEKLY_FOCUS_SPEC.md](WEEKLY_FOCUS_SPEC.md) (rules, persistence, backup
+format, flows).
+
+## A. Objective, boundary and outcome
+
+**Objective.** Plan v1.4.0 around the owner's nine planning candidates:
+UI/UX improvement as the primary objective, the Arc Progress widget, the
+Quick Hydration widget, Weekly Focus, the removal of always-visible "How
+it works" text, Focus Guard reliability, physical accessibility
+qualification, the stale iOS integration smokes, and an encrypted-backup
+feasibility assessment.
+
+**Boundary (kept).** Documentation only. No Dart, Kotlin, Swift, test,
+schema, migration, backup-format, dependency, manifest, permission, build,
+CI, release-script, version or signing change. No APK was built,
+installed or signed; no tag or release was touched; no emulator or
+physical device was used (the OnePlus was not connected). The trusted
+signing checkout was not modified: the work happened in a separate clean
+worktree, `~/labs/NextRep-13A`, on branch
+`phase/13a-v1.4-product-planning`, which holds no `key.properties`. Every
+executable feasibility question is written as a probe for a later,
+separately approved phase (13E1).
+
+**Outcome in one paragraph.** v1.4.0 can be a calm, consistent UI release
+with **no database migration**: design-system foundations, the core
+screens, a Settings hub with contextual help, honest Focus Guard status,
+the read-only Arc Progress widget and the accessibility debt. Two
+candidates carry most of the risk and are **conditional**: the
+interactive Quick Hydration widget (it needs exactly one database writer
+from a cold process, proven by a probe before any product code) and
+Weekly Focus (the only candidate that needs schema v8 and backup format
+5, which v1.3.0 can't read). Encrypted backups are **deferred** to their
+own feasibility phase. Nothing in this document is approved: every
+decision waits for Gate 13A (§ M).
+
+**Labels.** **CONFIRMED**: verified in the source at `6cfec77` or on
+GitHub. **PROPOSED**: a recommendation of this phase. **UNRESOLVED**:
+needs a probe, device qualification or an owner decision. **[device]**:
+can only be judged on an emulator or device; not claimed here.
+
+## B. Verified baseline
+
+Verified on 3 and again on 4 December 2026, read-only (`git`, `gh`, the
+source tree). Nothing differed from the brief; `main` has not advanced,
+so the baseline stands.
+
+| Item | Expected | Verified | Evidence |
+|---|---|---|---|
+| `main` | `6cfec77d36abade35faf6379bae882e8e545476b` | **same** | `git rev-parse origin/main` |
+| PR #33 | merged | merged **2026-12-01 02:06:15 UTC** as `6cfec77` ("docs: finalize v1.3.0 post-publication records") | `gh pr view 33` |
+| PR #32 | merged | merged 2026-11-30 15:24:09 UTC as `bba684be890ea784d3e595d5b712a61b13659a82` | `gh pr view 32` |
+| Post-merge CI on `6cfec77` | run 46558508833, both jobs green | **success**: "Format, analyze and test" ✓, "Android builds and permission audit" ✓ (push to `main`) | `gh run view 46558508833` |
+| Open PRs | none | **none** | `gh pr list --state open` |
+| Published release | v1.3.0 | **v1.3.0**, release id **463640175**, published 2026-11-30 16:47:50 UTC, not draft, not prerelease; `releases/latest` → `v1.3.0` | `gh release view v1.3.0`; `gh api …/releases/latest` |
+| Release commit | `bba684b…` | tag `v1.3.0` → `bba684be890ea784d3e595d5b712a61b13659a82` | `git rev-list -n1 v1.3.0` |
+| APK | SHA-256 `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f` | asset `NextRep-v1.3.0-android.apk`, 68,142,073 bytes, digest **matches** | release asset digest |
+| Version | `1.3.0+4` | `version: 1.3.0+4` | `pubspec.yaml:19` |
+| Package | `com.nextrep.nextrep` | `namespace` and `applicationId` | `android/app/build.gradle.kts:24`, `:38` |
+| Schema | v7 | `schemaVersion => 7` | `lib/core/database/app_database.dart` |
+| Backup | writer 4, readers 1–4 | `formatVersion = 4`, `readableVersions = {1, 2, 3, 4}`, 16 MiB cap | `lib/domain/backup/backup_document.dart` |
+| Achievements | 32 | `AchievementCatalog.all` pinned at 32 | `test/app/phase12i_release_test.dart:116` |
+| Permissions | 7 | CI's exact-set audit of the release APK (INTERNET, RECEIVE_BOOT_COMPLETED, VIBRATE, POST_NOTIFICATIONS, PACKAGE_USAGE_STATS, WAKE_LOCK and the app-private dynamic-receiver permission) | `.github/workflows/flutter-ci.yml:232-263` |
+| Components | 19 in the official APK | recorded by Phase 12I's audit of the published APK; **not re-measured** (no APK in 13A) | [PHASE_12I.md § X](PHASE_12I.md#x-publication-outcome-gate-p) |
+| Signing certificate | SHA-256 `65b70cd0…f0ba` | recorded in Phase 12I and PROJECT_STATE; not re-verified (no APK handled) | [PHASE_12I.md § X](PHASE_12I.md#x-publication-outcome-gate-p) |
+
+## C. Sources read, and corrections to earlier plans
+
+**Read:** PROJECT_STATE, README, PRIVACY, PHASE_11A, 11B, 11C, 11E,
+PHASE_12A and its Addendum, V1_3_ROADMAP, ARC_MOMENTUM_SPEC,
+ARC_CONTROL_SPEC, PHASE_12H, PHASE_12I, RELEASE_CHECKLIST,
+DIRECT_DISTRIBUTION, `docs/releases/v1.3.0.md`; and the source: router,
+shell, every feature screen, the theme and shared widgets, the tracking
+service, progress rules, day rules, the Drift database and repositories,
+the backup codec and validator, the reminder scheduler, the Focus Guard
+native code, the manifest and the CI workflow. Four read-only audits ran
+in parallel over the same worktree (screens, design system, widget and
+tracking internals, Weekly Focus persistence); their findings are in the
+specs, each with `file:line` evidence.
+
+**Earlier plans that no longer hold (re-evaluated, not reused):**
+
+| Earlier statement | Now | Where handled |
+|---|---|---|
+| Phase 12A § I: Weekly Focus is "schema v7, backup format 4" | v7 and format 4 **shipped** in v1.3.0. Weekly Focus would be **v8 / format 5**; the native Focus Guard gate (exactly v7) must move too | [WEEKLY_FOCUS_SPEC.md § 1.1](WEEKLY_FOCUS_SPEC.md#11-the-old-proposal-checked-against-v130) |
+| Phase 12A § I: pick **next** week's focus | dates of later weeks are unknown while a pause is scheduled or open; re-decided: the current week | [WEEKLY_FOCUS_SPEC.md § 4](WEEKLY_FOCUS_SPEC.md#4-which-week-can-be-chosen-proposed-owner-decision-g10) |
+| Phase 12A § J: the widget's day number is "pure date arithmetic" | false since pauses; the snapshot carries Dart's `dayTitle` for each date | [ANDROID_WIDGET_SPEC.md § 5](ANDROID_WIDGET_SPEC.md#5-snapshot-contract-proposed) |
+| Phase 12A § J: the provider must be an exported receiver | not necessarily; the probe tests `exported="false"` first | [ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-13e1) |
+| **This phase's own interim note** (status update during 13A): a headless widget command could share the database through `drift_flutter`'s shared-isolate option | **Corrected.** `drift_flutter` 0.3.1 documents that `shareAcrossIsolates` "does not work across databases opened by independent Flutter engines". The design instead requires **exactly one engine doing NextRep work** (one cached engine, or forwarding to the live one), proven by the probe | [ANDROID_WIDGET_SPEC.md § 6.3](ANDROID_WIDGET_SPEC.md#63-the-command-path-one-writer); roadmap 13E1 / 13E3 |
+
+## D. Architecture inventory (existing findings that shape v1.4)
+
+All CONFIRMED at `6cfec77`; the specs give the line references.
+
+| Area | Finding | Consequence for v1.4 |
+|---|---|---|
+| App shell | Riverpod; `go_router` with `StatefulShellRoute.indexedStack` (Today, Journey, Journal, History); settings routes at `/settings/*`, reachable in every state | navigation can be simplified **additively** (a hub route), no rewrite |
+| Database | `drift_flutter` 0.3.1: one background isolate owning one bundled-SQLite connection, opened once in `main()`; rollback journal (DELETE), `busy_timeout` 3 s; Drift starts transactions with `BEGIN IMMEDIATE`; `shareAcrossIsolates` off | any second writer (a widget command) must be the **same engine**; never native SQLite in the main process |
+| Tracking | one write path: `HabitTrackingService.perform` → `ProgressRepository.commitDay` (re-reads the day inside the transaction, settles it with `DayRules`); numeric actions are `increment` / `decrement` only, capped at the effective target; eligibility (`_trackableSession`) runs **just before** the transaction | the widget reuses `perform` unchanged in meaning; eligibility moves inside the transaction (13E3); no "log to goal" in v1.4 |
+| XP and achievements | XP keyed `habit_completed:<habit>:<date>` and `perfect_day:<date>`, insert-or-ignore; achievements synced after commits and at launch, not inside the commit | replays can't farm XP; a widget log earns what Today earns; achievements surface on the next app open |
+| Refresh | `arcRefreshProvider` is bumped by commits and midnight; **resume does not re-read Today** | a widget log must set a flag the app reads on resume |
+| Reminders | `flutter_local_notifications` 22.3.1: a per-engine schedule cache, and a pending-notification list in one SharedPreferences string with an unsynchronised read-modify-write; Hydration Coach reconciled through `arcRefreshProvider` → `_syncReminders` | a second engine could lose pending notifications: another reason for one engine |
+| Focus Guard | WorkManager unique periodic job, 15 min, `KEEP`, no constraints; the worker calls a non-exported provider in `:focus_guard`, which reads the Drift file with Android SQLite behind an exact `user_version == 7` gate; at most one nudge a day; nothing stored as history | reliability work is about **honest status and guidance**, not scheduling tricks (§ J); a v8 migration must move the native gate |
+| Backup | writer 4, readers 1–4; future formats refused before reading, unknown or missing fields refused; SHA-256 checksum (integrity, not security); restore is a full replacement with id offsets and an app restart; not encrypted | Weekly Focus means format 5 and a one-way compatibility break with v1.3.0; encryption is a new envelope (§ K) |
+| Android surface | minSdk 24, targetSdk 36; 7 permissions; 19 components; `MainActivity` exported with Flutter deep linking on by default; Auto Backup on (database included) | widget entry points must only navigate; snapshot kept out of backups |
+| CI and release audit | exact permission set and a few named components; **no exported-component allowlist and no component count** (the 19-component check is manual at release) | 13E2 adds the allowlist before any widget component ships |
+| Design system | dark-only `WinterColors`, `WinterSpacing`, `WinterRadii`, `WinterMotion`; `WinterCard`, `PrimaryButton`, `ProgressRing`, `LevelBar`, state views | extend, don't replace ([UI_UX_V1_4_SPEC.md § 3](UI_UX_V1_4_SPEC.md#3-design-system-audit)) |
+
+## E. UI/UX audit summary and design system
+
+Every user-facing screen, sheet and dialog was inventoried from the
+source (28 areas, [UI_UX_V1_4_SPEC.md § 2](UI_UX_V1_4_SPEC.md#2-screen-by-screen-audit)),
+with routes, tasks, tap counts, repeated text, accessibility, friction,
+proposals, complexity, risk and acceptance criteria. Confirmed source
+findings and design hypotheses are labelled separately; visual
+judgements are left to device qualification.
+
+**Highest-value findings [src]:**
+
+1. **No Settings screen:** five settings destinations behind 29 entry
+   points; no single place lists them while an Arc is active; Reminders
+   has no entry from a finished Arc's Summary.
+2. **Setup over-confirms:** three consecutive "Start" buttons before
+   anything starts; the saved-setup hub's "Start Challenge" and "Review
+   Setup" do the same thing.
+3. **Today is crowded:** five header actions (the ⋮ holds one item);
+   "Edit habits" and the Minimum Day entry below every habit and the Focus
+   Guard card; a permanent Focus Guard promo.
+4. **Repeated copy:** ten clusters, e.g. five "earlier days don't count"
+   sentences along one seasonal flow.
+5. **Focus Guard settings in the wrong order:** the switch above its
+   prerequisites; no action for notifications; "How it works" at the end.
+6. **Inconsistent components:** five bespoke pills, four progress-bar
+   copies, eight dialog patterns, button heights of 40 / 48 / 52 / 56, two
+   habit editors, duplicated titles, four unlabelled spinners.
+7. **A contrast trap in the scheme:** `onPrimary` / `onError` are 2.61 /
+   2.71:1, patched button by button.
+8. **Single-path destinations:** Weekly Review only from Journey,
+   Insights only from History; the Path / Calendar choice is forgotten.
+9. **Hydration Coach** has no screen of its own, and its active hours are
+   two chained pickers that lose the first value on cancel.
+10. **The notification prompt** fires from a switch with only a generic
+    intro as rationale.
+
+**Design-system changes (13B, [UI_UX_V1_4_SPEC.md § 4](UI_UX_V1_4_SPEC.md#4-proposed-design-system-13b)):**
+fix the scheme's on-roles; add a small type ramp (`WinterText`), two
+spacing steps, named radii and two named gutters (16 for tabs, 24 for
+pushed screens) with a 600 dp content width; one set of components
+(`SectionHeader`, settings rows, `StatusChip`, `WinterProgressBar`,
+`WinterActionButton`, `ChoiceCard`, `InlineNotice`, `confirmDialog`,
+labelled inline loading, `EmptyStateView`, one SnackBar helper, and the
+contextual-help pair); component themes for text and outlined buttons,
+sheets, dialogs, chips, time pickers and inputs; shared test helpers for
+the layout matrix and accessibility guidelines. No new UI library. Dark
+only.
+
+**Redesign priorities** ([UI_UX_V1_4_SPEC.md § 6](UI_UX_V1_4_SPEC.md#6-screen-redesign-priorities)):
+P1 Settings hub; P2 Today's header and fold; P3 Focus Guard settings; P4
+the setup funnel; P5 explanatory copy; P6 numeric habit tiles at large
+text and their spoken labels; P7 confirmations and destructive actions;
+P8 Hydration Coach and the notification rationale; P9 secondary
+destinations; P10 shared states and components; P11 duplicated titles.
+Calendar, Restart / Delete content, Confirm & Start, Sharing, the update
+states and Onboarding stay as they are.
+
+## F. Explanatory text and contextual help
+
+- **Inventory:** 78 explanatory texts (E1–E78) with `file:line`, class
+  and the tests that assert them
+  ([UI_UX_V1_4_SPEC.md § 5](UI_UX_V1_4_SPEC.md#5-explanatory-text-inventory-and-classification)).
+- **"How it works":** exactly one instance, Focus Guard's card. Three of
+  its lines move into an "About Focus Guard" help sheet (B); its privacy
+  line moves into the visible Usage Access rationale (C); the card is
+  removed. Three test assertions change in 13D.
+- **Classes:** 12 removals (A), 11 moves into help (B), everything else
+  stays visible (C) or is the screen's own content (K). **No class-C item
+  is removed or moved**: permission rationale, Focus Guard's
+  non-blocking nature, the backup encryption limit before export, restore
+  replacement warnings, irreversible deletion, Restart consequences,
+  update and uninstall guidance, and privacy disclosures all stay where
+  the decision is made ([§ 5.3](UI_UX_V1_4_SPEC.md#53-must-stay-visible-class-c)).
+- **One component:** `ContextualHelpButton` (`info_outline`, 48 dp,
+  "About {topic}", keyboard-operable) opening `ContextualHelpSheet` (a
+  themed bottom sheet with constant text, dismissible by drag, back, Esc
+  or Close, focus returned, no animation under reduced motion, scrollable
+  at 2×, no navigation, no network)
+  ([UI_UX_V1_4_SPEC.md § 9](UI_UX_V1_4_SPEC.md#9-contextual-help-component)).
+
+## G. Android widgets
+
+### G.1 Arc Progress widget: feasible (GO after 13E1's component findings)
+
+- **Feasible without any headless code.** Dart writes an app-private
+  snapshot (`noBackupFilesDir/widgets/snapshot.json`, format 1) after
+  every commit, midnight, resume, restore, Restart, deletion and pause /
+  resume. The snapshot holds **one entry per date for today and the next
+  six**, each with Dart's `dayTitle` and the habits done / total at that
+  date's effective targets. The native provider only renders the entry
+  for today's local date. **No day arithmetic in Kotlin**, no second
+  `DayRules` or history engine, no database read.
+- **Honest staleness:** every render shows its date; no entry for today
+  → "Open NextRep to update" (never yesterday's numbers as today's). One
+  inexact, non-wakeup alarm at local midnight re-renders (no exact-alarm
+  permission, no periodic updates); destructive operations delete the
+  snapshot first, so a crash mid-restore shows "Open NextRep", never the
+  old Arc.
+- **States:** no active Arc, setup in progress, paused, completed, ended,
+  stale snapshot, unavailable data
+  ([ANDROID_WIDGET_SPEC.md § 4.3](ANDROID_WIDGET_SPEC.md#43-states)).
+- **Technology:** hand-written `AppWidgetProvider` + `RemoteViews` in
+  Kotlin (no dependency; minSdk 24; responsive layouts on API 31+). Glance
+  (Compose runtime, larger component surface) and `home_widget` (a new
+  dependency that stores data in SharedPreferences, inside Auto Backup,
+  and doesn't solve the writer question) are not recommended.
+- **Privacy:** counts and day only; no habit names, journal, XP or
+  streak; home screen only (`widgetCategory="home_screen"`), never the
+  lock screen; the snapshot is not backed up.
+- **Open:** whether the provider can be `exported="false"` on every
+  launcher (probe P1, else P2 with `BIND_APPWIDGET`); OxygenOS launcher
+  behaviour [device].
+
+### G.2 Quick Hydration widget: CONDITIONAL on the 13E1 probe
+
+- **What it must do:** show today's Water against the **effective**
+  target (Minimum Day included) and log one glass through the **same**
+  `HabitTrackingService.perform(water, increment, …)` as Today. Built-in
+  `water` by id (a renamed Water works; a custom "Water" is never
+  touched); no second habit, goal, log table, engine or Kotlin rule; no
+  dependency on Hydration Coach being on.
+- **The hard part is the writer,** not the rules: a cold process must
+  run the canonical command with **exactly one Flutter engine** doing
+  NextRep work (A2: one cached engine per process, probed first; A1:
+  forward to the live engine, else one headless engine through a
+  process-level coordinator). Two engines would race migrations, lose
+  pending notifications in the reminder plugin and leave Today stale.
+- **Behaviour already guaranteed by the existing domain [src]:** an
+  increment builds on the value read inside the transaction (no lost
+  update with Today); it stops at the target ("+1" at the goal writes
+  nothing, and the widget hides "+1" there); XP is insert-or-ignore per
+  habit and date (no farming); `staleDay` and the session id refuse old
+  widget data after midnight, Restart, restore or deletion.
+- **Added rules (H1–H14):** explicit, immutable PendingIntents to a
+  non-exported receiver carrying only `{widgetId, sessionId, date}`;
+  strict extras checks; at-most-once (never retried or persisted), so a
+  replay can't run a tap twice while deliberate taps stay distinct
+  (compare-and-set rejected because it would drop a second deliberate
+  tap); eligibility re-checked inside the transaction; no migration from
+  a headless start ("Open NextRep to finish updating"); success shown
+  only from the snapshot written after the commit; failure shown as
+  failure; no Undo, sound or celebration on the widget (Today's "−" and
+  the next app open handle those); Hydration Coach re-planned after a
+  widget log.
+- **Security findings:** threats T1–T15
+  ([ANDROID_WIDGET_SPEC.md § 7](ANDROID_WIDGET_SPEC.md#7-security-threat-model)).
+  The receiver is not exported, so other apps can't reach it; nothing in
+  an intent is trusted beyond two ids that the domain re-validates; the
+  widget tap only opens NextRep (no background activity launch from
+  "+1"); no permission, no network, no lock-screen exposure. **The
+  release audit gap is real today:** CI has no exported-component
+  allowlist, so a new receiver would pass unnoticed. 13E2 adds the
+  allowlist before any widget ships.
+- **Probe 13E1 (P1–P12)** decides GO / NO-GO: export flags, cold-start
+  time within the receiver's budget, plugins without an activity, the
+  hand-over race, a headless start after an update, reboot and
+  force-stop, lock screen, crafted intents, reminder parity, battery and
+  zero network. **Fallback if NO-GO:** a clearly labelled **"Open
+  Water"** action that opens NextRep at the Water card (it never logs),
+  or v1.5.
+
+## H. Weekly Focus, schema and backup implications
+
+- **Design:** one existing habit per **Arc week**, chosen, replaced or
+  cleared **for the current week only**, shown as one line on Today and
+  as a row in the Weekly Review; no XP, achievement, streak, goal or
+  reminder effect; history never rewritten; frozen when the week is
+  final, the Arc completes or ends; read-only while paused; guarded by
+  the existing clock guard; Room to grow becomes the picker's suggestion
+  (rules WF-1–WF-11,
+  [WEEKLY_FOCUS_SPEC.md § 3](WEEKLY_FOCUS_SPEC.md#3-product-rules-proposed)).
+- **Usefulness:** it adds intention where Room to grow only describes the
+  past week; its whole value is the daily line on Today. **CONDITIONAL
+  GO**, last in the cycle, movable to v1.5 at Gate 13E3.
+- **Schema:** **v8**, one additive table `weekly_focus`, keyed by Arc week
+  number (never a date), cascading with its Arc and habit; no existing row
+  rewritten. The native Focus Guard gate moves from exactly 7 to exactly
+  8 in the same phase.
+- **Backup:** **format 5** (write 5, read 1–5), a required, possibly empty
+  `focus` list per Arc, validated against the Arc's weeks. **Every v1.4.0
+  export would be format 5, which v1.3.0 refuses** with its existing
+  "newer version" message. The release notes must say so.
+- **If Weekly Focus moves to v1.5:** v1.4.0 stays **schema v7 / format
+  4**, with no migration and full backup compatibility in both
+  directions.
+
+## I. Accessibility and technical debt
+
+| Item (v1.3.0 deferral) | Plan | Phase | Needs | Evidence required |
+|---|---|---|---|---|
+| **U-1** TalkBack speech continuity during completion sounds | listen on the OnePlus with TalkBack on: complete a habit, a Perfect Day; note whether speech is cut | 13H | explicit owner authorization for the phone | the owner's listening result recorded; NOT RUN stays NOT RUN until then |
+| **U-2** TalkBack swipe order and double-tap | swipe through Today, Journey, the Settings hub, Focus Guard and the new help sheet; double-tap each action | 13H | the same authorization | order recorded per screen; failures fixed with tests |
+| Physical Perfect Day sound | complete the last habit of a day on the phone | 13H | the same authorization | heard by the owner |
+| Wired headphones | only if the owner has wired headphones | 13H | the owner's hardware | heard by the owner, or recorded as NOT AVAILABLE |
+| 1 s late-sound cutoff | attempt to reproduce on the phone; keep the automated coverage | 13H | the same authorization | reproduced or "not reproducible" again; never "passed" without it |
+| OxygenOS background scheduling | the honest status and guidance of § J; then the OEM matrix | 13D (copy), 13H (matrix) | authorization per device | observed delays recorded; no timing promised |
+| Four stale iOS integration smokes (phases 3–6) | refresh their expectations to the shipped behaviour (32 achievements, today's targets and labels), run on the iOS simulator | 13H | none (simulator) | all four pass on the simulator, or each remaining failure explained; no iOS product scope added |
+
+**New accessibility requirements from v1.4:**
+
+- **Redesign:** X1–X10 of [UI_UX_V1_4_SPEC.md § 10](UI_UX_V1_4_SPEC.md#10-accessibility).
+  These cover 48 dp labelled targets, the scheme contrast fix, the layout
+  matrix including landscape, reduced motion for the new sheet, hardware
+  keyboard and Esc, insets with both navigation modes, and labelled
+  progress. The screens never guideline-checked so far (Onboarding,
+  New Arc, Insights, Focus Guard and its picker, Reminders, Data &
+  Backup) get checks in 13B–13D.
+- **Widgets:** every element has a content description; text in sp
+  respecting the launcher's font scale; "+1 glass" ≥ 48 × 48 dp and
+  announced as "Log one glass of water, 3 of 8 today" (W24); state in
+  words, not colour; the date stamp spoken. The widget spec's acceptance
+  criteria (A11, W24) apply.
+- **Known items carried:** C-4 (closed by P6), H-3 (the reorder animation
+  under reduced motion; stays deferred unless 13C touches the list), the
+  emoji label, the binary tile's two targets and the Habits cards'
+  semantics [device].
+
+## J. Focus Guard reliability
+
+**What v1.3.0 does [src].** One unique periodic WorkManager job (15
+minutes, `KEEP`, no constraints) hands each check to a non-exported
+provider in `:focus_guard`. Android may run it much later (Doze, standby
+buckets, OEM policy), and not at all after a force-stop until NextRep is
+opened. WorkManager reschedules after a reboot by itself (Phase 12I § V10
+reboot PASS). Usage Access and notification state are already detected
+(`FocusGuardUsage.usageAccessGranted`, `FocusGuardNotifier.nudgesAllowed`).
+**No record of the last check exists:** only the last nudge date is
+stored.
+
+**The accepted limitation.** On the owner's OnePlus (OxygenOS, Android 16),
+OxygenOS held the job while NextRep was in the background, with only
+`BACKGROUND_NOT_RESTRICTED` unsatisfied. It ran, and posted exactly one
+nudge, when the app was opened
+([PHASE_12I.md § V8](PHASE_12I.md#v8-focus-guard-live-test)). This is
+OEM job policy, not a NextRep bug. It can't be fixed without the tools
+that are out of bounds, so v1.4 makes it **honest and actionable**
+instead.
+
+| # | Improvement | Mechanism (no new permission unless stated) | Verdict | Phase |
+|---|---|---|---|---|
+| J1 | Honest delayed-check wording on screen: "Checks run when Android allows; they can be delayed." No "every 15 minutes" promise; the details go in the help sheet | copy | **GO** | 13D |
+| J2 | A clear missing-permission state: a prerequisites checklist (Usage Access → apps → budget → notifications) and a switch that names what is missing | UI over existing detection | **GO** | 13D |
+| J3 | "Open notification settings" on the Notifications card | `Settings.ACTION_APP_NOTIFICATION_SETTINGS` (API 26+; app details on API 24–25); one small native channel method | **GO** | 13D |
+| J4 | A generic battery link: "Open NextRep's app settings", where the user can allow background use | `ACTION_APPLICATION_DETAILS_SETTINGS` with the package URI; no permission | **GO** | 13D |
+| J5 | Generic guidance in the help sheet: "Some phones limit background work for apps you haven't opened recently. If reminders come late, allow NextRep to run in the background in your phone's battery settings." No brand-specific promise | copy | **GO** | 13D |
+| J6 | Detect "Restricted" battery use and say so, with J4's link | `ActivityManager.isBackgroundRestricted()` (API 28+, read-only, no permission) | **CONDITIONAL**: only if 13H shows it reports the OxygenOS case (unknown from 12I) or a real "Restricted" setting on the emulator; otherwise it would be silent on the phones that need it | 13D, verified 13H |
+| J7 | "Last checked at 10:42" and a stale hint when no check has run for a long time while Focus Guard is on ("Android hasn't run a check since 10:42") | the check writes its completion time to a small app-private file in `noBackupFilesDir` from `:focus_guard` (no schema change, not in backups); JVM tests; shown as past fact only, never a prediction | **CONDITIONAL**: a native write path needs owner approval; worth it only with J1 | 13D |
+| J8 | Scheduler state from `WorkInfo` (enqueued / running / cancelled); WorkManager 2.10.1 also exposes `nextScheduleTimeMillis` and `stopReason` | `WorkManager.getWorkInfosForUniqueWork` | **DEFER**: the app already re-ensures the job on launch and resume, so "not scheduled" is transient; a next-run time would read as a promise | — |
+| J9 | Opening the battery-optimisation list | `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (no permission) | **DEFER**: J4 reaches the same switches on most phones with one route; revisit after the OEM matrix | — |
+| J10 | Manufacturer-specific deep links (autostart, "sleeping apps", OEM battery managers) | undocumented, version-specific intents | **DEFER** (fragile; can crash or open the wrong page) | — |
+| J11 | Asking to be exempted from battery optimisation | `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` needs `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | **NO-GO** (a new permission and a forced exemption) | — |
+| J12 | Shorter intervals, expedited work, exact alarms, a persistent or foreground service, a "heartbeat" | WorkManager's 15-minute floor; expedited work needs a foreground service below API 31; exact alarms need a permission | **NO-GO** | — |
+| J13 | Accessibility service, VPN monitoring, notification listener, overlays, app blocking | — | **NO-GO** (out of bounds; Focus Guard stays a gentle reminder) | — |
+| J14 | A check when NextRep opens | the meter already reads usage live on open; a nudge while NextRep is in front has no purpose | **NO-GO** (no user value) | — |
+| J15 | Reboot and process-restart recovery | WorkManager's own rescheduling; `ensureScheduled` on launch | **No change** (qualified in 12I); kept in the matrix | 13H |
+
+**Future qualification matrix (13H, each device only with explicit
+authorization; emulator otherwise):** Pixel (stock Android 14 and 16),
+Samsung (One UI: "sleeping apps"), Motorola, OnePlus (OxygenOS, the 12I
+phone) and Xiaomi (HyperOS / MIUI: autostart, battery saver). For each:
+NextRep closed for 1–3 h with the budget reached; after a reboot; after a
+force-stop; battery "Unrestricted", "Optimized" and "Restricted". Record
+the observed delay and whether J1 / J6 / J7 tell the truth. **Never record
+or promise a timing.**
+
+## K. Optional encrypted backup feasibility
+
+**Today [src]:** the backup is plain JSON with a SHA-256 checksum, which
+detects corruption but is not security; the UI says it isn't encrypted
+before export (E69, E71). Export goes only where the user chooses; there
+is no upload.
+
+| Option | For | Against | Verdict |
+|---|---|---|---|
+| (1) Keep the plain format and the visible warnings | no new code, no lock-out risk; already honest | a file in a careless location exposes reflections | **Keep** (the default in every case) |
+| (2) Optional password-encrypted export | protects a backup at rest wherever it is stored | new crypto dependency or native code on two platforms; a new envelope; forgotten passwords are unrecoverable; restore must stay as strict as today | **DEFER** to its own feasibility phase |
+| (3) Rely on user-chosen secure storage (an encrypted folder, a password manager) | no app change | the app can't verify it | Mention in copy only if the owner wants (no rule change) |
+
+**What a correct design would need** (for the later phase, not built):
+
+- **Authenticated encryption only:** AES-256-GCM (or
+  ChaCha20-Poly1305) from a vetted implementation, a random 96-bit nonce
+  per file, the header bound as associated data. **No custom algorithm,
+  mode or KDF construction.**
+- **Password-based key derivation:** Argon2id (memory-hard; preferred)
+  or PBKDF2-HMAC-SHA256 with a high iteration count, with a random
+  128-bit salt and the parameters stored in the header, chosen by
+  benchmarking on a minSdk-class device under the 16 MiB size cap.
+- **Versioned envelope:** a new outer format ("encrypted backup v1":
+  magic, KDF id and parameters, salt, nonce, ciphertext + tag) whose
+  plaintext is **exactly** a current-format backup. Decryption then feeds
+  the existing codec and validator unchanged, so every restore rule
+  stays. Plain backups keep working; v1.3.0 must refuse an encrypted file
+  cleanly (a test against the v1.3.0 reader).
+- **Dependencies:** the app's `crypto` package has hashes and HMAC only
+  (no AEAD, no KDF). Options are a new Dart dependency (e.g.
+  `cryptography` or `pointycastle`, each needing a supply-chain,
+  maintenance and performance review) or platform crypto on both
+  platforms. Android's `javax.crypto` has AES-GCM, but
+  `PBKDF2WithHmacSHA256` only from API 26 while minSdk is 24, and has no
+  Argon2. iOS has CommonCrypto PBKDF2 and CryptoKit AES-GCM. Two native
+  implementations would need shared test vectors.
+- **Forgotten password:** no recovery by design. No stored password,
+  key, hint or escrow. The export screen must say so plainly (class C).
+- **Tamper and corruption:** any change fails the tag. A wrong password
+  and a damaged file are indistinguishable and must be reported as one
+  message ("Wrong password, or the file is damaged. Nothing was
+  changed.").
+- **Restore validation:** decrypt fully in memory under the size cap,
+  then the existing parse, validate and replace sequence; nothing is
+  written before validation succeeds.
+- **No cloud upload, no telemetry, no key leaves the device.** Passwords
+  in Dart strings can't be reliably wiped from memory; that is noted, not
+  hidden.
+
+**Verdict: DEFER** (G13). It is too large and too security-sensitive to
+add to a UI release. A rushed version would weaken the restore path,
+which is the one place where NextRep can't afford a mistake. Recommended:
+a separate v1.5+ feasibility phase (dependency decision, KDF benchmark,
+test vectors, threat model) before any implementation is approved.
+
+## L. Phase order and dependencies
+
+The owner's phase names are kept. One reordering is recommended:
+
+**`13A → 13B → 13E1 → 13C → 13D → 13E2 → 13E3 → 13F → 13G → 13H → 13I`**
+
+- **13B first:** shared components and the help sheet are built once, so
+  13C and 13D restyle each screen once.
+- **13E1 (widget probe) before the screen work:** it retires the largest
+  technical risk while scope is still cheap to change. It is a temporary,
+  debug-only probe removed before its final commit (the Phase 11A model).
+  It touches no screen, so it doesn't collide with 13C / 13D.
+- **No persistence foundation first:** unlike v1.3 (where 12E1 existed
+  because Weekly Review and the Calendar would otherwise have been built
+  on arithmetic that pauses then replaced), nothing in v1.4 builds on
+  Weekly Focus's storage. Widgets keep state in a snapshot file, help is
+  stateless, and the UI reads existing read models. Putting schema v8
+  first would make v1.4.0 a migration release before anyone knows whether
+  Weekly Focus stays. 13C reserves the focus line's place on Today, so 13G
+  only fills it in. This avoids the rework 12E1 was introduced to prevent.
+- **The canonical command is built once, in 13E3,** and Today moves onto
+  it there; 13C doesn't touch tracking call sites.
+- **Weekly Focus last (13F, 13G), conditional:** Gate 13E3 confirms it
+  stays in v1.4.0 or moves to v1.5 unchanged.
+- **Solo-maintainer scope:** the committed part (13B, 13C, 13D, 13E2,
+  13H, 13I) is a complete release by itself; the two conditional blocks
+  can each move to v1.5 without touching the rest (the staged alternative
+  in [V1_4_ROADMAP.md](V1_4_ROADMAP.md#staged-alternative)).
+
+Dependencies and gates: [V1_4_ROADMAP.md](V1_4_ROADMAP.md#dependencies).
+
+## M. Gate 13A owner decisions
+
+**Nothing below is approved.** The owner accepted the broad product
+direction and the planning candidates. Each decision here is a
+recommendation that waits for the owner after independent review. No
+implementation phase starts before Gate 13A.
+
+### Summary
+
+| # | Decision | Recommendation | Verdict | Owner |
+|---|---|---|---|---|
+| G1 | v1.4.0 product theme | "Arc Companion — Simpler, Smarter, Closer"; UI/UX first; committed + conditional + deferred scope | **GO** | pending |
+| G2 | UI/UX redesign scope | priorities P1–P11 only; Today's header to 3 actions; Focus Guard promo off Today | **GO** | pending |
+| G2a | "Log to goal" for count / duration habits | not in v1.4 (a tracking-rule change) | **DEFER** (v1.5) | pending |
+| G3 | Navigation changes | keep 4 tabs and the router; add `/settings` hub and `/settings/hydration`; shorter paths to Weekly Review and Insights | **GO** | pending |
+| G4 | Design-system direction | extend the Winter tokens and components; no UI library; dark only; 16 / 24 gutters, 600 dp width | **GO** | pending |
+| G5 | Contextual-help behaviour | one help button + bottom sheet with constant text; A / B / C classification; class C never behind help | **GO** | pending |
+| G6 | Arc Progress widget | in v1.4.0; snapshot from Dart; no headless code | **GO** (after 13E1's component findings) | pending |
+| G7 | Interactive Quick Hydration widget | only if the 13E1 probe is GO; else "Open Water" fallback or v1.5 | **CONDITIONAL** | pending |
+| G8 | Widget implementation strategy | `AppWidgetProvider` + `RemoteViews` in Kotlin; no dependency; probe A2 then A1 for the writer | **GO** | pending |
+| G9 | Widget privacy and lock screen | counts and "Water" only; home screen only; snapshot not backed up; no setting in v1.4; 7-day snapshot horizon | **GO** | pending |
+| G10 | Weekly Focus selection rules | current week only; not while paused; history frozen | **GO** (if Weekly Focus ships) | pending |
+| G11 | Weekly Focus persistence and backup | schema v8 + format 5 (no format-4 variant); in v1.4.0 only if Gate 13E3 confirms | **CONDITIONAL** | pending |
+| G12 | Focus Guard reliability | J1–J5 GO; J6–J7 CONDITIONAL; J8–J10 DEFER; J11–J14 NO-GO | **GO** (J1–J5) | pending |
+| G13 | Optional encrypted backups | keep plain + warnings; a separate feasibility phase later | **DEFER** | pending |
+| G14 | Accessibility and technical debt | close the seven deferrals in 13H with evidence; physical items only with authorization; iOS smokes refreshed on the simulator | **GO** | pending |
+| G15 | Final phase ordering | `13A → 13B → 13E1 → 13C → 13D → 13E2 → 13E3 → 13F → 13G → 13H → 13I`, with the staged alternative | **GO** | pending |
+
+### G1. v1.4.0 product theme and scope
+
+| | |
+|---|---|
+| Recommended | "Arc Companion — Simpler, Smarter, Closer". UI/UX improvement is the primary objective. Committed: design system, core screens, Settings and contextual help, Arc Progress widget, accessibility and debt. Conditional: Quick Hydration widget, Weekly Focus. Deferred: encrypted backups, OEM deep links |
+| Alternatives | (a) everything committed (one large release); (b) UI only, all widgets and Weekly Focus in v1.5 |
+| Evidence | § E (28 audited areas, 10 high-value findings); § G, § H (the two conditional items carry the technical risk) |
+| User benefit | a calmer, faster app now, without waiting for the riskiest pieces |
+| Technical cost | about nine phases; each conditional block removable without rework |
+| Security | no new permission, dependency or network; one new Android surface (widgets), audited |
+| Risk | scope creep for a solo maintainer; mitigated by the staged alternative |
+| Dependencies | none (this gate) |
+| Verdict | **GO** |
+
+### G2. UI/UX redesign scope
+
+| | |
+|---|---|
+| Recommended | Only priorities P1–P11 ([UI_UX_V1_4_SPEC.md § 6](UI_UX_V1_4_SPEC.md#6-screen-redesign-priorities)). Today's header shows Achievements, Settings and More; Share, Edit habits and Pause in More; Reminders and Sound via the hub; the Focus Guard promo moves to the hub; a "This week" line on Today. No rule, stored value or tracking call changes. **G2a:** "Log to goal" deferred to v1.5 |
+| Alternatives | (a) restyle every screen; (b) tokens only, no layout change; (c) keep five header actions |
+| Evidence | 5 header actions and a one-item menu (`today_screen.dart:356-383`); setup's three "Start" buttons; the hub's duplicate buttons (`saved_setup_screen.dart:95-107`); numeric actions are only `increment` / `decrement` (`habit_progress_rules.dart:6-20`) |
+| User benefit | daily actions first; fewer competing controls; one clear start |
+| Technical cost | 13C is the largest UI phase (Today is the most-tested screen) |
+| Security | none |
+| Risk | moving Reminders and Sound one level deeper; the promo less visible; test churn (listed in the spec § 5.5) |
+| Dependencies | G4 (components), G3 (hub entry) |
+| Verdict | **GO**; G2a **DEFER** |
+
+### G3. Navigation changes
+
+| | |
+|---|---|
+| Recommended | Keep the four tabs, `go_router`, every route and redirect. Add `/settings` (hub) and `/settings/hydration`. Entry to the hub from Today (active and paused), History, Summary and the setup hub. Weekly Review from Today; Insights from Summary; Path / Calendar remembered for the session |
+| Alternatives | (a) a fifth "Settings" tab (crowds the bar; settings are rare); (b) a drawer (hidden); (c) keep the scattered entries |
+| Evidence | 29 entry points to 5 destinations, no hub, Reminders unreachable from a finished Arc ([UI_UX_V1_4_SPEC.md § 2.0](UI_UX_V1_4_SPEC.md#20-navigation-model-src)) |
+| User benefit | one place for every setting in every state |
+| Technical cost | two additive routes; entry-point changes |
+| Security | none: navigation only; deep links to the new routes only display |
+| Risk | users of the Today bell lose a one-tap path (Journal keeps its bell) |
+| Dependencies | G4 (`SettingsRow`), G2 |
+| Verdict | **GO** |
+
+### G4. Design-system direction
+
+| | |
+|---|---|
+| Recommended | Extend `WinterColors` / `WinterSpacing` / `WinterRadii` / `WinterMotion`; fix the scheme's on-roles; add `WinterText`; one component set; component themes; gutters 16 (tabs) and 24 (pushed screens); 600 dp width; dark only (light theme deferred); no UI library |
+| Alternatives | (a) a third-party design package (a new dependency, a different look); (b) leave components per feature |
+| Evidence | [UI_UX_V1_4_SPEC.md § 3](UI_UX_V1_4_SPEC.md#3-design-system-audit): 2.61 / 2.71:1 on-roles; 5 pills; 4 bars; 8 dialog patterns; 40–56 dp button heights; 643 spacing-token uses already |
+| User benefit | consistent, more legible, more predictable screens |
+| Technical cost | 13B: components, themes, test helpers; mostly mechanical migration |
+| Security | none |
+| Risk | accidental visual change in 13B; mitigated by DS10 (no behaviour, copy or navigation change) |
+| Dependencies | none |
+| Verdict | **GO** |
+
+### G5. Contextual-help behaviour
+
+| | |
+|---|---|
+| Recommended | One `ContextualHelpButton` + `ContextualHelpSheet` ([UI_UX_V1_4_SPEC.md § 9](UI_UX_V1_4_SPEC.md#9-contextual-help-component)); the A / B / C classification of § 5; Focus Guard's "How it works" card replaced; class C never behind help |
+| Alternatives | (a) dialogs (block the screen, worse at large text); (b) expandable sections (keep the text on screen); (c) a central Help screen (a navigation dead end) |
+| Evidence | one "How it works" (`focus_guard_settings_screen.dart:487-528`); 10 repeated-copy clusters; 78 inventoried texts |
+| User benefit | shorter screens; explanations still one tap away |
+| Technical cost | one component; content in 13D; test updates listed |
+| Security | none (constant text, no network, no links out) |
+| Risk | hiding something that matters; mitigated by D3's per-item visibility tests for class C |
+| Dependencies | G4 |
+| Verdict | **GO** |
+
+### G6. Arc Progress widget
+
+| | |
+|---|---|
+| Recommended | Ship in v1.4.0 (13E2): read-only, fed by a Dart-written snapshot with today's and the next six dates, rendered natively; tap opens NextRep |
+| Alternatives | (a) defer to v1.5; (b) a native reader of the database (rejected: a second `DayRules` / history engine) |
+| Evidence | `positionOn` / `dayTitle` and `DayCompletion` already compute every state; no widget infrastructure exists ([ANDROID_WIDGET_SPEC.md § 2](ANDROID_WIDGET_SPEC.md#2-what-exists-confirmed)) |
+| User benefit | progress at a glance on the home screen |
+| Technical cost | snapshot writer, provider, layouts, midnight re-render, CI component allowlist |
+| Security | a new provider (exported flag decided by the probe, `BIND_APPWIDGET` if exported); no permission; snapshot not backed up |
+| Risk | launcher differences; a stale render (always dated) |
+| Dependencies | 13E1 (component findings), G8, G9 |
+| Verdict | **GO** (after 13E1's component findings) |
+
+### G7. Interactive Quick Hydration widget
+
+| | |
+|---|---|
+| Recommended | Build in 13E3 **only if** the 13E1 probe is GO (P1 or P2, P3, P4 or P5, P6, P9, P10). If NO-GO, the owner chooses the labelled "Open Water" fallback (opens the app; never logs) or v1.5 |
+| Alternatives | (a) native Kotlin logging (rejected: a second tracking engine and direct SQLite writes); (b) a duplicate water log (rejected); (c) build without a probe (rejected) |
+| Evidence | one write path through `perform`; increment capped and re-read inside the transaction; XP insert-or-ignore; reminder plugin per-engine cache and unsynchronised SharedPreferences write; `shareAcrossIsolates` doesn't cross engines |
+| User benefit | log a glass without opening the app |
+| Technical cost | the highest of the release: engine strategy, coordinator, headless entry point, eligibility inside the transaction, result rendering, refresh on resume |
+| Security | a non-exported receiver; explicit immutable PendingIntents; only two ids trusted, both re-validated; no permission or network (T1–T15) |
+| Risk | two writers if the hand-over is wrong; cold-start time; OEM launcher behaviour |
+| Dependencies | 13E1, 13E2, G8 |
+| Verdict | **CONDITIONAL** |
+
+### G8. Widget implementation strategy
+
+| | |
+|---|---|
+| Recommended | Hand-written `AppWidgetProvider` + `RemoteViews` in Kotlin; no new dependency. For the interactive writer: probe A2 (one cached engine per process) first, then A1 (forward, else one headless engine through a coordinator) |
+| Alternatives | Jetpack Glance (Compose runtime, larger component surface); `home_widget` (new dependency; data in SharedPreferences inside Auto Backup; doesn't solve the writer) |
+| Evidence | [ANDROID_WIDGET_SPEC.md § 3](ANDROID_WIDGET_SPEC.md#3-technology-proposed-owner-decision-g8) |
+| User benefit | indirect: small, auditable, works from API 24 |
+| Technical cost | native layouts and JVM tests; responsive sizes on API 31+ |
+| Security | every component chosen and named by us; nothing pulled in by a library |
+| Risk | more native code to maintain (the Focus Guard precedent shows it is manageable) |
+| Dependencies | 13E1 |
+| Verdict | **GO** |
+
+### G9. Widget privacy and lock-screen visibility
+
+| | |
+|---|---|
+| Recommended | Show counts, the day line and the fixed word "Water" only; no habit names, journal, XP or streak; `home_screen` only, never `keyguard`; snapshot in `noBackupFilesDir`; no privacy setting in v1.4; snapshot horizon today + 6 dates (G9a) |
+| Alternatives | (a) habit names (shoulder-surfing exposure); (b) a setting to choose (more UI for little value); (c) lock-screen widgets (out of scope) |
+| Evidence | Auto Backup is on for the database; the home screen is visible to anyone holding the phone |
+| User benefit | useful at a glance without exposing private detail |
+| Technical cost | none extra |
+| Security | limits exposure to counts; keeps the snapshot off backups |
+| Risk | OEMs offering widgets elsewhere (probe P8) |
+| Dependencies | G6, G7 |
+| Verdict | **GO** |
+
+### G10. Weekly Focus selection rules
+
+| | |
+|---|---|
+| Recommended | Current week only; at most one focus per week; only habits on today; not while paused (G10a); frozen when the week is final or the Arc completes or ends; clock-guarded; Room to grow is the suggestion |
+| Alternatives | (b) next week only (unknown dates while a pause is scheduled; nothing after Week 13; orphaned by Restart); (c) both (every cost of b plus two focus lines) |
+| Evidence | [WEEKLY_FOCUS_SPEC.md § 4](WEEKLY_FOCUS_SPEC.md#4-which-week-can-be-chosen-proposed-owner-decision-g10), § 5 |
+| User benefit | a daily reminder of what matters this week |
+| Technical cost | small UI; the rules reuse the Arc-week model |
+| Security | none |
+| Risk | low value if the Today line is ignored |
+| Dependencies | G11 |
+| Verdict | **GO** (if Weekly Focus ships) |
+
+### G11. Weekly Focus persistence and backup migration
+
+| | |
+|---|---|
+| Recommended | Schema **v8** (one additive `weekly_focus` table keyed by Arc week); backup **format 5** (write 5, read 1–5) with a required, possibly empty `focus` list; Focus Guard's native gate 7 → 8; **no** "format 4 when empty" variant (G11a). Whether it ships in v1.4.0 is decided at Gate 13E3 |
+| Alternatives | (a) a JSON column or side file (no such storage; side files aren't backed up); (b) derived only (can't record a choice); (c) the format-4 variant (doubles writer tests; no precedent) |
+| Evidence | v7 / format 4 shipped in v1.3.0; exact native gate (`FocusGuardStore.kt:140-143`); codec refuses unknown fields |
+| User benefit | the choice survives backups and restores |
+| Technical cost | migration, generated schemas, codec, validator, native gate, many tests |
+| Security | none new; backups reveal nothing beyond habit ids already present |
+| Risk | **every v1.4.0 backup becomes unreadable by v1.3.0**; release notes must say so |
+| Dependencies | Gate 13E3 (scope check) |
+| Verdict | **CONDITIONAL** |
+
+### G12. Focus Guard reliability improvements
+
+| | |
+|---|---|
+| Recommended | GO: J1 honest wording, J2 prerequisites checklist, J3 notification-settings action, J4 app-settings link, J5 generic battery guidance. CONDITIONAL: J6 "Restricted" detection, J7 "last checked" record. DEFER: J8–J10. NO-GO: J11–J14 (§ J) |
+| Alternatives | (a) copy only; (b) OEM-specific deep links; (c) exemptions or foreground work (out of bounds) |
+| Evidence | OxygenOS held the job with `BACKGROUND_NOT_RESTRICTED` unsatisfied ([PHASE_12I.md § V8](PHASE_12I.md#v8-focus-guard-live-test)); no last-check record exists; WorkManager 2.10.1 `WorkInfo` API |
+| User benefit | understands delays; can fix permission and battery settings from the app |
+| Technical cost | copy, UI, one or two small native channel methods; J7 a small file write |
+| Security | no new permission; system-settings intents only; no data leaves the device |
+| Risk | users still see delays on some OEMs; the copy must not overpromise |
+| Dependencies | 13D (UI), 13H (matrix) |
+| Verdict | **GO** for J1–J5 |
+
+### G13. Optional encrypted backups
+
+| | |
+|---|---|
+| Recommended | Keep plain backups with the visible warnings in v1.4.0; a separate v1.5+ feasibility phase for an optional password-encrypted envelope (§ K) |
+| Alternatives | (a) build in v1.4 (too large, security-critical); (b) never (leaves the at-rest exposure) |
+| Evidence | `crypto` has no AEAD or KDF; Android's PBKDF2-SHA256 needs API 26 (minSdk 24); two platforms; restore must stay as strict |
+| User benefit | later: protection at rest; now: none lost (the warning stays) |
+| Technical cost | large: dependency or two native implementations, envelope, tests, UX |
+| Security | done wrong, it gives false assurance or locks users out |
+| Risk | deferring keeps today's exposure, which is disclosed |
+| Dependencies | a dependency decision (later) |
+| Verdict | **DEFER** |
+
+### G14. Accessibility and technical debt
+
+| | |
+|---|---|
+| Recommended | 13H closes U-1, U-2, the Perfect Day sound, wired headphones (if available), the 1 s cutoff (if reproducible) and the OEM matrix, **each physical item only with explicit authorization**; the four iOS smokes refreshed on the simulator; the new requirements X1–X10 and the widget rules applied from 13B onwards |
+| Alternatives | (a) defer again (the owner's waiver was for v1.3.0 only); (b) emulator-only TalkBack (can't judge swipe order or speech continuity) |
+| Evidence | [PHASE_12I.md § W](PHASE_12I.md#w-gate-i--owner-final-decision-30-november-2026) (waived, NOT RUN); the stale smokes fail identically on the baseline (§ E3) |
+| User benefit | confidence that TalkBack users can use NextRep; working regression smokes |
+| Technical cost | a qualification session; test refresh |
+| Security | physical access only as authorized; no private data recorded |
+| Risk | a TalkBack failure found late; fixed with tests in 13H |
+| Dependencies | owner availability and authorization |
+| Verdict | **GO** |
+
+### G15. Final phase ordering
+
+| | |
+|---|---|
+| Recommended | `13A → 13B → 13E1 → 13C → 13D → 13E2 → 13E3 → 13F → 13G → 13H → 13I`, with the staged alternative (v1.4.0 without Weekly Focus and / or Quick Hydration) |
+| Alternatives | (a) the owner's draft order (13E1 after 13D: risk found late); (b) persistence first (a migration before Weekly Focus is confirmed) |
+| Evidence | § L |
+| User benefit | the UI release isn't held hostage by the riskiest items |
+| Technical cost | none extra |
+| Security | none |
+| Risk | the probe's result changes later phases; that is its purpose |
+| Dependencies | G1 |
+| Verdict | **GO** |
+
+## N. Risks
+
+| # | Risk | Likelihood / impact | Mitigation |
+|---|---|---|---|
+| R1 | Headless logging can't keep exactly one writer (two engines, lost pending notifications, migration race) | medium / high | 13E1 probe before any product code; at-most-once commands; no migration headless; fallback or v1.5 |
+| R2 | A new exported component ships unaudited | medium today / high | CI exported-component allowlist and named flags in 13E2, before any widget component |
+| R3 | v1.4.0 backups can't be restored into v1.3.0 (if Weekly Focus ships) | certain if shipped / medium | release-note wording; "keep a backup made before updating"; or move Weekly Focus to v1.5 |
+| R4 | Today redesign regressions (most-tested screen) | medium / high | 13C keeps tracking calls; test updates listed; layout sweep; emulator check |
+| R5 | Scope too large for one maintainer | medium / medium | committed core is complete alone; two conditional blocks movable |
+| R6 | Focus Guard still late on some OEMs | high / low-medium | honest copy (J1), actionable settings (J3, J4), matrix in 13H; no timing promise |
+| R7 | Home-screen privacy | low / medium | counts only, home screen only, no names (G9) |
+| R8 | Hiding a class-C explanation | low / high | per-item visibility tests (D3) |
+| R9 | TalkBack on a phone still unverified | medium / medium | 13H with authorization; nothing recorded as passed without evidence |
+| R10 | Moving settings off Today hurts discoverability | medium / low | hub reachable in one tap everywhere; Journal bell kept |
+| R11 | A2 changes how MainActivity gets its engine for the whole app | medium / high | probe P4; fall back to A1 |
+| R12 | Device backups include the database (pre-existing, disclosed) | — / low | unchanged; the widget snapshot is excluded |
+
+## O. Validation and deliverables
+
+**Deliverables (Markdown only):**
+
+| File | Change |
+|---|---|
+| `docs/PHASE_13A.md` | new (this document) |
+| `docs/V1_4_ROADMAP.md` | new |
+| `docs/UI_UX_V1_4_SPEC.md` | new |
+| `docs/ANDROID_WIDGET_SPEC.md` | new |
+| `docs/WEEKLY_FOCUS_SPEC.md` | new |
+| `PROJECT_STATE.md` | Phase 13A recorded as proposed; PR #33's merge and post-merge CI recorded; v1.3.0 still the latest release |
+
+**Validation performed before the commit:**
+
+- every repository path cited in the five documents exists at the
+  phase's head (a script over all backticked and linked paths);
+- every relative Markdown link and `#anchor` resolves (a script over the
+  six files, using GitHub's heading-anchor rules);
+- the diff contains only `.md` files (`git diff --stat`), and
+  `git diff --check` is clean;
+- no obsolete version claims for new work: schema v8 and format 5 for
+  Weekly Focus; v7 and format 4 only for the shipped baseline;
+- no secrets, signing material, private data or device identifiers
+  (only the public certificate fingerprint and public release facts
+  already in the repository);
+- no contradictions between the specs on the shared decisions (G6–G11,
+  the phase order, the widget privacy rules, the Weekly Focus
+  persistence);
+- no build, APK, tag, release, emulator or device activity; the signing
+  checkout untouched.
+
+**Not done here (by design):** any probe, build, emulator or device
+step; any change to code, tests, CI, dependencies, the manifest, the
+version or signing.
