@@ -1,17 +1,21 @@
 # PROJECT_STATE
 
-_Last updated: 2026-11-30. **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-04. **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
-PRs #15–#20), the v1.2.0 publication record (PR #21) and the v1.3
-roadmap (Phases 12A–12I, PRs #22–#32) are merged. `main` is `bba684b`,
-version `1.3.0+4`. Phase 12I qualified the release (Gate I **approved
-with documented deferrals**, 30 Nov 2026; TalkBack U-1 / U-2 waived for
-v1.3.0, not passed). After the merge, the owner separately authorized
-Gate P, which was executed and verified the same day: the merged `main`
-rebuilt byte-identical to the qualified candidate and was published with
-it. No phase is active._
+PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
+(Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
+(PR #33) are merged. `main` is `6cfec77`, version `1.3.0+4`. Phase 12I
+qualified the release (Gate I **approved with documented deferrals**, 30
+Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
+merge, the owner separately authorized Gate P, which was executed and
+verified the same day: the merged `main` rebuilt byte-identical to the
+qualified candidate and was published with it. **Phase 13A (v1.4.0
+planning) is proposed**: a documentation-only PR (#34), revised after
+its independent review (corrections F1–F4) and clarified after the
+re-review (revision 3), awaiting independent review of revision 3 and
+Gate 13A. No implementation phase is authorized._
 
 | | |
 |---|---|
@@ -34,8 +38,11 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `bba684b` (squash merge of PR #32, Phase 12I, 30 November 2026,
-  final head `e3d1988`; PR-head CI run
+- `main`: `6cfec77` (squash merge of PR #33, the v1.3.0 post-publication
+  records, 1 December 2026 02:06 UTC; post-merge CI run
+  [46558508833](https://github.com/arunachaleswaranms/NextRep/actions/runs/46558508833)
+  green, both jobs), on top of `bba684b` (squash merge of PR #32, Phase
+  12I, 30 November 2026, final head `e3d1988`; PR-head CI run
   [46443814346](https://github.com/arunachaleswaranms/NextRep/actions/runs/46443814346)
   and post-merge CI run
   [46449901323](https://github.com/arunachaleswaranms/NextRep/actions/runs/46449901323)
@@ -63,7 +70,80 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   `e2a2442`). PRs #1–#20 are Phases 1–11F; #21 the publication
   record; #22 Phase 12A; #23 the Phase 12A Addendum; #24 Phase 12E1;
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
-  Phase 12F; #30 Phase 12G; #31 Phase 12H; #32 Phase 12I.
+  Phase 12F; #30 Phase 12G; #31 Phase 12H; #32 Phase 12I; #33 the v1.3.0
+  post-publication records. Phase 13A's planning PR (#34) is open (not
+  merged).
+
+## Phase 13A (v1.4.0 Arc Companion planning, proposed)
+
+Documentation only: [docs/PHASE_13A.md](docs/PHASE_13A.md),
+[docs/V1_4_ROADMAP.md](docs/V1_4_ROADMAP.md),
+[docs/UI_UX_V1_4_SPEC.md](docs/UI_UX_V1_4_SPEC.md),
+[docs/ANDROID_WIDGET_SPEC.md](docs/ANDROID_WIDGET_SPEC.md),
+[docs/WEEKLY_FOCUS_SPEC.md](docs/WEEKLY_FOCUS_SPEC.md). Baseline `main`
+`6cfec77` (PR #33 merged 1 Dec 2026, CI 46558508833 green, both jobs);
+branch `phase/13a-v1.4-product-planning` (worktree `~/labs/NextRep-13A`).
+No production code, test, dependency, permission, manifest, schema,
+backup-format, CI, version or signing change; no APK, tag, release,
+emulator or device used. **Status: PROPOSED.** Every decision waits for
+Gate 13A (G1–G15 and the sub-decisions G2a, G7a, G7b, G10b); no
+implementation phase is authorized.
+
+- **Theme:** "Arc Companion — Simpler, Smarter, Closer"; UI/UX
+  improvement first.
+- **Committed (proposed):** design-system foundations (13B), core screens
+  (13C), a Settings hub and contextual help replacing Focus Guard's "How
+  it works" card (13D), the read-only Arc Progress widget (13E2),
+  accessibility and debt (13H). Class-C text (consent, permission
+  rationale, irreversible actions, data replacement, encryption limits,
+  update guidance, privacy) stays visible.
+- **Conditional:** the interactive Quick Hydration widget (13E3), only if
+  every interactive criterion (Q1–Q15) passes at the 13E1 probe stage and
+  the owner approves its command semantics (G7a) and uncertain-outcome
+  handling (G7b); it ships only if the criteria also pass at the
+  implementation and release stages; otherwise a labelled "Open Water"
+  fallback or v1.5;
+  Weekly Focus (13F, 13G), which needs schema **v8** and backup format
+  **5** (unreadable by v1.3.0), confirmed or moved to v1.5 at Gate 13E3.
+  Without it, v1.4.0 stays schema v7 / format 4.
+- **Deferred:** optional encrypted backups (a separate feasibility
+  phase); manufacturer-specific battery deep links.
+- **Focus Guard:** honest delayed-check status and actionable settings
+  (GO); no exemptions, foreground services or new permissions (NO-GO).
+- **Order:** `13A → 13B → 13E1 → 13C → 13D → 13E2 → 13E3 → 13F → 13G →
+  13H → 13I`.
+- Correction recorded: `drift_flutter`'s `shareAcrossIsolates` does not
+  work across independent Flutter engines; the widget design requires
+  one engine doing NextRep work.
+- **Revision 2 (independent review of PR #34, head `76b7721`, CI
+  47263296997 green):** the product direction was accepted; four
+  findings were corrected in the documents
+  ([docs/PHASE_13A.md § P](docs/PHASE_13A.md#p-independent-review-corrections-revision-2)).
+  F1: the widget's "at most once" claim is withdrawn; recommended
+  semantics were at most one commit per render version, checked in the
+  transaction (replaced in revision 3).
+  F2: commit, refresh and reminder outcomes are separated; an
+  interrupted command renders as uncertain, never as failed; recovery
+  reads storage and never repeats a glass. F3: separate GO / NO-GO
+  criteria for the read-only (RO1–RO9) and interactive (Q1–Q15)
+  widgets, with probe, implementation and release stages; NOT RUN is
+  never PASS; a 13E1 GO is not qualification. F4: Weekly Focus no longer
+  promises irreversible weeks; only the device's current week is
+  written, refused on stored evidence of a clock rollback, with cleared
+  rows kept as evidence.
+- **Revision 3 (re-review of revision 2, head `2b8269b`, CI 47356867437
+  green):** F3 and F4 accepted; F1 and F2 clarified
+  ([docs/PHASE_13A.md § Q](docs/PHASE_13A.md#q-re-review-clarification-revision-3)).
+  F1: the render version can recur (same-second writes, a clock moved
+  back, a restore with kept ids), so it is now a staleness check only.
+  The recommended replay mechanism is a random render token per render,
+  consumed by the command marker before the transaction: at most one
+  commit per token, whatever the clock. Gate 13E1 must show this (Q4),
+  or the "Open Water" fallback applies. F2: an exception alone doesn't
+  establish a rollback, so unknown outcomes are recovered from storage
+  and never repeated. One serial coordinator owns the snapshot, the
+  marker and the token, so refreshes and stale launcher views can't
+  bypass an active command.
 
 ## Phase 12I (v1.3.0 release qualification, merged and published)
 
@@ -969,4 +1049,9 @@ disclosed in [PRIVACY.md](PRIVACY.md).
    decision on the physical OnePlus signed upgrade
    ([docs/PHASE_12I.md § R](docs/PHASE_12I.md#r-gate-i-physical-device-authorization-request));
    merge; then a **separate Gate P** authorization before any tag or
-   release.
+   release. (Done: Gate I approved with documented deferrals; merged as
+   PR #32; Gate P executed and verified on 30 Nov 2026.)
+6. Phase 13A: independent re-review of the revised planning PR (#34);
+   **Gate 13A**: decide G1–G15 and the sub-decisions G2a, G7a, G7b, G10b
+   ([docs/PHASE_13A.md § M](docs/PHASE_13A.md#m-gate-13a-owner-decisions));
+   merge. No v1.4 implementation phase starts before that.
