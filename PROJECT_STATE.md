@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-04. **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-04 (Phase 13B). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -12,10 +12,13 @@ Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
 verified the same day: the merged `main` rebuilt byte-identical to the
 qualified candidate and was published with it. **Phase 13A (v1.4.0
-planning) is proposed**: a documentation-only PR (#34), revised after
-its independent review (corrections F1–F4) and clarified after the
-re-review (revision 3), awaiting independent review of revision 3 and
-Gate 13A. No implementation phase is authorized._
+planning) is merged** (PR #34, `751df2f`, 4 Dec 2026; post-merge CI
+47406495451 green, both jobs) after its independent review (F1–F4
+corrected at specification level) and re-review. **Gate 13A** is a
+planning approval: the owner authorized **Phase 13B** (design system
+and shared UI foundations) only. **Phase 13B is proposed** (PR open,
+not merged); no other v1.4 phase is authorized. v1.4.0 is not
+published._
 
 | | |
 |---|---|
@@ -38,7 +41,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `6cfec77` (squash merge of PR #33, the v1.3.0 post-publication
+- `main`: `751df2f` (squash merge of PR #34, Phase 13A, 4 December 2026
+  19:16 UTC, reviewed head `7c4319d`; PR-head CI run
+  [47397564557](https://github.com/arunachaleswaranms/NextRep/actions/runs/47397564557)
+  and post-merge CI run
+  [47406495451](https://github.com/arunachaleswaranms/NextRep/actions/runs/47406495451)
+  green, both jobs), on top of `6cfec77` (squash merge of PR #33, the v1.3.0 post-publication
   records, 1 December 2026 02:06 UTC; post-merge CI run
   [46558508833](https://github.com/arunachaleswaranms/NextRep/actions/runs/46558508833)
   green, both jobs), on top of `bba684b` (squash merge of PR #32, Phase
@@ -71,10 +79,37 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   record; #22 Phase 12A; #23 the Phase 12A Addendum; #24 Phase 12E1;
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
   Phase 12F; #30 Phase 12G; #31 Phase 12H; #32 Phase 12I; #33 the v1.3.0
-  post-publication records. Phase 13A's planning PR (#34) is open (not
-  merged).
+  post-publication records. #34 Phase 13A (merged
+  4 Dec 2026 as `751df2f`; post-merge CI
+  [47406495451](https://github.com/arunachaleswaranms/NextRep/actions/runs/47406495451)
+  green, both jobs). Phase 13B's PR is open (not merged).
 
-## Phase 13A (v1.4.0 Arc Companion planning, proposed)
+## Phase 13B (v1.4.0 design system and shared UI foundations, proposed)
+
+See [docs/PHASE_13B.md](docs/PHASE_13B.md). Baseline `main` `751df2f`
+(PR #34 merged 4 Dec 2026; post-merge CI 47406495451 green, both jobs);
+branch `phase/13b-v1.4-design-system` (worktree `~/labs/NextRep-13B`,
+no signing material). Authorized by the owner after Gate 13A. Design
+tokens, theme fixes, shared components, the contextual-help component
+(no content yet), mechanical consolidation and shared test support. No
+behaviour, copy, navigation, schema, backup, dependency, permission,
+component, signing or version change. **Status: PROPOSED** (PR open, not
+merged); no 13E1 or 13C work is authorized.
+
+## Phase 13A (v1.4.0 Arc Companion planning, merged; Gate 13A: planning approval)
+
+**Gate 13A outcome (4 Dec 2026):** independent review and re-review
+completed; F1–F4 corrected at specification level; PR #34 merged as
+`751df2f` (reviewed head `7c4319d`, PR-head CI 47397564557 and
+post-merge CI 47406495451 green, both jobs). The owner authorized Phase
+13B on the basis of the recommended decisions. This is a planning
+approval, not an implementation approval for any other phase and not a
+production qualification. Quick Hydration widget: **CONDITIONAL** (Gate
+13E1). Weekly Focus: **CONDITIONAL** (scope decision at Gate 13E3).
+Encrypted backups: **DEFERRED**. Three mandatory additional probe
+conditions are carried into 13E1 as future requirements
+([docs/PHASE_13A.md § R](docs/PHASE_13A.md#r-gate-13a-outcome-review-merge-and-phase-13b-authorization)).
+The status line below is the record as written before the gate.
 
 Documentation only: [docs/PHASE_13A.md](docs/PHASE_13A.md),
 [docs/V1_4_ROADMAP.md](docs/V1_4_ROADMAP.md),
@@ -1054,4 +1089,9 @@ disclosed in [PRIVACY.md](PRIVACY.md).
 6. Phase 13A: independent re-review of the revised planning PR (#34);
    **Gate 13A**: decide G1–G15 and the sub-decisions G2a, G7a, G7b, G10b
    ([docs/PHASE_13A.md § M](docs/PHASE_13A.md#m-gate-13a-owner-decisions));
-   merge. No v1.4 implementation phase starts before that.
+   merge. No v1.4 implementation phase starts before that. (Done: PR #34
+   merged as `751df2f`; Gate 13A recorded as a planning approval; Phase
+   13B authorized.)
+7. Phase 13B: independent review of the PR; Gate 13B
+   ([docs/PHASE_13B.md](docs/PHASE_13B.md)); merge. Phase 13E1 and 13C
+   need their own authorization.
