@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-04 (Phase 13B). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-05 (Phase 13B). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -95,6 +95,28 @@ tokens, theme fixes, shared components, the contextual-help component
 behaviour, copy, navigation, schema, backup, dependency, permission,
 component, signing or version change. **Status: PROPOSED** (PR open, not
 merged); no 13E1 or 13C work is authorized.
+
+**Qualification (5 Dec 2026):** DS1–DS10 **PASS**
+([§ 12](docs/PHASE_13B.md#12-ds1ds10-acceptance-matrix)). The scheme's
+text on the accent and danger colours rose from 2.61 / 2.71:1 to
+6.95 / 6.68:1 (the time picker's selection measured 2.61 → 6.95 on the
+emulator); a high-contrast palette lifts card borders to ≥ 3:1. Shared
+components ([§ 6](docs/PHASE_13B.md#6-component-inventory-and-apis):
+`StatusChip`, `WinterProgressBar`, `WinterActionButton`, the dialogs,
+settings rows, `LoadingView.inline`, …), `WinterText` roles and spacing / radius / layout / size tokens; the
+contextual-help button and sheet with no content. Five pills and four
+bars consolidated (share pill pixel-identical), every spinner labelled,
+41 local button-size overrides removed; source scans guard DS2, DS3 and
+DS6. `flutter test` **2,578 passed** (2,460 + 118); analyze and format
+clean; debug and debug-key release APKs built; 87 JVM tests; 7
+permissions, 19 components; iOS simulator build. Visual check on a
+disposable API 36 AVD (deleted) with synthetic data: before / after at
+1×, 2×, landscape and high contrast; reduced motion not observable on
+screen captures, TalkBack NOT RUN. Gate 13B decisions B1–B7 are listed
+in [§ 17](docs/PHASE_13B.md#17-gate-13b-owner-decisions) (notably: the
+standard palette's outlines stay < 3:1; on Android the high-contrast
+palette follows only the Android 14+ colour-contrast setting; the Undo
+SnackBar's persistence is preserved for 13C to decide).
 
 ## Phase 13A (v1.4.0 Arc Companion planning, merged; Gate 13A: planning approval)
 
