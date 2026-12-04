@@ -19,6 +19,7 @@ import 'day_change.dart';
 import 'dependencies.dart';
 import 'router/app_router.dart';
 import 'theme/winter_theme.dart';
+import 'theme/winter_tokens.dart';
 
 class NextRepApp extends ConsumerWidget {
   const NextRepApp({super.key});
@@ -202,6 +203,10 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     title: 'NextRep',
     debugShowCheckedModeBanner: false,
     theme: buildWinterTheme(),
+    // The platform's high-contrast setting: opaque cards and ≥ 3:1
+    // borders (spec § 4.1). Dark in both slots: the app is dark only.
+    highContrastTheme: buildWinterTheme(WinterColors.highContrast),
+    highContrastDarkTheme: buildWinterTheme(WinterColors.highContrast),
     routerConfig: _router,
     scaffoldMessengerKey: _messenger,
     // Perfect Day, level-up and achievement cards, one at a time, above
@@ -220,6 +225,8 @@ class _StatusApp extends StatelessWidget {
     title: 'NextRep',
     debugShowCheckedModeBanner: false,
     theme: buildWinterTheme(),
+    highContrastTheme: buildWinterTheme(WinterColors.highContrast),
+    highContrastDarkTheme: buildWinterTheme(WinterColors.highContrast),
     home: Scaffold(body: WinterBackground(child: child)),
   );
 }

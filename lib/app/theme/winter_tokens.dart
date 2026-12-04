@@ -66,6 +66,17 @@ class WinterColors extends ThemeExtension<WinterColors> {
     ember: Color(0xFFFF7A3D),
   );
 
+  /// The palette when the platform asks for more contrast
+  /// (`MediaQuery.highContrastOf`; spec § 4.1): glass surfaces become the
+  /// opaque [surface], and card borders and outlines become a colour of at
+  /// least 3:1 on both [surface] and [background] (3.81:1 and 4.31:1), the
+  /// calendar's rule extended. Everything else is [night], unchanged.
+  static final highContrast = night.copyWith(
+    glass: night.surface,
+    glassBorder: const Color(0xFF63769E),
+    outline: const Color(0xFF63769E),
+  );
+
   /// App background (deep navy / near-black).
   final Color background;
 
@@ -231,21 +242,99 @@ class WinterColors extends ThemeExtension<WinterColors> {
   }
 }
 
-/// Spacing scale (logical pixels).
+/// Spacing scale (logical pixels): 2, 4, 8, 12, 16, 24, 32 and 48.
 abstract final class WinterSpacing {
+  /// Hairline gaps, e.g. between a title and its subtitle.
+  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
+
+  /// Between [sm] and [md] (the old `sm + 2` and the ring's inset).
+  static const double smd = 12;
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
   static const double xxl = 48;
+
+  /// Side gutter of the four tab screens (spec § 4.3).
+  static const double gutterDense = md;
+
+  /// Side gutter of pushed screens: settings, forms, flows and sheets.
+  static const double gutterComfortable = lg;
 }
 
-/// Corner radii.
+/// Layout constants shared by every screen.
+abstract final class WinterLayout {
+  /// The widest a column of content grows on tablets and in landscape.
+  static const double contentMaxWidth = 600;
+
+  /// Above this text scale, side-by-side rows stack (one rule everywhere).
+  static const double largeTextScale = 1.3;
+
+  /// Whether the platform text scale is above [largeTextScale].
+  static bool isLargeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > largeTextScale;
+}
+
+/// Corner radii: named steps, with the original names kept as aliases.
 abstract final class WinterRadii {
-  static const double card = 20;
-  static const double button = 16;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+
+  /// The Today hero.
+  static const double xl = 24;
+
+  /// Bottom sheets and dialogs (the Material 3 value, made explicit).
+  static const double sheet = 28;
+
+  /// Glass cards ([lg]).
+  static const double card = lg;
+
+  /// Buttons ([md]).
+  static const double button = md;
   static const double pill = 999;
+}
+
+/// Opacity steps for tints over the scene and glass (spec § 4.1). The
+/// scene and share art keep their own values.
+abstract final class WinterOpacity {
+  /// A quiet tinted fill, e.g. behind a status chip.
+  static const double tintFill = 0.14;
+
+  /// A selected tinted fill.
+  static const double tintSelected = 0.28;
+
+  /// A coloured border on a tinted fill.
+  static const double accentBorder = 0.7;
+
+  /// A dark scrim behind text over the scene.
+  static const double scrim = 0.55;
+}
+
+/// Component sizes (logical pixels).
+abstract final class WinterSizes {
+  /// The smallest touch target (Android's guideline).
+  static const double minTarget = 48;
+
+  /// A primary (filled) action.
+  static const double primaryAction = 56;
+
+  /// The icon of an empty, loading or failure state.
+  static const double stateIcon = 40;
+
+  /// A spinner inside a button.
+  static const double buttonSpinner = 20;
+
+  /// A spinner that stands for an area (a sheet, a section).
+  static const double areaSpinner = 32;
+
+  /// Stroke of every spinner.
+  static const double spinnerStroke = 2.4;
+
+  /// Height of a linear progress bar.
+  static const double progressBar = 6;
 }
 
 /// Habit accent colours, keyed by `Habit.iconKey`: colourful but
