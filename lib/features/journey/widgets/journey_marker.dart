@@ -113,7 +113,9 @@ class JourneyMarker extends StatelessWidget {
                           ? FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Padding(
-                                padding: const EdgeInsets.all(2),
+                                padding: const EdgeInsets.all(
+                                  WinterSpacing.xxs,
+                                ),
                                 child: Text(
                                   '${day.dayNumber}',
                                   style: textStyle,

@@ -14,6 +14,7 @@ import '../support/restart_support.dart';
 import '../support/review_app.dart';
 import '../support/review_db.dart';
 import '../support/ui.dart';
+import '../support/layouts.dart';
 
 /// Phase 12H layout and accessibility sweep (brief § 8; ARC_MOMENTUM_SPEC
 /// § 8.5 A1–A5, A9, A10; ARC_CONTROL_SPEC § 10 "Accessibility"). It covers
@@ -36,23 +37,6 @@ import '../support/ui.dart';
 /// button is at least 48 dp. Then Flutter's tap-target, label and contrast
 /// guidelines at 1× and 2×, and reduced motion: once shown, nothing keeps
 /// animating on any v1.3 screen. All data synthetic.
-
-typedef _Layout = ({String name, Size size, double text, bool still});
-
-const _layouts = <_Layout>[
-  (name: 'phone, 1× text', size: Size(360, 800), text: 1, still: false),
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2, still: false),
-  (name: 'small phone, 1.5×', size: Size(320, 568), text: 1.5, still: false),
-  (name: 'small landscape', size: Size(568, 320), text: 1, still: false),
-  (name: 'landscape, 1.3×', size: Size(800, 360), text: 1.3, still: false),
-  (name: 'tablet', size: Size(1280, 800), text: 1, still: false),
-  (
-    name: 'phone 1.3×, reduced motion',
-    size: Size(360, 640),
-    text: 1.3,
-    still: true,
-  ),
-];
 
 enum _Scene {
   historyMixed,
@@ -257,20 +241,6 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
-void _useLayout(WidgetTester tester, _Layout layout) {
-  tester.view
-    ..physicalSize = layout.size * 3
-    ..devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-  tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  if (layout.still) {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-  }
-}
-
 /// Every v1.3 screen and sheet, opened by route (and an action where a
 /// sheet or dialog needs one), for the reduced-motion check.
 final _v13Routes = <String, Future<String> Function(TestApp app)>{
@@ -337,10 +307,10 @@ final _v13Routes = <String, Future<String> Function(TestApp app)>{
 };
 
 void main() {
-  for (final layout in _layouts) {
+  for (final layout in layoutMatrix) {
     for (final scene in _Scene.values) {
       testWidgets('${layout.name}: ${scene.name}', (tester) async {
-        _useLayout(tester, layout);
+        applyLayout(tester, layout);
         await _open(tester, scene);
         expect(tester.takeException(), isNull);
         expect(
@@ -414,7 +384,7 @@ void main() {
     testWidgets('reduced motion: ${entry.key} stops animating once shown', (
       tester,
     ) async {
-      _useLayout(tester, _layouts.last);
+      applyLayout(tester, phone13xReducedMotion);
       final db = memoryDatabase();
       addTearDown(db.close);
       final app = TestApp(db, FakeClock(DateTime(2028, 1, 5)));

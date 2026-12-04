@@ -10,6 +10,8 @@ import '../support/pause_support.dart';
 import '../support/review_app.dart';
 import '../support/review_db.dart';
 import '../support/ui.dart';
+import '../support/layouts.dart';
+import '../support/a11y.dart';
 
 /// Phase 12E2 layouts (spec § 9 "content within 600 dp, scrolls
 /// vertically, nothing sideways; above 1.3× text rows stack"; ARC_MOMENTUM
@@ -21,18 +23,6 @@ import '../support/ui.dart';
 /// line or scroll sideways, and every button is at least 48 dp. Then the
 /// Flutter accessibility guidelines (tap targets, labels, contrast) at 1×
 /// and 2×. All data synthetic.
-
-typedef _Layout = ({String name, Size size, double text});
-
-const _layouts = <_Layout>[
-  (name: 'phone, 1× text', size: Size(360, 800), text: 1),
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2),
-  (name: 'small phone, 1.5× text', size: Size(320, 568), text: 1.5),
-  (name: 'small phone landscape', size: Size(568, 320), text: 1),
-  (name: 'phone landscape, 1.3× text', size: Size(800, 360), text: 1.3),
-  (name: 'tablet landscape', size: Size(1280, 800), text: 1),
-  (name: 'phone, 1.3× text', size: Size(360, 640), text: 1.3),
-];
 
 enum _Scene {
   pauseSheet,
@@ -161,15 +151,10 @@ void _checkVisible(WidgetTester tester, Size screen) {
 }
 
 void main() {
-  for (final layout in _layouts) {
+  for (final layout in layoutMatrixWithMotion) {
     for (final scene in _Scene.values) {
       testWidgets('${layout.name}: ${scene.name}', (tester) async {
-        tester.view
-          ..physicalSize = layout.size * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        applyLayout(tester, layout);
         await _open(tester, scene);
         expect(tester.takeException(), isNull);
         expect(
@@ -220,9 +205,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = text;
       for (final scene in _Scene.values) {
         await _open(tester, scene);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectA11yGuidelines(tester);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
       }

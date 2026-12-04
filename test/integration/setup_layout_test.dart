@@ -11,6 +11,7 @@ import 'package:nextrep/features/habit_setup/setup_navigation.dart';
 import '../support/fakes.dart';
 import '../support/review_app.dart';
 import '../support/ui.dart';
+import '../support/layouts.dart';
 
 /// Phase 12D layouts (spec § 9, ARC_MOMENTUM_SPEC § 8.5 A1–A10): Habit
 /// Setup with 12 habits and 40-character titles, the saved-setup hub
@@ -20,43 +21,6 @@ import '../support/ui.dart';
 /// may overflow, clip a line or scroll sideways; content stays within
 /// 600 dp; every button and the drag handles are at least 48 dp; Confirm
 /// keeps 24 dp between its two actions. All data synthetic.
-
-typedef _Layout = ({String name, Size size, double text, bool reduceMotion});
-
-const _layouts = <_Layout>[
-  (name: 'phone, 1× text', size: Size(360, 800), text: 1, reduceMotion: false),
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2, reduceMotion: false),
-  (
-    name: 'small phone, 1.5× text',
-    size: Size(320, 568),
-    text: 1.5,
-    reduceMotion: false,
-  ),
-  (
-    name: 'small phone landscape',
-    size: Size(568, 320),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone landscape, 1.3× text',
-    size: Size(800, 360),
-    text: 1.3,
-    reduceMotion: false,
-  ),
-  (
-    name: 'tablet landscape',
-    size: Size(1280, 800),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone, 1.3× text, reduced motion',
-    size: Size(360, 640),
-    text: 1.3,
-    reduceMotion: true,
-  ),
-];
 
 enum _Scene {
   editor12,
@@ -189,22 +153,10 @@ void _checkVisible(WidgetTester tester, Size screen) {
 }
 
 void main() {
-  for (final layout in _layouts) {
+  for (final layout in layoutMatrix) {
     for (final scene in _Scene.values) {
       testWidgets('${layout.name}: ${scene.name}', (tester) async {
-        tester.view
-          ..physicalSize = layout.size * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        if (layout.reduceMotion) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
+        applyLayout(tester, layout);
         await _open(tester, scene);
         expect(tester.takeException(), isNull);
         if (scene == _Scene.hubEmpty) {

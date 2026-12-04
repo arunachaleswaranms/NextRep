@@ -9,6 +9,7 @@ import 'package:nextrep/shared/widgets/winter_card.dart';
 import '../support/fakes.dart';
 import '../support/review_app.dart';
 import '../support/review_seed.dart';
+import '../support/layouts.dart';
 
 /// Phase 12B: the Weekly Review (and the Journey header that opens it) on
 /// the six layouts of the Phase 11E sweep plus the 360 × 800 dp layout at
@@ -17,43 +18,6 @@ import '../support/review_seed.dart';
 /// Also checked: nothing scrolls sideways, content is at most 600 dp wide,
 /// and the week strip wraps to 4 days a line with large text or a narrow
 /// screen (7 otherwise). All data synthetic.
-
-typedef _Layout = ({String name, Size size, double text, bool reduceMotion});
-
-const _layouts = <_Layout>[
-  (name: 'phone, 1× text', size: Size(360, 800), text: 1, reduceMotion: false),
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2, reduceMotion: false),
-  (
-    name: 'small phone, 1.5× text',
-    size: Size(320, 568),
-    text: 1.5,
-    reduceMotion: false,
-  ),
-  (
-    name: 'small phone landscape',
-    size: Size(568, 320),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone landscape, 1.3× text',
-    size: Size(800, 360),
-    text: 1.3,
-    reduceMotion: false,
-  ),
-  (
-    name: 'tablet landscape',
-    size: Size(1280, 800),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone, 1.3× text, reduced motion',
-    size: Size(360, 640),
-    text: 1.3,
-    reduceMotion: true,
-  ),
-];
 
 /// (state name, paused seed?, route builder, first day of the strip, days)
 typedef _Case = ({
@@ -132,22 +96,10 @@ void main() {
     }
   }
 
-  for (final layout in _layouts) {
+  for (final layout in layoutMatrix) {
     for (final c in _cases) {
       testWidgets('${layout.name}: ${c.name}', (tester) async {
-        tester.view
-          ..physicalSize = layout.size * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        if (layout.reduceMotion) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
+        applyLayout(tester, layout);
         final AppDatabase db = memoryDatabase();
         addTearDown(db.close);
         final clock = FakeClock(DateTime(2026, 7, 1));
