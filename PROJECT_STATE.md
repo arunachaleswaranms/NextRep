@@ -12,8 +12,9 @@ Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
 verified the same day: the merged `main` rebuilt byte-identical to the
 qualified candidate and was published with it. **Phase 13A (v1.4.0
-planning) is proposed**: a documentation-only PR awaiting independent
-review and Gate 13A. No implementation phase is authorized._
+planning) is proposed**: a documentation-only PR (#34), revised after
+its independent review (corrections F1–F4), awaiting independent
+re-review and Gate 13A. No implementation phase is authorized._
 
 | | |
 |---|---|
@@ -69,7 +70,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   record; #22 Phase 12A; #23 the Phase 12A Addendum; #24 Phase 12E1;
   #25 Phase 12B; #26 Phase 12C; #27 Phase 12D; #28 Phase 12E2; #29
   Phase 12F; #30 Phase 12G; #31 Phase 12H; #32 Phase 12I; #33 the v1.3.0
-  post-publication records. Phase 13A's planning PR is open (not
+  post-publication records. Phase 13A's planning PR (#34) is open (not
   merged).
 
 ## Phase 13A (v1.4.0 Arc Companion planning, proposed)
@@ -84,7 +85,8 @@ branch `phase/13a-v1.4-product-planning` (worktree `~/labs/NextRep-13A`).
 No production code, test, dependency, permission, manifest, schema,
 backup-format, CI, version or signing change; no APK, tag, release,
 emulator or device used. **Status: PROPOSED.** Every decision waits for
-Gate 13A (G1–G15); no implementation phase is authorized.
+Gate 13A (G1–G15 and the sub-decisions G2a, G7a, G7b, G10b); no
+implementation phase is authorized.
 
 - **Theme:** "Arc Companion — Simpler, Smarter, Closer"; UI/UX
   improvement first.
@@ -95,8 +97,11 @@ Gate 13A (G1–G15); no implementation phase is authorized.
   rationale, irreversible actions, data replacement, encryption limits,
   update guidance, privacy) stays visible.
 - **Conditional:** the interactive Quick Hydration widget (13E3), only if
-  the 13E1 probe shows exactly one database writer through the existing
-  tracking path, otherwise a labelled "Open Water" fallback or v1.5;
+  every interactive criterion (Q1–Q15) passes at the 13E1 probe stage and
+  the owner approves its command semantics (G7a) and uncertain-outcome
+  handling (G7b); it ships only if the criteria also pass at the
+  implementation and release stages; otherwise a labelled "Open Water"
+  fallback or v1.5;
   Weekly Focus (13F, 13G), which needs schema **v8** and backup format
   **5** (unreadable by v1.3.0), confirmed or moved to v1.5 at Gate 13E3.
   Without it, v1.4.0 stays schema v7 / format 4.
@@ -109,6 +114,22 @@ Gate 13A (G1–G15); no implementation phase is authorized.
 - Correction recorded: `drift_flutter`'s `shareAcrossIsolates` does not
   work across independent Flutter engines; the widget design requires
   one engine doing NextRep work.
+- **Revision 2 (independent review of PR #34, head `76b7721`, CI
+  47263296997 green):** the product direction was accepted; four
+  findings were corrected in the documents
+  ([docs/PHASE_13A.md § P](docs/PHASE_13A.md#p-independent-review-corrections-revision-2)).
+  F1: the widget's "at most once" claim is withdrawn; recommended
+  semantics are at most one commit per render version, checked in the
+  transaction (rapid taps log one glass per update; stated residuals).
+  F2: commit, refresh and reminder outcomes are separated; an
+  interrupted command renders as uncertain, never as failed; recovery
+  reads storage and never repeats a glass. F3: separate GO / NO-GO
+  criteria for the read-only (RO1–RO9) and interactive (Q1–Q15)
+  widgets, with probe, implementation and release stages; NOT RUN is
+  never PASS; a 13E1 GO is not qualification. F4: Weekly Focus no longer
+  promises irreversible weeks; only the device's current week is
+  written, refused on stored evidence of a clock rollback, with cleared
+  rows kept as evidence.
 
 ## Phase 12I (v1.3.0 release qualification, merged and published)
 
@@ -1016,6 +1037,7 @@ disclosed in [PRIVACY.md](PRIVACY.md).
    merge; then a **separate Gate P** authorization before any tag or
    release. (Done: Gate I approved with documented deferrals; merged as
    PR #32; Gate P executed and verified on 30 Nov 2026.)
-6. Phase 13A: independent review of the planning PR; **Gate 13A**: decide
-   G1–G15 ([docs/PHASE_13A.md § M](docs/PHASE_13A.md#m-gate-13a-owner-decisions));
+6. Phase 13A: independent re-review of the revised planning PR (#34);
+   **Gate 13A**: decide G1–G15 and the sub-decisions G2a, G7a, G7b, G10b
+   ([docs/PHASE_13A.md § M](docs/PHASE_13A.md#m-gate-13a-owner-decisions));
    merge. No v1.4 implementation phase starts before that.

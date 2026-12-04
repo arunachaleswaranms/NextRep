@@ -7,7 +7,10 @@ Planned in Phase 13A ([PHASE_13A.md](PHASE_13A.md)). Feature rules are in
 **v1.4.0 is not released and no implementation phase is authorized.** The
 published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
 
-**Status of this revision:** everything below is **proposed**. The
+**Status of this revision:** everything below is **proposed**.
+Revision 2 applies the independent review's corrections F1–F4
+([PHASE_13A.md § P](PHASE_13A.md#p-independent-review-corrections-revision-2))
+without changing the scope or the phase order. The
 owner accepted the broad product direction and the planning candidates
 before Phase 13A. The scope, the phase order and every implementation
 decision still wait for Gate 13A
@@ -51,8 +54,8 @@ accounts, servers, analytics, telemetry, ads, cloud sync or AI.
 
 | Feature | Phase | Condition | Fallback |
 |---|---|---|---|
-| **Quick Hydration widget** (interactive) | 13E3 | Gate 13E1: the probe shows one database writer, the canonical tracking command, no duplicate on replay, honest failure and the security boundary on the emulator (and on the OnePlus if the owner authorizes it) | (a) a clearly labelled **"Open Water"** widget action that opens a minimal Water screen inside NextRep (not background logging), or (b) move to v1.5. Owner decides at Gate 13E1 |
-| **Weekly Focus** | 13F + 13G | Gate 13E3 (scope check): the UI, settings and widget phases are merged and the remaining cycle can absorb a migration release | Move both phases to v1.5 unchanged. v1.4.0 then stays **schema v7 / backup format 4** (no migration) |
+| **Quick Hydration widget** (interactive) | 13E3 | Gate 13E1: every interactive criterion Q1–Q15 ([ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)) PASS at the probe stage on the emulator, and the owner approves the command semantics (G7a: at most one commit per render version) and uncertain-outcome handling (G7b). Shipping also needs Q1–Q15 PASS at the implementation and release stages; an open security, data-integrity or privacy item, or a NOT RUN on required evidence, blocks it | (a) a clearly labelled **"Open Water"** widget action that opens NextRep on Today at the Water card (it never logs), or (b) move to v1.5. Owner decides at Gate 13E1 |
+| **Weekly Focus** | 13F + 13G | Gate 13E3 (scope check): the UI, settings and widget phases are merged and the remaining cycle can absorb a migration release. History follows the evidence-guarded rule (G10b), with no promise of irreversible weeks | Move both phases to v1.5 unchanged. v1.4.0 then stays **schema v7 / backup format 4** (no migration) |
 
 ### Deferred
 
@@ -145,7 +148,7 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 - A temporary, debug-only probe (removed before the final commit), on a
   disposable emulator; the owner's OnePlus only with explicit
   authorization.
-- Questions it must answer ([ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-13e1)):
+- Questions it must answer ([ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-and-go--no-go-criteria-13e1)):
   can both providers be **non-exported**; can a "+1" reach **exactly one
   writer** (forwarded to the app's live engine when it exists, a single
   headless engine only when it doesn't, serialised by one process-level
@@ -155,9 +158,18 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
   cold headless start after an update; no corruption of the reminder
   plugin's pending-notification cache; crafted intents; launcher
   behaviour on Pixel and OxygenOS; snapshot staleness at midnight;
-  force-stop and reboot.
-- Output: a **GO / NO-GO** for 13E3's interactive path, the final
-  component list and the CI audit change, and the snapshot contract.
+  force-stop and reboot; **repeated sends of one PendingIntent, rapid
+  taps, several instances, app and widget together, stale commands,
+  and process death at each fault point** (before, inside and after the
+  commit, during snapshot publication and during reminder
+  reconciliation).
+- Output: **two separate verdicts**: the read-only Arc Progress widget
+  (RO1–RO9) and the interactive Quick Hydration path (Q1–Q15, all
+  mandatory); the final component list and the CI audit change; the
+  snapshot contract. Each criterion is PASS, FAIL, NOT RUN or N/A with
+  evidence; an unauthorized physical check is NOT RUN, never PASS. A GO
+  is a feasibility decision on debug builds, **not production
+  qualification**: it authorizes building 13E3, not shipping it.
 - Exit: the probe report; the owner's Gate 13E1 decision (13E3 path or
   fallback); probe code removed; CI green; review; merge (docs only).
 
@@ -201,19 +213,24 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 
 - If Gate 13E1 is **GO**: the canonical tracking command
   (`HabitTrackingService.perform` keeps being the one path; its Arc and
-  date eligibility is re-checked **inside** the commit transaction, which
-  today happens just before it), the non-exported action receiver, the
-  process-level command coordinator, the headless entry point, the result
-  rendering, the app refresh on resume, Hydration Coach reconciliation.
+  date eligibility, and the widget's render version, are checked
+  **inside** the commit transaction, where today the eligibility check
+  happens just before it), the non-exported action receiver, the
+  process-level command coordinator, the headless entry point, the
+  command marker and the outcome rendering of
+  [ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery),
+  the app refresh on resume, Hydration Coach reconciliation.
 - If **NO-GO**: the owner's fallback from Gate 13E1, or nothing.
-- Exit: W1–W24 of the widget spec; the security tests; emulator matrix;
-  CI green; review; merge. **Gate 13E3 also confirms whether Weekly
-  Focus stays in v1.4.0.**
+- Exit: W1–W34 of the widget spec; every Q criterion PASS at the
+  implementation stage; the security tests; the fault-point tests;
+  emulator matrix; CI green; review; merge. **Gate 13E3 also confirms
+  whether Weekly Focus stays in v1.4.0.**
 
 ### 13F: Weekly Focus persistence and backup compatibility (conditional)
 
-- Schema **v8** (one additive table), backup **format 5** (write 5, read
-  1–5), validator rules, repository and service with no UI
+- Schema **v8** (one additive table, with cleared rows), backup **format
+  5** (write 5, read 1–5), structural validator rules, repository and
+  service with the evidence guard and no UI
   ([WEEKLY_FOCUS_SPEC.md § 6](WEEKLY_FOCUS_SPEC.md#6-persistence)).
 - Focus Guard's native schema gate moved from 7 to 8, with its JVM tests.
 - Exit: migration chain v1 → v8 and v7 → v8 leaving every row identical;
@@ -234,11 +251,16 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 - Physical items, **each only with explicit owner authorization**:
   TalkBack U-1 / U-2 on the OnePlus, the Perfect Day sound, wired
   headphones if the owner has them, the 1 s cutoff if reproducible,
-  widgets on the OxygenOS launcher.
+  widgets on the OxygenOS launcher (required evidence before interactive
+  logging can ship,
+  [ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)).
+  Anything not authorized is recorded as NOT RUN.
+- The widgets' release-stage criteria (RO1–RO9, Q1–Q15) on the minified
+  build, including the fault points.
 - The four stale iOS smokes refreshed to the shipped behaviour, run on
   the iOS simulator (no iOS product scope).
 - README, CHANGELOG "Unreleased", PRIVACY (widgets: what they show and
-  where the snapshot lives).
+  where the snapshot and the command marker live).
 - No new features. Defects fixed with tests.
 
 ### 13I: v1.4.0 release qualification
@@ -253,6 +275,11 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 - Exact permission audit: **the same 7 permissions**. Component audit:
   the 19 v1.3.0 components **plus exactly** the widget components
   approved at Gate 13E1, each with its exported flag.
+- Interactive logging is in the candidate only if every Q criterion is
+  PASS at its release stage with no open security, data-integrity or
+  privacy item; otherwise the candidate carries the "Open Water"
+  fallback or no Quick Hydration widget. Physical results are reported
+  as run or NOT RUN, never inferred.
 - Reproducibility: byte-identical across two clean builds.
 - Signed v1.3.0 → v1.4.0 `adb install -r` rehearsal on a disposable AVD
   with synthetic data (a real v7 → v8 migration if 13F shipped, else no
@@ -300,9 +327,9 @@ Choosing it is an owner decision at Gate 13E1 or Gate 13E3.
 
 | Gate | When | Owner decides |
 |---|---|---|
-| **13A** | after this PR's independent review | the fifteen decisions G1–G15 of [PHASE_13A.md § M](PHASE_13A.md#m-gate-13a-owner-decisions); merge |
+| **13A** | after this PR's independent review | the fifteen decisions G1–G15 and their sub-decisions (G2a, G7a, G7b, G10b) of [PHASE_13A.md § M](PHASE_13A.md#m-gate-13a-owner-decisions); merge |
 | **13B** | end of 13B | components and tokens; merge |
-| **13E1** | end of 13E1 | GO / NO-GO for headless logging; the fallback if NO-GO; the final widget component list; merge |
+| **13E1** | end of 13E1 | separate verdicts for the Arc Progress widget (RO1–RO9) and interactive logging (Q1–Q15); the fallback if NO-GO; the final widget component list; merge |
 | **13C** | end of 13C | screen copy and layout sign-off; merge |
 | **13D** | end of 13D | Settings hub, removed and moved explanations, Focus Guard wording; merge |
 | **13E2** | end of 13E2 | widget layouts and privacy (emulator, and the OnePlus launcher if authorized); merge |

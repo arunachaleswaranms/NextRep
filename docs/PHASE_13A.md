@@ -37,7 +37,8 @@ screens, a Settings hub with contextual help, honest Focus Guard status,
 the read-only Arc Progress widget and the accessibility debt. Two
 candidates carry most of the risk and are **conditional**: the
 interactive Quick Hydration widget (it needs exactly one database writer
-from a cold process, proven by a probe before any product code) and
+from a cold process and replay-safe commands, proven by a probe before
+any product code) and
 Weekly Focus (the only candidate that needs schema v8 and backup format
 5, which v1.3.0 can't read). Encrypted backups are **deferred** to their
 own feasibility phase. Nothing in this document is approved: every
@@ -47,6 +48,12 @@ decision waits for Gate 13A (§ M).
 GitHub. **PROPOSED**: a recommendation of this phase. **UNRESOLVED**:
 needs a probe, device qualification or an owner decision. **[device]**:
 can only be judged on an emulator or device; not claimed here.
+
+**Revision 2 (4 December 2026).** The independent review of PR #34
+accepted the product direction and raised four specification findings
+(F1–F4). They are resolved in this revision without changing the
+direction: § G.2, § H, § M, § N and the new § P; the details are in the
+widget and Weekly Focus specs. No decision is approved.
 
 ## B. Verified baseline
 
@@ -94,7 +101,7 @@ specs, each with `file:line` evidence.
 | Phase 12A § I: Weekly Focus is "schema v7, backup format 4" | v7 and format 4 **shipped** in v1.3.0. Weekly Focus would be **v8 / format 5**; the native Focus Guard gate (exactly v7) must move too | [WEEKLY_FOCUS_SPEC.md § 1.1](WEEKLY_FOCUS_SPEC.md#11-the-old-proposal-checked-against-v130) |
 | Phase 12A § I: pick **next** week's focus | dates of later weeks are unknown while a pause is scheduled or open; re-decided: the current week | [WEEKLY_FOCUS_SPEC.md § 4](WEEKLY_FOCUS_SPEC.md#4-which-week-can-be-chosen-proposed-owner-decision-g10) |
 | Phase 12A § J: the widget's day number is "pure date arithmetic" | false since pauses; the snapshot carries Dart's `dayTitle` for each date | [ANDROID_WIDGET_SPEC.md § 5](ANDROID_WIDGET_SPEC.md#5-snapshot-contract-proposed) |
-| Phase 12A § J: the provider must be an exported receiver | not necessarily; the probe tests `exported="false"` first | [ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-13e1) |
+| Phase 12A § J: the provider must be an exported receiver | not necessarily; the probe tests `exported="false"` first | [ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-and-go--no-go-criteria-13e1) |
 | **This phase's own interim note** (status update during 13A): a headless widget command could share the database through `drift_flutter`'s shared-isolate option | **Corrected.** `drift_flutter` 0.3.1 documents that `shareAcrossIsolates` "does not work across databases opened by independent Flutter engines". The design instead requires **exactly one engine doing NextRep work** (one cached engine, or forwarding to the live one), proven by the probe | [ANDROID_WIDGET_SPEC.md § 6.3](ANDROID_WIDGET_SPEC.md#63-the-command-path-one-writer); roadmap 13E1 / 13E3 |
 
 ## D. Architecture inventory (existing findings that shape v1.4)
@@ -106,7 +113,7 @@ All CONFIRMED at `6cfec77`; the specs give the line references.
 | App shell | Riverpod; `go_router` with `StatefulShellRoute.indexedStack` (Today, Journey, Journal, History); settings routes at `/settings/*`, reachable in every state | navigation can be simplified **additively** (a hub route), no rewrite |
 | Database | `drift_flutter` 0.3.1: one background isolate owning one bundled-SQLite connection, opened once in `main()`; rollback journal (DELETE), `busy_timeout` 3 s; Drift starts transactions with `BEGIN IMMEDIATE`; `shareAcrossIsolates` off | any second writer (a widget command) must be the **same engine**; never native SQLite in the main process |
 | Tracking | one write path: `HabitTrackingService.perform` → `ProgressRepository.commitDay` (re-reads the day inside the transaction, settles it with `DayRules`); numeric actions are `increment` / `decrement` only, capped at the effective target; eligibility (`_trackableSession`) runs **just before** the transaction | the widget reuses `perform` unchanged in meaning; eligibility moves inside the transaction (13E3); no "log to goal" in v1.4 |
-| XP and achievements | XP keyed `habit_completed:<habit>:<date>` and `perfect_day:<date>`, insert-or-ignore; achievements synced after commits and at launch, not inside the commit | replays can't farm XP; a widget log earns what Today earns; achievements surface on the next app open |
+| XP and achievements | XP keyed `habit_completed:<habit>:<date>` and `perfect_day:<date>`, insert-or-ignore; achievements synced after commits and at launch, not inside the commit | replays can't farm XP beyond one award per habit and date; they could still inflate the Water count, which needs the render version (§ G.2); a widget log earns what Today earns; achievements surface on the next app open |
 | Refresh | `arcRefreshProvider` is bumped by commits and midnight; **resume does not re-read Today** | a widget log must set a flag the app reads on resume |
 | Reminders | `flutter_local_notifications` 22.3.1: a per-engine schedule cache, and a pending-notification list in one SharedPreferences string with an unsynchronised read-modify-write; Hydration Coach reconciled through `arcRefreshProvider` → `_syncReminders` | a second engine could lose pending notifications: another reason for one engine |
 | Focus Guard | WorkManager unique periodic job, 15 min, `KEEP`, no constraints; the worker calls a non-exported provider in `:focus_guard`, which reads the Drift file with Android SQLite behind an exact `user_version == 7` gate; at most one nudge a day; nothing stored as history | reliability work is about **honest status and guidance**, not scheduling tricks (§ J); a v8 migration must move the native gate |
@@ -248,55 +255,102 @@ states and Onboarding stay as they are.
   nothing, and the widget hides "+1" there); XP is insert-or-ignore per
   habit and date (no farming); `staleDay` and the session id refuse old
   widget data after midnight, Restart, restore or deletion.
-- **Added rules (H1–H14):** explicit, immutable PendingIntents to a
-  non-exported receiver carrying only `{widgetId, sessionId, date}`;
-  strict extras checks; at-most-once (never retried or persisted), so a
-  replay can't run a tap twice while deliberate taps stay distinct
-  (compare-and-set rejected because it would drop a second deliberate
-  tap); eligibility re-checked inside the transaction; no migration from
-  a headless start ("Open NextRep to finish updating"); success shown
-  only from the snapshot written after the commit; failure shown as
-  failure; no Undo, sound or celebration on the widget (Today's "−" and
-  the next app open handle those); Hydration Coach re-planned after a
-  widget log.
-- **Security findings:** threats T1–T15
+- **Added rules (H1–H14, revised):** explicit, immutable PendingIntents
+  to a non-exported receiver carrying only the render's ids, date and
+  **render version** (the Water row's value and `updated_at` second);
+  strict extras checks; no automatic repetition of any command; eligibility
+  **and the version** checked inside the commit transaction; no migration
+  from a headless start ("Open NextRep to finish updating"); outcomes
+  shown honestly; no Undo, sound or celebration on the widget (Today's
+  "−" and the next app open handle those); Hydration Coach re-planned
+  after a widget log.
+- **Replay and duplicates (F1):** an immutable PendingIntent fixes what
+  a command says, not how often it arrives: the launcher can send it
+  again, and two taps on one render are the same Intent. The first
+  revision's "at most once" had no mechanism and is withdrawn. The
+  recommended mechanism (S1, G7a) commits **at most one glass per render
+  version**, checked inside the transaction, so repeated sends,
+  duplicate deliveries, a second instance of the same render and a send
+  after a process death commit at most once in total. Its costs are
+  stated: rapid taps log
+  one glass per widget update, and a launcher that sends after every
+  update still adds one glass per update up to the target. Durable
+  alternatives (a token file; a database table, which would need schema
+  v8) need separate approval and aren't recommended. If S1 isn't
+  approved, direct logging stays out and the "Open Water" fallback is
+  recommended
+  ([ANDROID_WIDGET_SPEC.md § 6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates)).
+- **Commit versus refresh (F2):** six outcomes are separated (rejected,
+  rolled back, committed, committed but not published, committed but
+  reminders not reconciled, unknown after a process death). A
+  display-only marker written before the transaction makes an
+  interrupted command render as **uncertain** ("Open NextRep to check
+  today's Water", no "+1"), never as failed and never with the old value
+  as current. A commit is never shown as a failure. Recovery only reads
+  storage and never repeats an increment; Hydration Coach is re-planned
+  from storage. Fault points K1–K8 cover death before, inside and after
+  the commit, during publication and during reconciliation
+  ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery)).
+- **Security findings:** threats T1–T18 and residuals R-W1–R-W8
   ([ANDROID_WIDGET_SPEC.md § 7](ANDROID_WIDGET_SPEC.md#7-security-threat-model)).
   The receiver is not exported, so other apps can't reach it; nothing in
-  an intent is trusted beyond two ids that the domain re-validates; the
-  widget tap only opens NextRep (no background activity launch from
+  an intent is trusted beyond ids, a date and a render version that the
+  domain re-checks inside the transaction; the launcher can repeat a
+  token, which the version bounds to one commit per update (T5, R-W1);
+  the widget tap only opens NextRep (no background activity launch from
   "+1"); no permission, no network, no lock-screen exposure. **The
   release audit gap is real today:** CI has no exported-component
   allowlist, so a new receiver would pass unnoticed. 13E2 adds the
   allowlist before any widget ships.
-- **Probe 13E1 (P1–P12)** decides GO / NO-GO: export flags, cold-start
-  time within the receiver's budget, plugins without an activity, the
-  hand-over race, a headless start after an update, reboot and
-  force-stop, lock screen, crafted intents, reminder parity, battery and
-  zero network. **Fallback if NO-GO:** a clearly labelled **"Open
-  Water"** action that opens NextRep at the Water card (it never logs),
-  or v1.5.
+- **Probe 13E1 (P1–P20) and separate verdicts (F3):** the read-only
+  widget has its own criteria (RO1–RO9) and verdict; the interactive
+  widget has fifteen mandatory criteria (Q1–Q15: one tracking path,
+  engine and database lifecycle, transactional eligibility, replay,
+  rapid taps, concurrency, instances, process death, stale commands,
+  intent writes, headless migration, reminders, lock-screen and hub
+  privacy, network, battery), each with its early-probe, implementation
+  and release stage. Unauthorized physical checks are **NOT RUN**, never
+  PASS. A 13E1 GO authorizes building, never shipping; an open security,
+  data-integrity or privacy item blocks shipping interactive logging
+  ([ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-and-go--no-go-criteria-13e1)).
+  **Fallback if NO-GO:** a clearly labelled **"Open Water"** action that
+  opens NextRep at the Water card (it never logs), or v1.5.
 
 ## H. Weekly Focus, schema and backup implications
 
 - **Design:** one existing habit per **Arc week**, chosen, replaced or
-  cleared **for the current week only**, shown as one line on Today and
-  as a row in the Weekly Review; no XP, achievement, streak, goal or
-  reminder effect; history never rewritten; frozen when the week is
-  final, the Arc completes or ends; read-only while paused; guarded by
-  the existing clock guard; Room to grow becomes the picker's suggestion
-  (rules WF-1–WF-11,
+  cleared **for the current week only** (by the device's date), shown as
+  one line on Today and as a row in the Weekly Review; no XP,
+  achievement, streak, goal or reminder effect; read-only while paused;
+  Room to grow becomes the picker's suggestion (rules WF-1–WF-11,
   [WEEKLY_FOCUS_SPEC.md § 3](WEEKLY_FOCUS_SPEC.md#3-product-rules-proposed)).
+- **History under clock rollback (F4):** a week's status is computed from
+  today's date, so a clock moved back into the previous week, after the
+  latest stored write and with nothing stored since, makes that week
+  current again, and no offline guard can tell. The first revision's
+  "frozen when final" is withdrawn. The rule is now narrower and honest:
+  completed and ended Arcs are history for good (stored status); inside
+  the active Arc, only the device's current week is ever written, and a
+  write is refused whenever stored evidence (activity, resume, the
+  latest stored instant, a later week's row) shows the clock moved back.
+  A clear keeps a **cleared row**, so it stays evidence. No extra
+  persistent state; a high-water-mark alternative is documented and not
+  recommended (G10b,
+  [WEEKLY_FOCUS_SPEC.md § 5.1](WEEKLY_FOCUS_SPEC.md#51-clock-rollback-and-historical-immutability)).
 - **Usefulness:** it adds intention where Room to grow only describes the
   past week; its whole value is the daily line on Today. **CONDITIONAL
   GO**, last in the cycle, movable to v1.5 at Gate 13E3.
 - **Schema:** **v8**, one additive table `weekly_focus`, keyed by Arc week
-  number (never a date), cascading with its Arc and habit; no existing row
-  rewritten. The native Focus Guard gate moves from exactly 7 to exactly
-  8 in the same phase.
+  number (never a date), with a nullable `habit_id` for cleared rows and
+  a `changed_at` instant that joins the rollback evidence, cascading with
+  its Arc and habit; no existing row rewritten. The native Focus Guard
+  gate moves from exactly 7 to exactly 8 in the same phase.
 - **Backup:** **format 5** (write 5, read 1–5), a required, possibly empty
-  `focus` list per Arc, validated against the Arc's weeks. **Every v1.4.0
-  export would be format 5, which v1.3.0 refuses** with its existing
-  "newer version" message. The release notes must say so.
+  `focus` list per Arc (`habitId` null for a cleared row), validated
+  against the Arc's weeks; the validator checks structure only, matching
+  the narrower history rule. **Every v1.4.0 export would be format 5,
+  which v1.3.0 refuses** with its existing "newer version" message. The
+  release notes must say so.
 - **If Weekly Focus moves to v1.5:** v1.4.0 stays **schema v7 / format
   4**, with no migration and full backup compatibility in both
   directions.
@@ -485,10 +539,13 @@ implementation phase starts before Gate 13A.
 | G4 | Design-system direction | extend the Winter tokens and components; no UI library; dark only; 16 / 24 gutters, 600 dp width | **GO** | pending |
 | G5 | Contextual-help behaviour | one help button + bottom sheet with constant text; A / B / C classification; class C never behind help | **GO** | pending |
 | G6 | Arc Progress widget | in v1.4.0; snapshot from Dart; no headless code | **GO** (after 13E1's component findings) | pending |
-| G7 | Interactive Quick Hydration widget | only if the 13E1 probe is GO; else "Open Water" fallback or v1.5 | **CONDITIONAL** | pending |
+| G7 | Interactive Quick Hydration widget | only if every interactive criterion Q1–Q15 passes at the 13E1 probe stage and G7a / G7b are approved; ships only if Q1–Q15 pass at the implementation and release stages; else "Open Water" fallback or v1.5 | **CONDITIONAL** | pending |
+| G7a | Widget command semantics (replay and duplicates) | at most one commit per render version, checked in the transaction; rapid taps log one glass per update; no new persistence. Not approved → no direct logging in v1.4.0, the fallback | **GO** (if G7 proceeds) | pending |
+| G7b | Uncertain widget outcomes | display-only command marker; uncertain state without "+1"; recovery only from storage; never an automatic repeat | **GO** (if G7 proceeds) | pending |
 | G8 | Widget implementation strategy | `AppWidgetProvider` + `RemoteViews` in Kotlin; no dependency; probe A2 then A1 for the writer | **GO** | pending |
 | G9 | Widget privacy and lock screen | counts and "Water" only; home screen only; snapshot not backed up; no setting in v1.4; 7-day snapshot horizon | **GO** | pending |
-| G10 | Weekly Focus selection rules | current week only; not while paused; history frozen | **GO** (if Weekly Focus ships) | pending |
+| G10 | Weekly Focus selection rules | current week only; not while paused; only the current week is ever written | **GO** (if Weekly Focus ships) | pending |
+| G10b | Weekly Focus history under clock rollback | evidence-guarded current week, cleared rows kept as evidence; no promise of irreversible weeks; no extra persistent state | **GO** (if Weekly Focus ships) | pending |
 | G11 | Weekly Focus persistence and backup | schema v8 + format 5 (no format-4 variant); in v1.4.0 only if Gate 13E3 confirms | **CONDITIONAL** | pending |
 | G12 | Focus Guard reliability | J1–J5 GO; J6–J7 CONDITIONAL; J8–J10 DEFER; J11–J14 NO-GO | **GO** (J1–J5) | pending |
 | G13 | Optional encrypted backups | keep plain + warnings; a separate feasibility phase later | **DEFER** | pending |
@@ -583,15 +640,43 @@ implementation phase starts before Gate 13A.
 
 | | |
 |---|---|
-| Recommended | Build in 13E3 **only if** the 13E1 probe is GO (P1 or P2, P3, P4 or P5, P6, P9, P10). If NO-GO, the owner chooses the labelled "Open Water" fallback (opens the app; never logs) or v1.5 |
+| Recommended | Build in 13E3 **only if** Gate 13E1 is GO: every interactive criterion Q1–Q15 PASS at the early-probe stage on the emulator ([ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)), and G7a and G7b approved. Ship only if Q1–Q15 also pass at the implementation and release stages; any open security, data-integrity or privacy item, or a NOT RUN on required evidence (the OxygenOS lock-screen and hub check), blocks shipping. Otherwise the owner chooses the labelled "Open Water" fallback (opens the app; never logs) or v1.5 |
 | Alternatives | (a) native Kotlin logging (rejected: a second tracking engine and direct SQLite writes); (b) a duplicate water log (rejected); (c) build without a probe (rejected) |
 | Evidence | one write path through `perform`; increment capped and re-read inside the transaction; XP insert-or-ignore; reminder plugin per-engine cache and unsynchronised SharedPreferences write; `shareAcrossIsolates` doesn't cross engines |
 | User benefit | log a glass without opening the app |
 | Technical cost | the highest of the release: engine strategy, coordinator, headless entry point, eligibility inside the transaction, result rendering, refresh on resume |
-| Security | a non-exported receiver; explicit immutable PendingIntents; only two ids trusted, both re-validated; no permission or network (T1–T15) |
-| Risk | two writers if the hand-over is wrong; cold-start time; OEM launcher behaviour |
-| Dependencies | 13E1, 13E2, G8 |
+| Security | a non-exported receiver; explicit immutable PendingIntents; ids, a date and a render version, all re-checked in the transaction; no permission or network (T1–T18) |
+| Risk | two writers if the hand-over is wrong; cold-start time; OEM launcher behaviour; residuals R-W1–R-W8 ([ANDROID_WIDGET_SPEC.md § 7.1](ANDROID_WIDGET_SPEC.md#71-residual-risks)) |
+| Dependencies | 13E1, 13E2, G7a, G7b, G8 |
 | Verdict | **CONDITIONAL** |
+
+### G7a. Widget command semantics: replay and duplicates
+
+| | |
+|---|---|
+| Recommended | S1: the "+1" carries the render version (the Water row's value and `updated_at` second); the commit proceeds only if the stored row still matches, inside the transaction. At most one commit per version, whatever the number of deliveries; no command is ever repeated by NextRep (H4, H5, H6) |
+| Alternatives | S0 per-tap counting (no replay protection; rejected); S2 time-window debounce (heuristic); S3 a per-render token file in `noBackupFilesDir` (no schema change; more native code; separate approval); S4 a command table in the database (schema v8 in v1.4.0 even without Weekly Focus; separate approval); S5 `FLAG_ONE_SHOT` (defence in depth only) |
+| Evidence | a PendingIntent is a reusable token and an immutable one delivers nothing per tap ([ANDROID_WIDGET_SPEC.md § 2.1](ANDROID_WIDGET_SPEC.md#21-what-a-widget-tap-delivers-platform)); every progress write sets `updated_at` (`drift_progress_repository.dart:186-199`); `commitDay` re-reads the day inside one transaction |
+| User benefit | a launcher glitch or replay never adds glasses the user didn't see; an uncertain tap can't be doubled |
+| Technical cost | `commitDay` reads `updated_at` in the transaction; the snapshot carries `stamp`; tests W2, W25–W27 |
+| Security | bounds repeated sends to one commit per update; a host that sends after every update remains bounded only by the target (R-W1) |
+| Risk | rapid taps collapse to one glass per update (R-W2); one-second resolution (R-W3) |
+| Dependencies | G7; criteria Q4, Q5, Q7 |
+| Verdict | **GO** (if G7 proceeds). If not approved, no replay protection remains within the approved constraints: direct logging stays out of v1.4.0 and the "Open Water" fallback is recommended |
+
+### G7b. Uncertain widget outcomes
+
+| | |
+|---|---|
+| Recommended | A display-only command marker (`noBackupFilesDir/widgets/command.json`) written before the transaction and removed after a snapshot rebuilt from the database is published. While it is dated today, both widgets show today's counts as uncertain, with no "+1". A commit is never shown as a failure; recovery only reads storage; reminders are re-planned from storage; nothing is ever repeated automatically ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery)) |
+| Alternatives | (a) no marker: the widget would show the old value as current after a committed death (rejected); (b) automatic headless recovery reads (more background engine starts; not needed: the app's launch recovers) |
+| Evidence | `_syncReminders` is best effort and `reconcile` is idempotent from storage (`reminder_service.dart:43-50`); nudge text has no count (`reminder_plan.dart:139`) |
+| User benefit | the widget never claims a wrong number and never invites a duplicate glass |
+| Technical cost | one small file write per command; fault-point tests W28–W34 |
+| Security | none new (app-private, not backed up) |
+| Risk | uncertain until the app is opened (R-W4); a stale nudge for the rest of the day after a failed reconciliation (R-W6) |
+| Dependencies | G7, G9 |
+| Verdict | **GO** (if G7 proceeds) |
 
 ### G8. Widget implementation strategy
 
@@ -611,7 +696,7 @@ implementation phase starts before Gate 13A.
 
 | | |
 |---|---|
-| Recommended | Show counts, the day line and the fixed word "Water" only; no habit names, journal, XP or streak; `home_screen` only, never `keyguard`; snapshot in `noBackupFilesDir`; no privacy setting in v1.4; snapshot horizon today + 6 dates (G9a) |
+| Recommended | Show counts, the day line and the fixed word "Water" only; no habit names, journal, XP or streak; `home_screen` only, never `keyguard`; snapshot and command marker in `noBackupFilesDir`; no privacy setting in v1.4; snapshot horizon today + 6 dates (G9a) |
 | Alternatives | (a) habit names (shoulder-surfing exposure); (b) a setting to choose (more UI for little value); (c) lock-screen widgets (out of scope) |
 | Evidence | Auto Backup is on for the database; the home screen is visible to anyone holding the phone |
 | User benefit | useful at a glance without exposing private detail |
@@ -625,7 +710,7 @@ implementation phase starts before Gate 13A.
 
 | | |
 |---|---|
-| Recommended | Current week only; at most one focus per week; only habits on today; not while paused (G10a); frozen when the week is final or the Arc completes or ends; clock-guarded; Room to grow is the suggestion |
+| Recommended | Current week only; at most one focus per week; only habits on today; not while paused (G10a); only the current week is ever written; completed and ended Arcs never; evidence-guarded against clock rollback (G10b); Room to grow is the suggestion |
 | Alternatives | (b) next week only (unknown dates while a pause is scheduled; nothing after Week 13; orphaned by Restart); (c) both (every cost of b plus two focus lines) |
 | Evidence | [WEEKLY_FOCUS_SPEC.md § 4](WEEKLY_FOCUS_SPEC.md#4-which-week-can-be-chosen-proposed-owner-decision-g10), § 5 |
 | User benefit | a daily reminder of what matters this week |
@@ -635,11 +720,25 @@ implementation phase starts before Gate 13A.
 | Dependencies | G11 |
 | Verdict | **GO** (if Weekly Focus ships) |
 
+### G10b. Weekly Focus history under clock rollback
+
+| | |
+|---|---|
+| Recommended | Option N: the evidence-guarded current week (WF-5, WF-7, WF-8). Completed and ended Arcs are history for good; inside the active Arc only the device's current week is written, refused whenever activity, a resume, the latest stored instant or a later week's row contradicts the clock. A clear keeps a cleared row. The spec states the residual: a rollback into the previous week that contradicts nothing stored is accepted as a change to that week |
+| Alternatives | N′ clear deletes the row (an avoidable hole); F an observed-date high-water mark (new persistent state, writes when screens open, still blind if the app wasn't opened; separate approval); T trusted or monotonic time (network out of bounds; reset by reboot); W write-once per week (changes the feature) |
+| Evidence | week status is computed from today (`arc_weeks.dart:177-197`); Cancel pause documents the same offline limit (`arc_pause.dart:207-226`) ([WEEKLY_FOCUS_SPEC.md § 5.1](WEEKLY_FOCUS_SPEC.md#51-clock-rollback-and-historical-immutability)) |
+| User benefit | honest rules; a past week's focus is never offered for change |
+| Technical cost | a nullable `habit_id` and `changed_at` in the v8 table; validator and tests WF-A19–WF-A21 |
+| Security | none (Weekly Focus awards nothing) |
+| Risk | the user can change the just-ended week's focus by setting the clock back with nothing stored since (stated, low impact) |
+| Dependencies | G10, G11 |
+| Verdict | **GO** (if Weekly Focus ships) |
+
 ### G11. Weekly Focus persistence and backup migration
 
 | | |
 |---|---|
-| Recommended | Schema **v8** (one additive `weekly_focus` table keyed by Arc week); backup **format 5** (write 5, read 1–5) with a required, possibly empty `focus` list; Focus Guard's native gate 7 → 8; **no** "format 4 when empty" variant (G11a). Whether it ships in v1.4.0 is decided at Gate 13E3 |
+| Recommended | Schema **v8** (one additive `weekly_focus` table keyed by Arc week, cleared rows kept); backup **format 5** (write 5, read 1–5) with a required, possibly empty `focus` list; Focus Guard's native gate 7 → 8; **no** "format 4 when empty" variant (G11a). Whether it ships in v1.4.0 is decided at Gate 13E3 |
 | Alternatives | (a) a JSON column or side file (no such storage; side files aren't backed up); (b) derived only (can't record a choice); (c) the format-4 variant (doubles writer tests; no precedent) |
 | Evidence | v7 / format 4 shipped in v1.3.0; exact native gate (`FocusGuardStore.kt:140-143`); codec refuses unknown fields |
 | User benefit | the choice survives backups and restores |
@@ -709,7 +808,7 @@ implementation phase starts before Gate 13A.
 
 | # | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
-| R1 | Headless logging can't keep exactly one writer (two engines, lost pending notifications, migration race) | medium / high | 13E1 probe before any product code; at-most-once commands; no migration headless; fallback or v1.5 |
+| R1 | Headless logging can't keep exactly one writer (two engines, lost pending notifications, migration race) | medium / high | 13E1 probe before any product code (Q2); no automatic repetition; no migration headless; fallback or v1.5 |
 | R2 | A new exported component ships unaudited | medium today / high | CI exported-component allowlist and named flags in 13E2, before any widget component |
 | R3 | v1.4.0 backups can't be restored into v1.3.0 (if Weekly Focus ships) | certain if shipped / medium | release-note wording; "keep a backup made before updating"; or move Weekly Focus to v1.5 |
 | R4 | Today redesign regressions (most-tested screen) | medium / high | 13C keeps tracking calls; test updates listed; layout sweep; emulator check |
@@ -720,7 +819,11 @@ implementation phase starts before Gate 13A.
 | R9 | TalkBack on a phone still unverified | medium / medium | 13H with authorization; nothing recorded as passed without evidence |
 | R10 | Moving settings off Today hurts discoverability | medium / low | hub reachable in one tap everywhere; Journal bell kept |
 | R11 | A2 changes how MainActivity gets its engine for the whole app | medium / high | probe P4; fall back to A1 |
-| R12 | Device backups include the database (pre-existing, disclosed) | — / low | unchanged; the widget snapshot is excluded |
+| R12 | Device backups include the database (pre-existing, disclosed) | — / low | unchanged; the widget snapshot and marker are excluded |
+| R13 | Repeated sends of the widget's "+1" token inflate Water (launcher glitch, redelivery, replay) | medium / medium | render version checked in the transaction (G7a); a host sending after every update stays bounded by the target (R-W1); else the fallback |
+| R14 | A committed glass shown as failed, or stale progress shown as current, prompting a duplicate | medium / medium | outcome separation, marker and uncertain state (G7b); fault points K1–K8 |
+| R15 | A 13E1 result mistaken for qualification | low / high | separate stages E / I / R; NOT RUN never PASS; shipping rule of § 9.4 |
+| R16 | Weekly Focus's past week changed after a clock rollback that contradicts nothing stored | low / low | the narrower, stated rule (G10b); cleared rows as evidence; no reward at stake |
 
 ## O. Validation and deliverables
 
@@ -757,3 +860,43 @@ implementation phase starts before Gate 13A.
 **Not done here (by design):** any probe, build, emulator or device
 step; any change to code, tests, CI, dependencies, the manifest, the
 version or signing.
+
+**Revision 2** repeated the same checks over the revised documents (links
+and anchors, cited paths and line ranges, Markdown-only diff,
+`git diff --check`, cross-document consistency of G7, G7a, G7b, G10,
+G10b, the criteria numbering and the phase gates).
+
+## P. Independent review corrections (revision 2)
+
+The independent review of PR #34 (reviewed head `76b7721`, CI run
+47263296997 green) accepted the product direction, the UI/UX audit,
+contextual help, the design system, the widget feasibility approach,
+Weekly Focus and the roadmap, and required four corrections before Gate
+13A. This revision is documentation only; nothing was implemented or
+probed.
+
+| # | Finding | Resolution | Where |
+|---|---|---|---|
+| F1 | H4 claimed at-most-once execution without a mechanism; an immutable, reusable PendingIntent doesn't prevent repeated sends | The claim is withdrawn. § 2.1 records what a tap delivers (one reusable token, nothing per tap). § 6.5 separates consecutive taps, repeated sends, duplicate delivery, accidental replay, malicious or malformed intents and process death, and compares six strategies. Recommended: **at most one commit per render version**, checked inside the transaction (no new persistence), with its limits stated (rapid taps collapse; a host sending after every update adds one glass per update up to the target; one-second resolution). Durable alternatives need separate approval. Without the owner's approval of these semantics (G7a), direct logging stays out and "Open Water" is recommended. T5 now has a stated residual; replay probe cases P13–P20 and criteria W25–W27 were added | [ANDROID_WIDGET_SPEC.md § 6.4–6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates), § 7 |
+| F2 | A successful commit could be confused with a failed refresh | Six outcomes (O1–O6) with what the widget knows and shows. A display-only marker, written before the transaction, makes interrupted commands render as **uncertain**, never as failed and never with the old value as current; a commit is never shown as a failure; recovery reads storage and never repeats an increment; Hydration Coach is re-planned from storage; R-W5 is narrowed and every residual is listed (R-W1–R-W8). Fault points K1–K8, F1, F2 with criteria W28–W34 | [ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery), § 7.1 |
+| F3 | The 13E1 GO / NO-GO was one list of probe items | Separate criteria for the read-only widget (RO1–RO9) and the interactive widget (Q1–Q15, all mandatory), each with early-probe, implementation and release stages and a category (security, data integrity, privacy, operations). NOT RUN is never PASS. A 13E1 GO authorizes building, not shipping; any open security, data-integrity or privacy item, or a NOT RUN on required evidence, blocks shipping interactive logging | [ANDROID_WIDGET_SPEC.md § 9](ANDROID_WIDGET_SPEC.md#9-feasibility-probe-and-go--no-go-criteria-13e1) |
+| F4 | The Weekly Focus guard didn't prevent changing the previous week after a clock rollback with nothing stored since; a clear erased its own timestamp | Confirmed: week status is computed from today, and no offline guard can tell that rollback apart. "Frozen when final" is withdrawn. Narrower rule: completed and ended Arcs are history for good; only the device's current week is written; writes are refused on stored evidence of a rollback; a clear keeps a cleared row. Every scenario (S1–S10) is tabulated; the backup validator checks structure only; acceptance WF-A19–WF-A21 added. A high-water-mark alternative (new state) is documented and not recommended (G10b) | [WEEKLY_FOCUS_SPEC.md § 3](WEEKLY_FOCUS_SPEC.md#3-product-rules-proposed), [§ 5.1](WEEKLY_FOCUS_SPEC.md#51-clock-rollback-and-historical-immutability), § 6 |
+
+**Unchanged:** the product direction, the owner's UI/UX priorities, the
+separate Quick Hydration widget, the contextual information icons, the
+phase order and every other recommendation. Weekly Focus stays
+conditional on Gate 13E3.
+
+**New owner decisions at Gate 13A:** G7a (command semantics), G7b
+(uncertain outcomes), G10b (Weekly Focus history). G7, G9, G10 and G11
+were reworded to match. All remain pending.
+
+**Remaining architectural risks:** whether one engine can run NextRep
+headless (A2) or hand over safely (A1) is still unproven (Q2); a host
+that sends after every update can add glasses up to the target (R-W1);
+rapid taps collapse to one glass per update (R-W2); OEM launcher, lock
+screen, hub and battery behaviour stays NOT RUN until the owner
+authorizes the phone (R-W8), and the OxygenOS lock-screen and hub check
+is required before interactive logging can ship; the uncertain state
+lasts until the app is opened (R-W4); Weekly Focus's previous week can
+be changed after a rollback that contradicts nothing stored (R16).
