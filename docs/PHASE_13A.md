@@ -55,6 +55,13 @@ accepted the product direction and raised four specification findings
 direction: § G.2, § H, § M, § N and the new § P; the details are in the
 widget and Weekly Focus specs. No decision is approved.
 
+**Revision 3 (4 December 2026).** The re-review of revision 2 accepted
+F3 and F4 and substantially accepted F1 and F2, with two residual
+points. First, the render version can recur, so it can't carry the
+replay guarantee. Second, an exception doesn't establish a rollback,
+and the marker needed an owner. Both are resolved in the widget spec,
+§ G.2, § M, § N and the new § Q. No decision is approved.
+
 ## B. Verified baseline
 
 Verified on 3 and again on 4 December 2026, read-only (`git`, `gh`, the
@@ -113,7 +120,7 @@ All CONFIRMED at `6cfec77`; the specs give the line references.
 | App shell | Riverpod; `go_router` with `StatefulShellRoute.indexedStack` (Today, Journey, Journal, History); settings routes at `/settings/*`, reachable in every state | navigation can be simplified **additively** (a hub route), no rewrite |
 | Database | `drift_flutter` 0.3.1: one background isolate owning one bundled-SQLite connection, opened once in `main()`; rollback journal (DELETE), `busy_timeout` 3 s; Drift starts transactions with `BEGIN IMMEDIATE`; `shareAcrossIsolates` off | any second writer (a widget command) must be the **same engine**; never native SQLite in the main process |
 | Tracking | one write path: `HabitTrackingService.perform` → `ProgressRepository.commitDay` (re-reads the day inside the transaction, settles it with `DayRules`); numeric actions are `increment` / `decrement` only, capped at the effective target; eligibility (`_trackableSession`) runs **just before** the transaction | the widget reuses `perform` unchanged in meaning; eligibility moves inside the transaction (13E3); no "log to goal" in v1.4 |
-| XP and achievements | XP keyed `habit_completed:<habit>:<date>` and `perfect_day:<date>`, insert-or-ignore; achievements synced after commits and at launch, not inside the commit | replays can't farm XP beyond one award per habit and date; they could still inflate the Water count, which needs the render version (§ G.2); a widget log earns what Today earns; achievements surface on the next app open |
+| XP and achievements | XP keyed `habit_completed:<habit>:<date>` and `perfect_day:<date>`, insert-or-ignore; achievements synced after commits and at launch, not inside the commit | replays can't farm XP beyond one award per habit and date; they could still inflate the Water count, which needs the render token (§ G.2); a widget log earns what Today earns; achievements surface on the next app open |
 | Refresh | `arcRefreshProvider` is bumped by commits and midnight; **resume does not re-read Today** | a widget log must set a flag the app reads on resume |
 | Reminders | `flutter_local_notifications` 22.3.1: a per-engine schedule cache, and a pending-notification list in one SharedPreferences string with an unsynchronised read-modify-write; Hydration Coach reconciled through `arcRefreshProvider` → `_syncReminders` | a second engine could lose pending notifications: another reason for one engine |
 | Focus Guard | WorkManager unique periodic job, 15 min, `KEEP`, no constraints; the worker calls a non-exported provider in `:focus_guard`, which reads the Drift file with Android SQLite behind an exact `user_version == 7` gate; at most one nudge a day; nothing stored as history | reliability work is about **honest status and guidance**, not scheduling tricks (§ J); a v8 migration must move the native gate |
@@ -256,9 +263,10 @@ states and Onboarding stay as they are.
   habit and date (no farming); `staleDay` and the session id refuse old
   widget data after midnight, Restart, restore or deletion.
 - **Added rules (H1–H14, revised):** explicit, immutable PendingIntents
-  to a non-exported receiver carrying only the render's ids, date and
-  **render version** (the Water row's value and `updated_at` second);
-  strict extras checks; no automatic repetition of any command; eligibility
+  to a non-exported receiver. They carry only the render's ids and date,
+  its **render version** (the Water row's value and `updated_at` second,
+  a staleness check) and its **render token** (the replay guarantee).
+  Strict extras checks; no automatic repetition of any command; eligibility
   **and the version** checked inside the commit transaction; no migration
   from a headless start ("Open NextRep to finish updating"); outcomes
   shown honestly; no Undo, sound or celebration on the widget (Today's
@@ -267,19 +275,27 @@ states and Onboarding stay as they are.
 - **Replay and duplicates (F1):** an immutable PendingIntent fixes what
   a command says, not how often it arrives: the launcher can send it
   again, and two taps on one render are the same Intent. The first
-  revision's "at most once" had no mechanism and is withdrawn. The
-  recommended mechanism (S1, G7a) commits **at most one glass per render
-  version**, checked inside the transaction, so repeated sends,
-  duplicate deliveries, a second instance of the same render and a send
-  after a process death commit at most once in total. Its costs are
-  stated: rapid taps log
-  one glass per widget update, and a launcher that sends after every
-  update still adds one glass per update up to the target. Durable
-  alternatives (a token file; a database table, which would need schema
-  v8) need separate approval and aren't recommended. If S1 isn't
-  approved, direct logging stays out and the "Open Water" fallback is
-  recommended
-  ([ANDROID_WIDGET_SPEC.md § 6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates)).
+  revision's "at most once" had no mechanism and is withdrawn.
+  - **The render version alone can't replace it.** The same value and
+    second can recur: three writes in one second, a clock moved back,
+    or a restore with kept ids. So the version is kept only as a
+    staleness check.
+  - **Recommended mechanism (S3, G7a):** each render gets a random
+    token, which the command's marker consumes before the transaction.
+    The marker is removed only after a publish with a new token. A token
+    therefore commits **at most once**, whatever the clock or the row's
+    history. Repeated sends, duplicate deliveries, other instances of
+    the same render and a send after a process death commit at most one
+    glass in total.
+  - **Stated costs:** rapid taps log one glass per widget update. A tap
+    whose command dies after its marker can be lost (never doubled). A
+    launcher that sends after every update still adds one glass per
+    update, up to the target.
+  - **Alternative:** a database command table (schema v8) also meets
+    the guarantee, but needs separate approval and isn't recommended.
+  - **Gate 13E1** must show the guarantee (Q4). Otherwise direct
+    logging stays out and the "Open Water" fallback is recommended
+    ([ANDROID_WIDGET_SPEC.md § 6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates)).
 - **Commit versus refresh (F2):** six outcomes are separated (rejected,
   rolled back, committed, committed but not published, committed but
   reminders not reconciled, unknown after a process death). A
@@ -288,21 +304,33 @@ states and Onboarding stay as they are.
   today's Water", no "+1"), never as failed and never with the old value
   as current. A commit is never shown as a failure. Recovery only reads
   storage and never repeats an increment; Hydration Coach is re-planned
-  from storage. Fault points K1–K8 cover death before, inside and after
-  the commit, during publication and during reconciliation
-  ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery)).
-- **Security findings:** threats T1–T18 and residuals R-W1–R-W8
+  from storage.
+  - **An exception alone doesn't establish a rollback.** Only refusals
+    and errors before the first write are definite. Anything else is
+    unknown, and is recovered from storage.
+  - **One serial coordinator** owns the snapshot, the marker and the
+    token. Refresh triggers wait for a command and can't clear its
+    marker. The receiver refuses every command while a marker exists,
+    so a stale launcher view can't log through the uncertain state.
+  - **Tests:** fault points K1–K8 cover death before, inside and after
+    the commit, during publication and during reconciliation. Injected
+    errors F1–F5 and concurrent refreshes X1–X3 cover the rest
+    ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery),
+    [§ 6.6.1](ANDROID_WIDGET_SPEC.md#661-ownership-and-serialization-of-the-widget-files)).
+- **Security findings:** threats T1–T20 and residuals R-W1–R-W10
   ([ANDROID_WIDGET_SPEC.md § 7](ANDROID_WIDGET_SPEC.md#7-security-threat-model)).
-  The receiver is not exported, so other apps can't reach it; nothing in
-  an intent is trusted beyond ids, a date and a render version that the
-  domain re-checks inside the transaction; the launcher can repeat a
-  token, which the version bounds to one commit per update (T5, R-W1);
+  The receiver is not exported, so other apps can't reach it. Nothing in
+  an intent is trusted beyond ids, a date, a render version and a render
+  token, all re-checked before or inside the transaction. The launcher
+  can repeat a token, which commits at most once (T5); a launcher that
+  sends after every update adds one glass per update, up to the target
+  (R-W1);
   the widget tap only opens NextRep (no background activity launch from
   "+1"); no permission, no network, no lock-screen exposure. **The
   release audit gap is real today:** CI has no exported-component
   allowlist, so a new receiver would pass unnoticed. 13E2 adds the
   allowlist before any widget ships.
-- **Probe 13E1 (P1–P20) and separate verdicts (F3):** the read-only
+- **Probe 13E1 (P1–P24) and separate verdicts (F3):** the read-only
   widget has its own criteria (RO1–RO9) and verdict; the interactive
   widget has fifteen mandatory criteria (Q1–Q15: one tracking path,
   engine and database lifecycle, transactional eligibility, replay,
@@ -540,8 +568,8 @@ implementation phase starts before Gate 13A.
 | G5 | Contextual-help behaviour | one help button + bottom sheet with constant text; A / B / C classification; class C never behind help | **GO** | pending |
 | G6 | Arc Progress widget | in v1.4.0; snapshot from Dart; no headless code | **GO** (after 13E1's component findings) | pending |
 | G7 | Interactive Quick Hydration widget | only if every interactive criterion Q1–Q15 passes at the 13E1 probe stage and G7a / G7b are approved; ships only if Q1–Q15 pass at the implementation and release stages; else "Open Water" fallback or v1.5 | **CONDITIONAL** | pending |
-| G7a | Widget command semantics (replay and duplicates) | at most one commit per render version, checked in the transaction; rapid taps log one glass per update; no new persistence. Not approved → no direct logging in v1.4.0, the fallback | **GO** (if G7 proceeds) | pending |
-| G7b | Uncertain widget outcomes | display-only command marker; uncertain state without "+1"; recovery only from storage; never an automatic repeat | **GO** (if G7 proceeds) | pending |
+| G7a | Widget command semantics (replay and duplicates) | a random render token per render, consumed by the command's marker before the transaction: at most one commit per token, whatever the clock; the render version kept as a staleness check only; rapid taps log one glass per update; no database or backup-format change. Not approved, or not shown at 13E1 → no direct logging in v1.4.0, the fallback | **GO** (if G7 proceeds) | pending |
+| G7b | Uncertain widget outcomes and marker ownership | outcomes unknown unless established; a display-only marker owned by one serial coordinator; refreshes can't clear it; commands refused while it exists; recovery only from storage; never an automatic repeat | **GO** (if G7 proceeds) | pending |
 | G8 | Widget implementation strategy | `AppWidgetProvider` + `RemoteViews` in Kotlin; no dependency; probe A2 then A1 for the writer | **GO** | pending |
 | G9 | Widget privacy and lock screen | counts and "Water" only; home screen only; snapshot not backed up; no setting in v1.4; 7-day snapshot horizon | **GO** | pending |
 | G10 | Weekly Focus selection rules | current week only; not while paused; only the current week is ever written | **GO** (if Weekly Focus ships) | pending |
@@ -645,8 +673,8 @@ implementation phase starts before Gate 13A.
 | Evidence | one write path through `perform`; increment capped and re-read inside the transaction; XP insert-or-ignore; reminder plugin per-engine cache and unsynchronised SharedPreferences write; `shareAcrossIsolates` doesn't cross engines |
 | User benefit | log a glass without opening the app |
 | Technical cost | the highest of the release: engine strategy, coordinator, headless entry point, eligibility inside the transaction, result rendering, refresh on resume |
-| Security | a non-exported receiver; explicit immutable PendingIntents; ids, a date and a render version, all re-checked in the transaction; no permission or network (T1–T18) |
-| Risk | two writers if the hand-over is wrong; cold-start time; OEM launcher behaviour; residuals R-W1–R-W8 ([ANDROID_WIDGET_SPEC.md § 7.1](ANDROID_WIDGET_SPEC.md#71-residual-risks)) |
+| Security | a non-exported receiver; explicit immutable PendingIntents; ids, a date, a render version and a render token, re-checked before and inside the transaction; no permission or network (T1–T20) |
+| Risk | two writers if the hand-over is wrong; cold-start time; OEM launcher behaviour; residuals R-W1–R-W10 ([ANDROID_WIDGET_SPEC.md § 7.1](ANDROID_WIDGET_SPEC.md#71-residual-risks)) |
 | Dependencies | 13E1, 13E2, G7a, G7b, G8 |
 | Verdict | **CONDITIONAL** |
 
@@ -654,27 +682,27 @@ implementation phase starts before Gate 13A.
 
 | | |
 |---|---|
-| Recommended | S1: the "+1" carries the render version (the Water row's value and `updated_at` second); the commit proceeds only if the stored row still matches, inside the transaction. At most one commit per version, whatever the number of deliveries; no command is ever repeated by NextRep (H4, H5, H6) |
-| Alternatives | S0 per-tap counting (no replay protection; rejected); S2 time-window debounce (heuristic); S3 a per-render token file in `noBackupFilesDir` (no schema change; more native code; separate approval); S4 a command table in the database (schema v8 in v1.4.0 even without Weekly Focus; separate approval); S5 `FLAG_ONE_SHOT` (defence in depth only) |
-| Evidence | a PendingIntent is a reusable token and an immutable one delivers nothing per tap ([ANDROID_WIDGET_SPEC.md § 2.1](ANDROID_WIDGET_SPEC.md#21-what-a-widget-tap-delivers-platform)); every progress write sets `updated_at` (`drift_progress_repository.dart:186-199`); `commitDay` re-reads the day inside one transaction |
+| Recommended | S3: each render that offers "+1" carries a random 128-bit render token, kept in the snapshot. A command proceeds only with the current token and no marker; writing its marker consumes the token; the marker is deleted only after a publish with a new token. At most one commit per token, whatever the clock or the row's history (the required replay guarantee, RG); no command is ever repeated by NextRep (H4, H5, H6). The render version (value, `updated_at` second) stays as a staleness check inside the transaction (H7) ([ANDROID_WIDGET_SPEC.md § 6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates)) |
+| Alternatives | S0 per-tap counting (rejected); S1 the render version alone (can recur: same-second writes, a clock moved back, a restore with kept ids; doesn't meet RG); S1+ a strictly increasing `updated_at` (changes a column that Hydration Coach and backups use, and a restore still reopens it); S2 time-window debounce (heuristic); S4 a command table in the database (meets RG atomically; schema v8 in v1.4.0 even without Weekly Focus; separate approval; not recommended); S5 `FLAG_ONE_SHOT` (defence in depth only) |
+| Evidence | a PendingIntent is a reusable token, and an immutable one delivers nothing per tap ([ANDROID_WIDGET_SPEC.md § 2.1](ANDROID_WIDGET_SPEC.md#21-what-a-widget-tap-delivers-platform)); only a decrement brings a value back (`habit_progress_rules.dart:87-89`); a restore into a database that never had an Arc keeps the backup's ids and copies `updated_at` (`drift_backup_store.dart:436-459`, `:332`); `commitDay` re-reads the day inside one transaction |
 | User benefit | a launcher glitch or replay never adds glasses the user didn't see; an uncertain tap can't be doubled |
-| Technical cost | `commitDay` reads `updated_at` in the transaction; the snapshot carries `stamp`; tests W2, W25–W27 |
-| Security | bounds repeated sends to one commit per update; a host that sends after every update remains bounded only by the target (R-W1) |
-| Risk | rapid taps collapse to one glass per update (R-W2); one-second resolution (R-W3) |
-| Dependencies | G7; criteria Q4, Q5, Q7 |
-| Verdict | **GO** (if G7 proceeds). If not approved, no replay protection remains within the approved constraints: direct logging stays out of v1.4.0 and the "Open Water" fallback is recommended |
+| Technical cost | a token field in the snapshot and in the PendingIntent extras; the coordinator's token check and rotation; `commitDay` reads `updated_at` in the transaction; tests W2, W25–W27, W35, W36 |
+| Security | a consumed token never commits again; a host that sends after every update remains bounded only by the target (R-W1) |
+| Risk | rapid taps collapse to one glass per update (R-W2); a tap lost if its command dies after the marker (R-W9); the guarantee depends on the coordinator's serial jobs (Q2, Q8) |
+| Dependencies | G7, G7b; criteria Q4, Q5, Q7, Q8 |
+| Verdict | **GO** (if G7 proceeds), subject to Q4 at 13E1. Direct logging stays out of v1.4.0, and the "Open Water" fallback is recommended, if no mechanism that meets RG is approved (S3, or S4 with its schema approval), or if 13E1 can't show it |
 
 ### G7b. Uncertain widget outcomes
 
 | | |
 |---|---|
-| Recommended | A display-only command marker (`noBackupFilesDir/widgets/command.json`) written before the transaction and removed after a snapshot rebuilt from the database is published. While it is dated today, both widgets show today's counts as uncertain, with no "+1". A commit is never shown as a failure; recovery only reads storage; reminders are re-planned from storage; nothing is ever repeated automatically ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery)) |
-| Alternatives | (a) no marker: the widget would show the old value as current after a committed death (rejected); (b) automatic headless recovery reads (more background engine starts; not needed: the app's launch recovers) |
+| Recommended | A display-only command marker (`noBackupFilesDir/widgets/command.json`), written before the transaction. While it is dated today, both widgets show today's counts as uncertain, with no "+1" ([ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery), [§ 6.6.1](ANDROID_WIDGET_SPEC.md#661-ownership-and-serialization-of-the-widget-files)). **Outcomes:** unknown unless established; only refusals and errors before the first write are definite, and an exception alone never establishes a rollback. **Ownership:** one process-level coordinator owns the snapshot, the marker and the render token, and runs commands, publications and invalidations one at a time. A refresh (launch, resume, pause, midnight, a Today commit) waits for a command and can't clear its marker. A marker is deleted only after the deleting job has published from storage. Every command is refused while a marker dated today exists, so a stale launcher view can't log through it. **Recovery:** a commit is never shown as a failure; recovery only reads storage; reminders are re-planned from storage; nothing is ever repeated automatically |
+| Alternatives | (a) no marker: the widget would show the old value as current after a committed death (rejected); (b) automatic headless recovery reads (more background engine starts; not needed: the app's launch recovers); (c) any publish deletes the marker (rejected: a refresh during a command would show the old value as current) |
 | Evidence | `_syncReminders` is best effort and `reconcile` is idempotent from storage (`reminder_service.dart:43-50`); nudge text has no count (`reminder_plan.dart:139`) |
 | User benefit | the widget never claims a wrong number and never invites a duplicate glass |
-| Technical cost | one small file write per command; fault-point tests W28–W34 |
+| Technical cost | one small file write per command; the serial coordinator; fault and concurrency tests W28–W34, W37–W43 |
 | Security | none new (app-private, not backed up) |
-| Risk | uncertain until the app is opened (R-W4); a stale nudge for the rest of the day after a failed reconciliation (R-W6) |
+| Risk | uncertain until the app is opened or a later job recovers it (R-W4); a stale nudge for the rest of the day after a failed reconciliation (R-W6); a job that outlives the broadcast's limit may be frozen or killed (R-W10) |
 | Dependencies | G7, G9 |
 | Verdict | **GO** (if G7 proceeds) |
 
@@ -820,8 +848,8 @@ implementation phase starts before Gate 13A.
 | R10 | Moving settings off Today hurts discoverability | medium / low | hub reachable in one tap everywhere; Journal bell kept |
 | R11 | A2 changes how MainActivity gets its engine for the whole app | medium / high | probe P4; fall back to A1 |
 | R12 | Device backups include the database (pre-existing, disclosed) | — / low | unchanged; the widget snapshot and marker are excluded |
-| R13 | Repeated sends of the widget's "+1" token inflate Water (launcher glitch, redelivery, replay) | medium / medium | render version checked in the transaction (G7a); a host sending after every update stays bounded by the target (R-W1); else the fallback |
-| R14 | A committed glass shown as failed, or stale progress shown as current, prompting a duplicate | medium / medium | outcome separation, marker and uncertain state (G7b); fault points K1–K8 |
+| R13 | Repeated sends of the widget's "+1" token inflate Water (launcher glitch, redelivery, replay) | medium / medium | a render token consumed before the transaction (G7a); the render version only refuses stale renders; a host sending after every update stays bounded by the target (R-W1); else the fallback |
+| R14 | A committed glass shown as failed, or stale progress shown as current, prompting a duplicate | medium / medium | outcome separation; an error after the first write is unknown, never "failed"; one coordinator owns the marker (G7b); fault points K1–K8, F1–F5, X1–X3 |
 | R15 | A 13E1 result mistaken for qualification | low / high | separate stages E / I / R; NOT RUN never PASS; shipping rule of § 9.4 |
 | R16 | Weekly Focus's past week changed after a clock rollback that contradicts nothing stored | low / low | the narrower, stated rule (G10b); cleared rows as evidence; no reward at stake |
 
@@ -866,7 +894,15 @@ and anchors, cited paths and line ranges, Markdown-only diff,
 `git diff --check`, cross-document consistency of G7, G7a, G7b, G10,
 G10b, the criteria numbering and the phase gates).
 
+**Revision 3** repeated those checks over the revised documents,
+including the new source citations for the version reuse conditions,
+and the numbering of H, M, O, P, Q, T, R-W and W.
+
 ## P. Independent review corrections (revision 2)
+
+Revision 3 (§ Q) replaced this revision's replay recommendation (the
+render version alone) with a render token, and refined F2's outcome and
+marker rules. The table below is kept as the record of revision 2.
 
 The independent review of PR #34 (reviewed head `76b7721`, CI run
 47263296997 green) accepted the product direction, the UI/UX audit,
@@ -900,3 +936,39 @@ authorizes the phone (R-W8), and the OxygenOS lock-screen and hub check
 is required before interactive logging can ship; the uncertain state
 lasts until the app is opened (R-W4); Weekly Focus's previous week can
 be changed after a rollback that contradicts nothing stored (R16).
+
+## Q. Re-review clarification (revision 3)
+
+The re-review of revision 2 (head `2b8269b`, CI run 47356867437 green,
+both jobs) accepted F3 and F4, substantially accepted F1 and F2, and
+asked for two clarifications. This revision is documentation only;
+nothing was implemented or probed.
+
+| # | Residual | Resolution | Where |
+|---|---|---|---|
+| F1 | The render version `(value, updated_at second)` can recur (ABA), yet H5, § 6.5 and Q4 claimed at most one commit per version without conditions | The version is now a staleness check only, never an identity. The conditions for its reuse are listed with their source evidence: V1 same-second writes, V2 a clock moved back, V3 a restore with kept ids. The spec states that the version alone doesn't meet the required replay guarantee (RG). The documented token-ledger alternatives were evaluated. S3, reduced to one current render token consumed by the command's marker, meets RG with no database or backup-format change, and is recommended. S4, a database table, meets RG with schema v8 and isn't recommended. New tests cover ABA (P21, W35) and stale tokens, including extras replaced through `FLAG_UPDATE_CURRENT` (P22, W36). Gate 13E1 approves direct logging only if Q4 shows RG with the approved mechanism; otherwise the "Open Water" fallback | [ANDROID_WIDGET_SPEC.md § 6.4, § 6.5](ANDROID_WIDGET_SPEC.md#65-invocation-replay-and-duplicates), § 9.4, § 11 |
+| F2 | O2 treated an exception as a definite rollback. The marker's lifecycle didn't stop a refresh or a stale launcher view from bypassing an active command | Outcomes are unknown unless established. Only refusals and errors before the first write are definite; every other error, a lost reply and a death after the marker are unknown (O6), recovered from storage and never repeated. One serial coordinator owns the snapshot, the marker and the token (M1–M10). Refreshes wait for a command and can't clear its marker. A marker is deleted only after the deleting job has published from storage. The receiver refuses every command while a marker exists. Added: fault injection (F3–F5), concurrent refreshes (X1–X3), probe questions P23 and P24, and criteria W37–W43 | [ANDROID_WIDGET_SPEC.md § 6.6, § 6.6.1](ANDROID_WIDGET_SPEC.md#661-ownership-and-serialization-of-the-widget-files), § 7 |
+
+**Unchanged:** the product direction, the UI/UX specification, the
+roadmap's scope and phase order, Weekly Focus (F4) and the structure of
+the 13E1 criteria (F3).
+
+**Owner decisions:** G7a now recommends S3 (a render token) instead of
+the render version alone. G7b now covers the marker's ownership and the
+unknown-outcome rule. Every Gate 13A decision remains pending.
+
+**Remaining limitations:**
+
+- Rapid taps collapse to one glass per update (R-W2).
+- A tap whose command dies after its marker can be lost, never doubled
+  (R-W9).
+- A host that sends after every update adds one glass per update, up to
+  the target (R-W1).
+- If a launcher requires `FLAG_UPDATE_CURRENT`, an outdated view can log
+  one glass on the stored value (R-W7).
+- A job that outlives the broadcast's time limit can be frozen or
+  killed, leaving the uncertain state until recovery (R-W10).
+- The uncertain state lasts until the app is opened or a later job
+  recovers it (R-W4).
+- Neither the single-engine architecture (Q2) nor S3's serial
+  coordinator is proven before 13E1.

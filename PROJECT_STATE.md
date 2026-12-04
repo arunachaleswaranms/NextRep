@@ -13,8 +13,9 @@ merge, the owner separately authorized Gate P, which was executed and
 verified the same day: the merged `main` rebuilt byte-identical to the
 qualified candidate and was published with it. **Phase 13A (v1.4.0
 planning) is proposed**: a documentation-only PR (#34), revised after
-its independent review (corrections F1–F4), awaiting independent
-re-review and Gate 13A. No implementation phase is authorized._
+its independent review (corrections F1–F4) and clarified after the
+re-review (revision 3), awaiting independent review of revision 3 and
+Gate 13A. No implementation phase is authorized._
 
 | | |
 |---|---|
@@ -119,8 +120,8 @@ implementation phase is authorized.
   findings were corrected in the documents
   ([docs/PHASE_13A.md § P](docs/PHASE_13A.md#p-independent-review-corrections-revision-2)).
   F1: the widget's "at most once" claim is withdrawn; recommended
-  semantics are at most one commit per render version, checked in the
-  transaction (rapid taps log one glass per update; stated residuals).
+  semantics were at most one commit per render version, checked in the
+  transaction (replaced in revision 3).
   F2: commit, refresh and reminder outcomes are separated; an
   interrupted command renders as uncertain, never as failed; recovery
   reads storage and never repeats a glass. F3: separate GO / NO-GO
@@ -130,6 +131,19 @@ implementation phase is authorized.
   promises irreversible weeks; only the device's current week is
   written, refused on stored evidence of a clock rollback, with cleared
   rows kept as evidence.
+- **Revision 3 (re-review of revision 2, head `2b8269b`, CI 47356867437
+  green):** F3 and F4 accepted; F1 and F2 clarified
+  ([docs/PHASE_13A.md § Q](docs/PHASE_13A.md#q-re-review-clarification-revision-3)).
+  F1: the render version can recur (same-second writes, a clock moved
+  back, a restore with kept ids), so it is now a staleness check only.
+  The recommended replay mechanism is a random render token per render,
+  consumed by the command marker before the transaction: at most one
+  commit per token, whatever the clock. Gate 13E1 must show this (Q4),
+  or the "Open Water" fallback applies. F2: an exception alone doesn't
+  establish a rollback, so unknown outcomes are recovered from storage
+  and never repeated. One serial coordinator owns the snapshot, the
+  marker and the token, so refreshes and stale launcher views can't
+  bypass an active command.
 
 ## Phase 12I (v1.3.0 release qualification, merged and published)
 

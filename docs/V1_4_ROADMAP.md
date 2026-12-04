@@ -10,7 +10,10 @@ published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
 **Status of this revision:** everything below is **proposed**.
 Revision 2 applies the independent review's corrections F1–F4
 ([PHASE_13A.md § P](PHASE_13A.md#p-independent-review-corrections-revision-2))
-without changing the scope or the phase order. The
+without changing the scope or the phase order. Revision 3 clarifies the
+widget's replay guarantee and its command outcomes
+([PHASE_13A.md § Q](PHASE_13A.md#q-re-review-clarification-revision-3)).
+The
 owner accepted the broad product direction and the planning candidates
 before Phase 13A. The scope, the phase order and every implementation
 decision still wait for Gate 13A
@@ -54,7 +57,7 @@ accounts, servers, analytics, telemetry, ads, cloud sync or AI.
 
 | Feature | Phase | Condition | Fallback |
 |---|---|---|---|
-| **Quick Hydration widget** (interactive) | 13E3 | Gate 13E1: every interactive criterion Q1–Q15 ([ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)) PASS at the probe stage on the emulator, and the owner approves the command semantics (G7a: at most one commit per render version) and uncertain-outcome handling (G7b). Shipping also needs Q1–Q15 PASS at the implementation and release stages; an open security, data-integrity or privacy item, or a NOT RUN on required evidence, blocks it | (a) a clearly labelled **"Open Water"** widget action that opens NextRep on Today at the Water card (it never logs), or (b) move to v1.5. Owner decides at Gate 13E1 |
+| **Quick Hydration widget** (interactive) | 13E3 | Gate 13E1: every interactive criterion Q1–Q15 ([ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)) PASS at the probe stage on the emulator, and the owner approves a replay mechanism that meets the required guarantee (G7a; recommended: a render token consumed before the transaction) and the handling of uncertain outcomes and marker ownership (G7b). Shipping also needs Q1–Q15 PASS at the implementation and release stages; an open security, data-integrity or privacy item, or a NOT RUN on required evidence, blocks it | (a) a clearly labelled **"Open Water"** widget action that opens NextRep on Today at the Water card (it never logs), or (b) move to v1.5. Owner decides at Gate 13E1 |
 | **Weekly Focus** | 13F + 13G | Gate 13E3 (scope check): the UI, settings and widget phases are merged and the remaining cycle can absorb a migration release. History follows the evidence-guarded rule (G10b), with no promise of irreversible weeks | Move both phases to v1.5 unchanged. v1.4.0 then stays **schema v7 / backup format 4** (no migration) |
 
 ### Deferred
@@ -162,14 +165,19 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
   taps, several instances, app and widget together, stale commands,
   and process death at each fault point** (before, inside and after the
   commit, during snapshot publication and during reminder
-  reconciliation).
+  reconciliation); **a recurring render version (ABA), superseded and
+  stale tokens (including extras replaced through
+  `FLAG_UPDATE_CURRENT`), refreshes during a command, and errors at
+  each stage of the transaction**.
 - Output: **two separate verdicts**: the read-only Arc Progress widget
   (RO1–RO9) and the interactive Quick Hydration path (Q1–Q15, all
   mandatory); the final component list and the CI audit change; the
   snapshot contract. Each criterion is PASS, FAIL, NOT RUN or N/A with
   evidence; an unauthorized physical check is NOT RUN, never PASS. A GO
-  is a feasibility decision on debug builds, **not production
-  qualification**: it authorizes building 13E3, not shipping it.
+  for the interactive path needs the required replay guarantee shown
+  with the approved mechanism (Q4). A GO is a feasibility decision on
+  debug builds, **not production qualification**: it authorizes building
+  13E3, not shipping it.
 - Exit: the probe report; the owner's Gate 13E1 decision (13E3 path or
   fallback); probe code removed; CI green; review; merge (docs only).
 
@@ -202,12 +210,14 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 
 ### 13E2: Arc Progress widget
 
-- The snapshot writer in Dart (after every commit, day change, resume,
-  restore, Restart, deletion, pause / resume), the native provider and
+- The snapshot builder in Dart and its serial writer in Kotlin (the
+  coordinator's publish and invalidate jobs), after every commit, day
+  change, resume, restore, Restart, deletion, pause / resume; the native
+  provider and
   layouts, the midnight re-render, the stale and fallback states, the CI
   component audit and the release checklist's component baseline.
 - Exit: [ANDROID_WIDGET_SPEC.md § 11](ANDROID_WIDGET_SPEC.md#11-acceptance-criteria)
-  A1–A14; emulator matrix; CI green; review; merge.
+  A1–A15; emulator matrix; CI green; review; merge.
 
 ### 13E3: Quick Hydration widget (conditional)
 
@@ -215,13 +225,14 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
   (`HabitTrackingService.perform` keeps being the one path; its Arc and
   date eligibility, and the widget's render version, are checked
   **inside** the commit transaction, where today the eligibility check
-  happens just before it), the non-exported action receiver, the
-  process-level command coordinator, the headless entry point, the
-  command marker and the outcome rendering of
+  happens just before it), the non-exported action receiver, the render
+  token and its consumption by the command marker, the process-level
+  coordinator that owns the snapshot, the marker and the token (serial
+  jobs), the headless entry point, and the outcome rendering of
   [ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery),
   the app refresh on resume, Hydration Coach reconciliation.
 - If **NO-GO**: the owner's fallback from Gate 13E1, or nothing.
-- Exit: W1–W34 of the widget spec; every Q criterion PASS at the
+- Exit: W1–W43 of the widget spec; every Q criterion PASS at the
   implementation stage; the security tests; the fault-point tests;
   emulator matrix; CI green; review; merge. **Gate 13E3 also confirms
   whether Weekly Focus stays in v1.4.0.**
