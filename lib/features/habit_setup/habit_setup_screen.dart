@@ -27,6 +27,7 @@ import 'widgets/add_habit_sheet.dart';
 import 'widgets/habit_form_sheet.dart';
 import 'widgets/habit_toggle_tile.dart';
 import 'widgets/start_button.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Habit Setup: which Arc this is, its habits (switch on or off, put in
 /// order, change, remove, add from a template or create your own), then
@@ -141,9 +142,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showWinterSnack(context, message);
   }
 
   void _showFailure(AppFailure failure) {
@@ -371,11 +370,13 @@ class _AddHabitButton extends StatelessWidget {
         : 'Add Habit',
     onTap: setup.atHabitLimit ? null : onAdd,
     excludeSemantics: true,
-    child: OutlinedButton.icon(
-      onPressed: setup.atHabitLimit ? null : onAdd,
-      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-      icon: const Icon(Icons.add_rounded),
-      label: const Text('Add Habit'),
+    child: SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: setup.atHabitLimit ? null : onAdd,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Habit'),
+      ),
     ),
   );
 }
@@ -415,18 +416,17 @@ class _Actions extends StatelessWidget {
           onPressed: setup.canStart ? onReview : null,
         ),
         const SizedBox(height: WinterSpacing.sm),
-        OutlinedButton(
-          onPressed: onSave,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: onSave,
+            child: const Text(SetupLabels.saveForLater),
           ),
-          child: const Text(SetupLabels.saveForLater),
         ),
         const SizedBox(height: WinterSpacing.xs),
         Center(
           child: TextButton(
             onPressed: onCancel,
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             child: const Text(SetupLabels.cancelSetup),
           ),
         ),

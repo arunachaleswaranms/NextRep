@@ -14,6 +14,7 @@ import '../../domain/progress/day_summary.dart';
 import 'share_card_capture.dart';
 import 'share_card_data.dart';
 import 'widgets/share_cards.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// One share card ready to export: the card and what goes with its PNG.
 final class ShareCardContent {
@@ -149,11 +150,7 @@ class _SharePreviewScreenState extends ConsumerState<SharePreviewScreen> {
       // The failure only; never the image or what it shows.
       ErrorReporter.report(toAppFailure(error, stackTrace), context: 'share');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text("Couldn't open the share sheet.")),
-          );
+        showWinterSnack(context, "Couldn't open the share sheet.");
       }
     } finally {
       if (mounted) setState(() => _sharing = false);
@@ -213,7 +210,6 @@ class _SharePreviewScreenState extends ConsumerState<SharePreviewScreen> {
               const SizedBox(height: WinterSpacing.sm),
               TextButton(
                 onPressed: () => Navigator.of(context).maybePop(),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: const Text('Cancel'),
               ),
             ],

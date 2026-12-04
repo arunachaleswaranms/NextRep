@@ -52,7 +52,6 @@ class FocusGuardOnLink extends ConsumerWidget {
     return Center(
       child: TextButton.icon(
         onPressed: () => context.push(AppRoutes.focusGuard),
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
         icon: const Icon(Icons.shield_outlined),
         label: const Text('Focus Guard is on'),
       ),

@@ -100,19 +100,21 @@ class _Hub extends ConsumerWidget {
       blocked: SetupLabels.blocked(setup),
       onPressed: review,
     );
-    final reviewButton = OutlinedButton(
-      onPressed: reviewable ? review : null,
-      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-      child: const Text(SetupLabels.reviewSetup),
+    final reviewButton = SizedBox(
+      width: double.infinity,
+      child: OutlinedButton(
+        onPressed: reviewable ? review : null,
+        child: const Text(SetupLabels.reviewSetup),
+      ),
     );
     final continueEditing = empty
         ? PrimaryButton(label: SetupLabels.continueEditing, onPressed: edit)
-        : OutlinedButton(
-            onPressed: edit,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+        : SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: edit,
+              child: const Text(SetupLabels.continueEditing),
             ),
-            child: const Text(SetupLabels.continueEditing),
           );
 
     return LayoutBuilder(
@@ -213,7 +215,6 @@ class _Hub extends ConsumerWidget {
             Center(
               child: TextButton(
                 onPressed: () => confirmCancelSetup(context, ref),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 child: const Text(SetupLabels.hubCancelSetup),
               ),
             ),
@@ -233,19 +234,19 @@ class _Link extends StatelessWidget {
   final String route;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: () => context.push(route),
-    style: TextButton.styleFrom(
-      minimumSize: const Size.fromHeight(48),
-      alignment: AlignmentDirectional.centerStart,
-    ),
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: WinterSpacing.sm),
-        Expanded(child: Text(label)),
-        const Icon(Icons.chevron_right_rounded),
-      ],
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: TextButton(
+      onPressed: () => context.push(route),
+      style: TextButton.styleFrom(alignment: AlignmentDirectional.centerStart),
+      child: Row(
+        children: [
+          Icon(icon),
+          const SizedBox(width: WinterSpacing.sm),
+          Expanded(child: Text(label)),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
     ),
   );
 }

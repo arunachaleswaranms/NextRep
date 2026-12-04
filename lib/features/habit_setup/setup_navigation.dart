@@ -41,7 +41,7 @@ void setupBack(BuildContext context, {required String fallback}) {
 /// The width setup screens keep their content to (spec § 9: 600 dp), and
 /// the side padding that centres it in [maxWidth].
 abstract final class SetupLayout {
-  static const maxContentWidth = 600.0;
+  static const maxContentWidth = WinterLayout.contentMaxWidth;
 
   static double side(double maxWidth) =>
       maxWidth > maxContentWidth + 2 * WinterSpacing.lg
@@ -50,5 +50,5 @@ abstract final class SetupLayout {
 
   /// Above 1.3× text, side-by-side rows stack.
   static bool largeText(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(1) > 1.3;
+      WinterLayout.isLargeText(context);
 }

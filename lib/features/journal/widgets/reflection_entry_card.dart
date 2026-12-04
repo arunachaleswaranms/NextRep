@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/reflection/daily_reflection.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/widgets/winter_card.dart';
 import 'mood_style.dart';
 
@@ -91,35 +92,14 @@ class _MoodChip extends StatelessWidget {
   final Mood mood;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.winter;
-    final tint = mood.colorOf(colors);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: WinterSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(WinterRadii.pill),
-        border: Border.all(color: tint.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(mood.icon, size: 16, color: tint),
-          const SizedBox(width: WinterSpacing.xs),
-          Flexible(
-            child: Text(
-              mood.label,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusChip(
+    label: mood.label,
+    color: mood.colorOf(context.winter),
+    icon: mood.icon,
+    iconSize: 16,
+    overflow: TextOverflow.ellipsis,
+    labelStyle: Theme.of(context).textTheme.labelMedium,
+  );
 }
 
 class _Answer extends StatelessWidget {
@@ -141,7 +121,7 @@ class _Answer extends StatelessWidget {
             label,
             style: theme.labelSmall?.copyWith(color: color, letterSpacing: 1.5),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: WinterSpacing.xxs),
           Text(text, style: theme.bodyLarge),
         ],
       ),

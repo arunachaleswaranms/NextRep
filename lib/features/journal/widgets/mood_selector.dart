@@ -22,7 +22,7 @@ class MoodSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     // One row normally; two rows of two at large text sizes, so every
     // label stays whole.
-    final perRow = MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 4;
+    final perRow = WinterLayout.isLargeText(context) ? 2 : 4;
     const moods = Mood.values;
     return Column(
       children: [

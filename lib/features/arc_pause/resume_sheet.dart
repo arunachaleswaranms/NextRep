@@ -10,6 +10,7 @@ import '../../domain/winter_arc/arc_pause.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'pause_actions.dart';
 import 'pause_labels.dart';
+import '../../shared/widgets/loading_view.dart';
 
 /// "Resume your Arc?" (spec § 9.8). Shows exactly what Resume would store
 /// (the service's own preview of the resumed arc), re-reads it when the
@@ -144,13 +145,12 @@ class _ResumeArcSheetState extends ConsumerState<ResumeArcSheet> {
             ] else if (preview == null)
               const Padding(
                 padding: EdgeInsets.all(WinterSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: LoadingView.inline()),
               )
             else
               ..._body(context, preview),
             const SizedBox(height: WinterSpacing.sm),
             TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: _busy ? null : () => Navigator.of(context).pop(false),
               child: const Text(ResumeCopy.notYet),
             ),

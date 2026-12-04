@@ -33,13 +33,13 @@ class ArcCalendarView extends StatefulWidget {
   final bool historical;
 
   /// The widest the calendar gets (landscape, tablets), centred.
-  static const double maxWidth = 600;
+  static const double maxWidth = WinterLayout.contentMaxWidth;
 
   /// The grid's side gutter (spec § 7.4).
   static const double gutter = WinterSpacing.sm;
 
   /// The text scale above which a week takes lines of 4 (spec § 7.4).
-  static const double largeTextScale = 1.3;
+  static const double largeTextScale = WinterLayout.largeTextScale;
 
   /// Days per line for a calendar [width] dp wide at [textScale]: 7, or 4
   /// with large text or when 7 cells would be under 48 dp.

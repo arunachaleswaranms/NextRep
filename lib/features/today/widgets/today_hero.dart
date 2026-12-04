@@ -7,6 +7,7 @@ import '../../../domain/winter_arc/winter_arc_session.dart';
 import '../../../shared/formatting/arc_labels.dart';
 import '../../../shared/widgets/level_bar.dart';
 import '../../../shared/widgets/progress_ring.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/winter_scene/scene_progress.dart';
 import '../../../shared/winter_scene/winter_scene.dart';
 
@@ -18,6 +19,9 @@ import '../../../shared/winter_scene/winter_scene.dart';
 /// Day) and is excluded from semantics.
 class TodayHero extends StatelessWidget {
   const TodayHero({super.key, required this.summary});
+
+  /// Height of the clear view of the scene in the middle of the hero.
+  static const double sceneWindow = 92;
 
   final DaySummary summary;
 
@@ -64,7 +68,7 @@ class TodayHero extends StatelessWidget {
       curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: colors.glass,
-        borderRadius: BorderRadius.circular(WinterRadii.card + 4),
+        borderRadius: BorderRadius.circular(WinterRadii.xl),
         border: Border.all(
           color: glow?.withValues(alpha: 0.7) ?? colors.glassBorder,
           width: glow == null ? 1 : 1.4,
@@ -138,7 +142,9 @@ class TodayHero extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 92),
+                    // Scene geometry, not spacing: the window onto the
+                    // winter world between the chips and the ring.
+                    const SizedBox(height: TodayHero.sceneWindow),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -152,7 +158,7 @@ class TodayHero extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: WinterSpacing.xxs),
                               Text(
                                 DateFormat('EEEE, d MMMM')
                                     .format(summary.date.toLocalDateTime()),
@@ -186,6 +192,7 @@ class TodayHero extends StatelessWidget {
                           excludeSemantics: true,
                           child: ProgressRing(
                             ratio: completion.ratio,
+                            semanticsLabel: 'Daily completion',
                             label: '${completion.percent}%',
                             color: ringColor,
                             size: 76,
@@ -260,34 +267,14 @@ class _Chip extends StatelessWidget {
   final IconData icon;
   final Color color;
 
+  // Over the scene image: a dark scrim fill under the coloured border.
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: WinterSpacing.sm,
-      vertical: 3,
-    ),
-    decoration: BoxDecoration(
-      color: context.winter.skyTop.withValues(alpha: 0.55),
-      borderRadius: BorderRadius.circular(WinterRadii.pill),
-      border: Border.all(color: color.withValues(alpha: 0.6)),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: WinterSpacing.xs),
-        Flexible(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
-            ),
-          ),
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => StatusChip(
+    label: label,
+    icon: icon,
+    color: color,
+    emphasis: StatusChipEmphasis.onScene,
+    iconSize: 13,
   );
 }
 
@@ -299,30 +286,24 @@ class _XpPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.winter;
-    return Container(
+    return StatusChip(
+      label: '$xp XP',
+      color: colors.warmLight,
+      icon: Icons.bolt_rounded,
+      iconSize: 16,
+      emphasis: StatusChipEmphasis.quiet,
       padding: const EdgeInsets.symmetric(
-        horizontal: WinterSpacing.sm + 2,
+        horizontal: WinterSpacing.smd,
         vertical: WinterSpacing.xs,
       ),
-      decoration: BoxDecoration(
-        color: colors.warmLight.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(WinterRadii.pill),
-        border: Border.all(color: colors.warmLight.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.bolt_rounded, size: 16, color: colors.warmLight),
-          const SizedBox(width: WinterSpacing.xs),
-          AnimatedCount(
-            value: xp,
-            builder: (context, shown) => Text(
-              '$shown XP',
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
+      // Counts up to the new total; read as the text it shows.
+      labelChild: AnimatedCount(
+        value: xp,
+        builder: (context, shown) => Text(
+          '$shown XP',
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: colors.textPrimary),
+        ),
       ),
     );
   }

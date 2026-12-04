@@ -24,7 +24,6 @@ class AboutLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: () => context.push(AppRoutes.about),
-    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
     icon: const Icon(Icons.info_outline_rounded),
     label: const Text('About NextRep'),
   );

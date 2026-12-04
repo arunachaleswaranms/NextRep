@@ -12,6 +12,7 @@ import '../../shared/widgets/primary_button.dart';
 import '../focus_guard/focus_guard_entry.dart';
 import 'pause_actions.dart';
 import 'pause_labels.dart';
+import '../../shared/widgets/loading_view.dart';
 
 /// How the Pause sheet closed.
 enum PauseSheetResult {
@@ -157,13 +158,12 @@ class _PauseArcSheetState extends ConsumerState<PauseArcSheet> {
             ] else if (preview == null)
               const Padding(
                 padding: EdgeInsets.all(WinterSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: LoadingView.inline()),
               )
             else
               ..._body(context, preview),
             const SizedBox(height: WinterSpacing.sm),
             TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: _busy ? null : () => Navigator.of(context).pop(),
               child: const Text(PauseCopy.notNow),
             ),
@@ -224,7 +224,6 @@ class _PauseArcSheetState extends ConsumerState<PauseArcSheet> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: _busy
                 ? null
                 : () =>

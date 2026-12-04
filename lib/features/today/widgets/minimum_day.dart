@@ -4,6 +4,7 @@ import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/progress/day_record.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/winter_card.dart';
+import '../../../app/theme/winter_text.dart';
 
 /// Entry point to Minimum Day on a normal day. Opens the explanation; it
 /// never switches the day by itself.
@@ -27,7 +28,7 @@ class RoughDayCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Having a rough day?', style: text.titleMedium),
-                const SizedBox(height: 2),
+                const SizedBox(height: WinterSpacing.xxs),
                 Text(
                   'Keep your streaks alive with a Minimum Day.',
                   style: text.bodyMedium,
@@ -81,12 +82,12 @@ class MinimumDayBanner extends StatelessWidget {
                   'Minimum Day',
                   style: text.titleMedium?.copyWith(color: colors.recovery),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: WinterSpacing.xxs),
                 Text(
                   'Keep moving, even if today is smaller.',
                   style: text.bodyMedium?.copyWith(color: colors.textPrimary),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: WinterSpacing.xxs),
                 Text('Consistency beats intensity.', style: text.bodyMedium),
                 if (onReturnToFullTargets case final onPressed?) ...[
                   const SizedBox(height: WinterSpacing.xs),
@@ -237,6 +238,7 @@ abstract final class ReturnToFullTargetsDialog {
               child: const Text('Cancel'),
             ),
             FilledButton(
+              style: context.buttons.compact,
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Return to full targets'),
             ),

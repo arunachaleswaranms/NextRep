@@ -42,6 +42,7 @@ import 'widgets/habit_progress_tile.dart';
 import 'widgets/minimum_day.dart';
 import 'widgets/time_before_tile.dart';
 import 'widgets/today_hero.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
@@ -296,17 +297,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   Future<void> _editHabits() => context.push(AppRoutes.habits);
 
   void _showSnack(String message, {VoidCallback? undo}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 4),
-          action: undo == null
-              ? null
-              : SnackBarAction(label: 'Undo', onPressed: undo),
-        ),
-      );
+    // The completion Undo window: 4 s, as before (persist left at
+    // Flutter's default, exactly as it was).
+    showWinterSnack(
+      context,
+      message,
+      duration: const Duration(seconds: 4),
+      actionLabel: undo == null ? null : 'Undo',
+      onAction: undo,
+    );
   }
 
   @override

@@ -108,7 +108,7 @@ class PausedArcCard extends StatelessWidget {
           const SizedBox(height: WinterSpacing.md),
           // Side by side at normal text; one link per line above 1.3× text
           // (spec § 9.7 "Large text", the rule of the other v1.3 screens).
-          if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+          if (WinterLayout.isLargeText(context))
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: links,
@@ -134,7 +134,6 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
     onPressed: onPressed,
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -217,7 +216,6 @@ class PauseScheduledBanner extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: busy ? null : onCancel,
                 child: const Text(PauseCopy.cancelAction),
               ),

@@ -44,7 +44,7 @@ class WeeklyReviewScreen extends ConsumerStatefulWidget {
   final int? requestedWeek;
 
   /// Content width cap on wide screens (spec § 5.3).
-  static const double maxContentWidth = 600;
+  static const double maxContentWidth = WinterLayout.contentMaxWidth;
 
   @override
   ConsumerState<WeeklyReviewScreen> createState() => _WeeklyReviewScreenState();
@@ -143,7 +143,7 @@ class _ReviewBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final summary = WeeklySummaryRules.summarize(review);
-    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final largeText = WinterLayout.isLargeText(context);
     final empty = review.countedDays == 0;
     final paused = review.status == ArcWeekStatus.paused;
     return LayoutBuilder(

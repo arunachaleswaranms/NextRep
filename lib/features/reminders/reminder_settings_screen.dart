@@ -12,6 +12,7 @@ import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'reminder_settings_controller.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Optional local reminders: a daily nudge, an evening reflection prompt
 /// and Hydration Coach. All are off until turned on here; permission is
@@ -63,9 +64,7 @@ class _ReminderSettingsScreenState
       ActionFailure(:final failure) => userMessageFor(failure),
     };
     if (message != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      showWinterSnack(context, message);
     }
   }
 
@@ -93,17 +92,12 @@ class _ReminderSettingsScreenState
     final window = HydrationWindow.tryCreate(start, end);
     if (!mounted) return;
     if (window == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              userMessageFor(
-                const DomainFailure(DomainRule.invalidHydrationWindow, ''),
-              ),
-            ),
-          ),
-        );
+      showWinterSnack(
+        context,
+        userMessageFor(
+          const DomainFailure(DomainRule.invalidHydrationWindow, ''),
+        ),
+      );
       return;
     }
     await _save((p) => p.copyWith(hydrationWindow: window));

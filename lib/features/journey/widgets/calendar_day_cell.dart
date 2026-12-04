@@ -88,7 +88,7 @@ class CalendarDayCell extends StatelessWidget {
                       softWrap: false,
                       style: number,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: WinterSpacing.xxs),
                     CalendarGlyph(state: day.state, isToday: today),
                   ],
                 ),

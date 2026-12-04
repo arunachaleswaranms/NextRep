@@ -16,6 +16,10 @@ import '../../shared/formatting/failure_messages.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'backup_controller.dart';
+import '../../shared/widgets/loading_view.dart';
+import '../../shared/widgets/winter_dialogs.dart';
+import '../../app/theme/winter_text.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Data & Backup: export everything to a file the user keeps, or replace
 /// the data on this device from such a file.
@@ -27,30 +31,18 @@ class DataBackupScreen extends ConsumerWidget {
   const DataBackupScreen({super.key});
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.info_outline_rounded),
-        title: const Text('Export Backup'),
-        content: const Text(
+    final proceed = await confirmDialog(
+      context,
+      icon: const Icon(Icons.info_outline_rounded),
+      title: 'Export Backup',
+      message:
           'This backup contains your private NextRep history and '
           'reflections. Store it somewhere you trust.\n\n'
           'The file is not encrypted: anyone who can open it can read your '
           'Journal.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Choose Location'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Choose Location',
     );
-    if (proceed != true || !context.mounted) return;
+    if (!proceed || !context.mounted) return;
     final result = await ref.read(backupControllerProvider.notifier).export();
     if (!context.mounted) return;
     switch (result) {
@@ -102,56 +94,42 @@ class DataBackupScreen extends ConsumerWidget {
     final exported = DateFormat('d MMM y, HH:mm')
         .format(backup.document.exportedAt.toLocal());
     final unfinished = summary.unfinishedArc;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final text = Theme.of(context).textTheme;
-        return AlertDialog(
-          icon: const Icon(Icons.settings_backup_restore_rounded),
-          title: const Text('Restore Backup'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Fact('Exported', exported),
-                _Fact('Arcs', '${summary.arcCount}'),
-                _Fact('Completed Arcs', '${summary.completedArcs}'),
-                if (unfinished != null)
-                  _Fact(
-                    unfinished.status == WinterArcStatus.active
-                        ? 'Active Arc'
-                        : 'Arc in setup',
-                    unfinished.status == WinterArcStatus.active
-                        ? arcDateRange(unfinished, today: today)
-                        : 'not started yet',
-                  ),
-                _Fact('Reflections', '${summary.reflectionCount}'),
-                _Fact('Achievements', '${summary.achievementCount}'),
-                const SizedBox(height: WinterSpacing.md),
-                Text(
-                  'This will replace the NextRep data currently stored on '
-                  'this device.\n\nIt cannot be automatically merged with '
-                  'your current Arcs. Reminders will be off after restoring.',
-                  style: text.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Restore'),
+    final text = Theme.of(context).textTheme;
+    return confirmDialog(
+      context,
+      icon: const Icon(Icons.settings_backup_restore_rounded),
+      title: 'Restore Backup',
+      confirmLabel: 'Restore',
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Fact('Exported', exported),
+            _Fact('Arcs', '${summary.arcCount}'),
+            _Fact('Completed Arcs', '${summary.completedArcs}'),
+            if (unfinished != null)
+              _Fact(
+                unfinished.status == WinterArcStatus.active
+                    ? 'Active Arc'
+                    : 'Arc in setup',
+                unfinished.status == WinterArcStatus.active
+                    ? arcDateRange(unfinished, today: today)
+                    : 'not started yet',
+              ),
+            _Fact('Reflections', '${summary.reflectionCount}'),
+            _Fact('Achievements', '${summary.achievementCount}'),
+            const SizedBox(height: WinterSpacing.md),
+            Text(
+              'This will replace the NextRep data currently stored on '
+              'this device.\n\nIt cannot be automatically merged with '
+              'your current Arcs. Reminders will be off after restoring.',
+              style: text.bodyMedium,
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
-    return confirmed ?? false;
   }
 
   /// The second confirmation, when restoring would replace existing data.
@@ -163,38 +141,17 @@ class DataBackupScreen extends ConsumerWidget {
     final reflections = current.reflectionCount == 1
         ? '1 reflection'
         : '${current.reflectionCount} reflections';
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final colors = context.winter;
-        return AlertDialog(
-          icon: Icon(Icons.warning_amber_rounded, color: colors.danger),
-          title: const Text('Replace current data?'),
-          content: Text(
-            'This device has $arcs and $reflections. They will be '
-            'permanently replaced by the backup.\n\nIf you might need them, '
-            'cancel and export a backup first.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.danger,
-                // Dark text on the danger colour (about 6.7:1, as on the
-                // Delete Arc screen); light text was 2.7:1 (Phase 12H).
-                foregroundColor: colors.background,
-              ),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Replace Data'),
-            ),
-          ],
-        );
-      },
+    return destructiveConfirmDialog(
+      context,
+      icon: Icon(Icons.warning_amber_rounded, color: context.winter.danger),
+      title: 'Replace current data?',
+      message:
+          'This device has $arcs and $reflections. They will be '
+          'permanently replaced by the backup.\n\nIf you might need them, '
+          'cancel and export a backup first.',
+      keepLabel: 'Cancel',
+      confirmLabel: 'Replace Data',
     );
-    return confirmed ?? false;
   }
 
   Future<void> _showProblem(
@@ -221,6 +178,7 @@ class DataBackupScreen extends ConsumerWidget {
       ),
       actions: [
         FilledButton(
+          style: context.buttons.compact,
           onPressed: () => Navigator.pop(context),
           child: const Text('OK'),
         ),
@@ -239,9 +197,7 @@ class DataBackupScreen extends ConsumerWidget {
   };
 
   static void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showWinterSnack(context, message);
   }
 
   @override
@@ -363,9 +319,10 @@ class _Action extends StatelessWidget {
               ),
             ),
             if (busy)
-              const SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4),
+              // Inside the row's one excluded node, which names the action.
+              const LoadingView.inline(
+                label: 'Working',
+                size: LoadingSize.button,
               )
             else
               Icon(Icons.chevron_right_rounded, color: colors.textSecondary),

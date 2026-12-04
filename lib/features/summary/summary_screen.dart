@@ -362,13 +362,13 @@ class SummaryScreen extends ConsumerWidget {
                   ),
                   if (isHome) ...[
                     const SizedBox(height: WinterSpacing.xs),
-                    TextButton.icon(
-                      onPressed: () => context.push(AppRoutes.arcs),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () => context.push(AppRoutes.arcs),
+                        icon: const Icon(Icons.history_rounded),
+                        label: const Text('Arc History'),
                       ),
-                      icon: const Icon(Icons.history_rounded),
-                      label: const Text('Arc History'),
                     ),
                     const AboutLink(),
                   ],
@@ -414,13 +414,13 @@ class _SecondaryAction extends StatelessWidget {
           icon: Icon(icon),
           label: Text(label),
         )
-      : OutlinedButton.icon(
-          onPressed: onPressed,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
+      : SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon),
+            label: Text(label),
           ),
-          icon: Icon(icon),
-          label: Text(label),
         );
 }
 

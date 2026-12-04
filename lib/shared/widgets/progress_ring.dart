@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
 
 /// Circular completion indicator with a centred percentage label.
@@ -8,6 +9,7 @@ class ProgressRing extends StatelessWidget {
     super.key,
     required this.ratio,
     required this.label,
+    required this.semanticsLabel,
     this.size = 84,
     this.color,
   });
@@ -15,6 +17,9 @@ class ProgressRing extends StatelessWidget {
   /// `0.0..1.0`.
   final double ratio;
   final String label;
+
+  /// What the ring measures, for screen readers (DS6).
+  final String semanticsLabel;
   final double size;
 
   /// Arc colour. Defaults to the progress accent, and success once full.
@@ -34,6 +39,7 @@ class ProgressRing extends StatelessWidget {
             curve: Curves.easeOutCubic,
             builder: (context, value, _) => CircularProgressIndicator(
               value: value,
+              semanticsLabel: semanticsLabel,
               strokeWidth: 8,
               strokeCap: StrokeCap.round,
               color:
@@ -44,16 +50,13 @@ class ProgressRing extends StatelessWidget {
           // Inside the stroke, and scaled down rather than wrapped or
           // clipped at large text sizes.
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(WinterSpacing.smd),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
                 maxLines: 1,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: colors.textPrimary,
-                ),
+                style: context.winterText.statValue,
               ),
             ),
           ),

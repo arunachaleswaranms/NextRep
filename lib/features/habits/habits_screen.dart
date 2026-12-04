@@ -24,6 +24,7 @@ import '../arc_restart/restart_actions.dart';
 import '../arc_restart/restart_labels.dart';
 import 'habits_controller.dart';
 import 'widgets/habit_edit_sheet.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Edit habits after the arc has started. Renames apply now; goals and
 /// on/off apply from tomorrow, so today keeps the setup it started with.
@@ -51,9 +52,7 @@ class HabitsScreen extends ConsumerWidget {
       ActionSuccess() => 'No changes.',
       ActionFailure(:final failure) => userMessageFor(failure),
     };
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showWinterSnack(context, message);
   }
 
   Future<void> _openEditor(
@@ -148,7 +147,7 @@ class HabitsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(setting.habit.title, style: text.titleMedium),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: WinterSpacing.xxs),
                       Text(
                         setting.config.enabled
                             ? _goals(setting.habit, setting.config)
@@ -200,7 +199,6 @@ class HabitsScreen extends ConsumerWidget {
           const SizedBox(height: WinterSpacing.sm),
           Center(
             child: TextButton.icon(
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => _openPause(context, ref, sessionId),
               icon: const Icon(Icons.ac_unit_rounded),
               label: const Text(PauseCopy.menuItem),
@@ -214,7 +212,6 @@ class HabitsScreen extends ConsumerWidget {
           const SizedBox(height: WinterSpacing.xs),
           Center(
             child: TextButton.icon(
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => context.push(AppRoutes.restartArc(session.id)),
               icon: const Icon(Icons.restart_alt_rounded),
               label: Text(RestartCopy.entry(session)),

@@ -7,6 +7,7 @@ import '../../../domain/progress/day_record.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_card.dart';
+import '../../../shared/widgets/winter_snack.dart';
 
 /// A clock-time habit on Today, e.g. Sleep Before Target: the time
 /// recorded for today against the goal.
@@ -50,11 +51,7 @@ class TimeBeforeHabitTile extends StatelessWidget {
     if (picked == null || !context.mounted) return;
     final time = NightTime.tryClock(picked.hour, picked.minute);
     if (time == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Pick a time between 18:00 and 05:59.')),
-        );
+      showWinterSnack(context, 'Pick a time between 18:00 and 05:59.');
       return;
     }
     onSetTime(time);
@@ -144,7 +141,7 @@ class TimeBeforeHabitTile extends StatelessWidget {
                     )
                   else
                     Text(_habit.title, style: text.titleMedium),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: WinterSpacing.xxs),
                   if (logged != null)
                     Text(
                       '$record · ${logged.hhmm}',

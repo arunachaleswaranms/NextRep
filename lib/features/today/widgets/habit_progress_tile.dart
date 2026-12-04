@@ -6,6 +6,7 @@ import '../../../domain/progress/day_record.dart';
 import '../../../domain/progress/habit_progress_rules.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/habit_icon.dart';
+import '../../../shared/widgets/winter_progress_bar.dart';
 import '../../../shared/widgets/winter_card.dart';
 
 /// One habit on the Today screen: icon, name, progress against today's
@@ -75,7 +76,7 @@ class HabitProgressTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_habit.title, style: text.titleMedium),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: WinterSpacing.xxs),
                       // Switching between Normal and Minimum changes the
                       // target (8 glasses → 3): the label eases over to the
                       // new target instead of snapping. Keyed to the target
@@ -130,25 +131,12 @@ class HabitProgressTile extends StatelessWidget {
               ],
             ),
             if (_habit.type.isNumeric) ...[
-              const SizedBox(height: WinterSpacing.sm + 2),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(WinterRadii.pill),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(
-                    end: (progress.currentValue / entry.target).clamp(0.0, 1.0),
-                  ),
-                  duration: context.motion.standard,
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) => LinearProgressIndicator(
-                    value: value,
-                    semanticsLabel: '${_habit.title} progress',
-                    minHeight: 6,
-                    color: accent,
-                    backgroundColor: colors.surfaceElevated.withValues(
-                      alpha: 0.7,
-                    ),
-                  ),
-                ),
+              const SizedBox(height: WinterSpacing.smd),
+              WinterProgressBar(
+                value: progress.currentValue / entry.target,
+                semanticsLabel: '${_habit.title} progress',
+                color: accent,
+                backgroundColor: colors.surfaceElevated.withValues(alpha: 0.7),
               ),
             ],
           ],

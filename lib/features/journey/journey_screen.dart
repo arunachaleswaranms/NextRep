@@ -272,7 +272,7 @@ class _Header extends StatelessWidget {
               WinterSpacing.md,
               WinterSpacing.sm,
               WinterSpacing.md,
-              WinterSpacing.sm + 2,
+              WinterSpacing.smd,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
