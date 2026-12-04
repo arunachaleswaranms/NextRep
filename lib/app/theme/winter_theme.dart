@@ -64,6 +64,13 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     ),
   );
 
+  // ThemeData's text theme carries no sizes or line heights: Theme.of
+  // merges in the script's geometry when a widget reads it. Styles stored
+  // elsewhere in the theme (an extension, a component theme) are read
+  // without that merge, so they are built from the same merge here. The
+  // app is English-only, so the geometry is always English-like.
+  final sized = base.typography.englishLike.merge(textTheme);
+
   const minTarget = Size(WinterSizes.minTarget, WinterSizes.minTarget);
   final buttonShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(WinterRadii.button),
@@ -86,7 +93,7 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     textTheme: textTheme,
     extensions: [
       colors,
-      WinterText.from(textTheme, colors),
+      WinterText.from(sized, colors),
       WinterButtonStyles(
         compact: FilledButton.styleFrom(minimumSize: minTarget),
         destructive: danger(const Size.fromHeight(WinterSizes.primaryAction)),
@@ -167,8 +174,8 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     dialogTheme: DialogThemeData(
       backgroundColor: colors.surface,
       shape: sheetShape,
-      titleTextStyle: textTheme.headlineSmall,
-      contentTextStyle: textTheme.bodyMedium,
+      titleTextStyle: sized.headlineSmall,
+      contentTextStyle: sized.bodyMedium,
     ),
     // A selected chip: dark text and check on the cyan fill (12.4:1), the
     // Material 3 pairing made explicit.

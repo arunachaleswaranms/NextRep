@@ -274,7 +274,63 @@ void main() {
 
   group('WinterText (spec § 4.2)', () {
     final styles = theme.extension<WinterText>()!;
-    final text = theme.textTheme;
+    // What a widget reads through Theme.of: the stored text theme with the
+    // English geometry (sizes, line heights) merged in. The stored one
+    // alone has no sizes, so comparing with it proves nothing.
+    final text = ThemeData.localize(
+      theme,
+      theme.typography.englishLike,
+    ).textTheme;
+
+    test('each style is sized like the role a widget reads', () {
+      for (final (style, role) in [
+        (styles.kicker, text.labelLarge!),
+        (styles.sectionLabel, text.labelLarge!),
+        (styles.capsLabel, text.labelSmall!),
+        (styles.statValue, text.titleMedium!),
+        (styles.bodySecondary, text.bodySmall!),
+        (styles.celebrationHeading, text.titleLarge!),
+      ]) {
+        expect(style.fontSize, isNotNull);
+        expect(style.fontSize, role.fontSize);
+        expect(style.height, role.height);
+        expect(style.textBaseline, role.textBaseline);
+      }
+      // The Material 3 English sizes.
+      expect(styles.statValue.fontSize, 16);
+      expect(styles.capsLabel.fontSize, 11);
+      expect(styles.celebrationHeading.fontSize, 22);
+    });
+
+    testWidgets('a dialog title and message keep their Material sizes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const AlertDialog(
+            title: Text('Title'),
+            content: Text('Message'),
+          ),
+        ),
+      );
+      final context = tester.element(find.text('Title'));
+      final local = Theme.of(context).textTheme;
+      TextStyle styleOf(String text) => tester
+          .widget<RichText>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style!;
+      expect(styleOf('Title').fontSize, local.headlineSmall!.fontSize);
+      expect(styleOf('Title').fontSize, 24);
+      expect(styleOf('Message').fontSize, local.bodyMedium!.fontSize);
+      expect(styleOf('Message').fontSize, 14);
+      expect(styleOf('Message').height, local.bodyMedium!.height);
+    });
 
     test('each style is its Material role plus a fixed change', () {
       expect(styles.kicker.fontSize, text.labelLarge!.fontSize);
