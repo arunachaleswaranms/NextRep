@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'winter_action_button.dart';
+
 /// Full-width call to action. While [busy] it is disabled and shows a
 /// spinner, so a double tap cannot submit twice.
+///
+/// Kept for its many call sites: it is the primary [WinterActionButton].
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -17,18 +21,9 @@ class PrimaryButton extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => FilledButton(
-    onPressed: busy ? null : onPressed,
-    child: busy
-        // The button keeps its name while busy, so a screen reader still
-        // knows what is in progress.
-        ? Semantics(
-            label: label,
-            child: const SizedBox.square(
-              dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-          )
-        : Text(label),
+  Widget build(BuildContext context) => WinterActionButton.primary(
+    label: label,
+    onPressed: onPressed,
+    busy: busy,
   );
 }

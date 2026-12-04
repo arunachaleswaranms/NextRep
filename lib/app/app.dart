@@ -21,6 +21,12 @@ import 'router/app_router.dart';
 import 'theme/winter_theme.dart';
 import 'theme/winter_tokens.dart';
 
+/// The themes, built once. A theme holds state-resolving closures, so two
+/// builds are never equal; rebuilding it on every app rebuild would make
+/// MaterialApp's AnimatedTheme animate between identical-looking themes.
+final _theme = buildWinterTheme();
+final _highContrastTheme = buildWinterTheme(WinterColors.highContrast);
+
 class NextRepApp extends ConsumerWidget {
   const NextRepApp({super.key});
 
@@ -202,11 +208,11 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
   Widget build(BuildContext context) => MaterialApp.router(
     title: 'NextRep',
     debugShowCheckedModeBanner: false,
-    theme: buildWinterTheme(),
+    theme: _theme,
     // The platform's high-contrast setting: opaque cards and ≥ 3:1
     // borders (spec § 4.1). Dark in both slots: the app is dark only.
-    highContrastTheme: buildWinterTheme(WinterColors.highContrast),
-    highContrastDarkTheme: buildWinterTheme(WinterColors.highContrast),
+    highContrastTheme: _highContrastTheme,
+    highContrastDarkTheme: _highContrastTheme,
     routerConfig: _router,
     scaffoldMessengerKey: _messenger,
     // Perfect Day, level-up and achievement cards, one at a time, above
@@ -224,9 +230,9 @@ class _StatusApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'NextRep',
     debugShowCheckedModeBanner: false,
-    theme: buildWinterTheme(),
-    highContrastTheme: buildWinterTheme(WinterColors.highContrast),
-    highContrastDarkTheme: buildWinterTheme(WinterColors.highContrast),
+    theme: _theme,
+    highContrastTheme: _highContrastTheme,
+    highContrastDarkTheme: _highContrastTheme,
     home: Scaffold(body: WinterBackground(child: child)),
   );
 }

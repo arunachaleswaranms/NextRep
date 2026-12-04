@@ -62,6 +62,28 @@ class WinterText extends ThemeExtension<WinterText> {
   /// The heading of a celebration card only.
   final TextStyle celebrationHeading;
 
+  // Value equality: a rebuilt theme with the same styles is the same theme,
+  // so MaterialApp's AnimatedTheme never animates between equal themes.
+  @override
+  bool operator ==(Object other) =>
+      other is WinterText &&
+      other.kicker == kicker &&
+      other.sectionLabel == sectionLabel &&
+      other.capsLabel == capsLabel &&
+      other.statValue == statValue &&
+      other.bodySecondary == bodySecondary &&
+      other.celebrationHeading == celebrationHeading;
+
+  @override
+  int get hashCode => Object.hash(
+    kicker,
+    sectionLabel,
+    capsLabel,
+    statValue,
+    bodySecondary,
+    celebrationHeading,
+  );
+
   @override
   WinterText copyWith({
     TextStyle? kicker,
@@ -118,6 +140,16 @@ class WinterButtonStyles extends ThemeExtension<WinterButtonStyles> {
 
   /// A danger-filled button, 48 dp high, as wide as its label (dialogs).
   final ButtonStyle destructiveCompact;
+
+  @override
+  bool operator ==(Object other) =>
+      other is WinterButtonStyles &&
+      other.compact == compact &&
+      other.destructive == destructive &&
+      other.destructiveCompact == destructiveCompact;
+
+  @override
+  int get hashCode => Object.hash(compact, destructive, destructiveCompact);
 
   @override
   WinterButtonStyles copyWith({

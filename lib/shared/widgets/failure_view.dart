@@ -36,7 +36,7 @@ class FailureView extends StatelessWidget {
           children: [
             Icon(
               _arcGone ? Icons.landscape_outlined : Icons.error_outline_rounded,
-              size: 48,
+              size: WinterSizes.stateIcon,
               color: colors.warning,
             ),
             const SizedBox(height: WinterSpacing.md),
