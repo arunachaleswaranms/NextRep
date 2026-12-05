@@ -16,8 +16,9 @@ planning) is merged** (PR #34, `751df2f`, 4 Dec 2026; post-merge CI
 47406495451 green, both jobs) after its independent review (F1–F4
 corrected at specification level) and re-review. **Gate 13A** is a
 planning approval: the owner authorized **Phase 13B** (design system
-and shared UI foundations) only. **Phase 13B is proposed** (PR open,
-not merged); no other v1.4 phase is authorized. v1.4.0 is not
+and shared UI foundations) only. **Phase 13B is proposed** (PR #35
+open, not merged; corrected after its independent review, F1 and F2);
+no other v1.4 phase is authorized. v1.4.0 is not
 published._
 
 | | |
@@ -117,6 +118,30 @@ in [§ 17](docs/PHASE_13B.md#17-gate-13b-owner-decisions) (notably: the
 standard palette's outlines stay < 3:1; on Android the high-contrast
 palette follows only the Android 14+ colour-contrast setting; the Undo
 SnackBar's persistence is preserved for 13C to decide).
+
+**Independent review corrections (5 Dec 2026,
+[§ 18](docs/PHASE_13B.md#18-independent-review-corrections-f1-f2)):**
+
+- **F1:** the help sheet is one route named "About {topic}", announced
+  once. It sits inside Flutter's own "Dialog" route scope, which is not
+  announced as well. Its heading takes focus on open, and Tab reaches
+  Close. This is proved by semantics and keyboard tests, including
+  Flutter's TalkBack refocus; TalkBack on a device is NOT RUN.
+- **F2:** the measurements are rendered-pixel tests, in both palettes,
+  of every control indicator.
+  - Control edges get a new `controlOutline`, 3.30–4.31:1, up from
+    1.24–1.63:1. Decorative borders are unchanged.
+  - The selected switch thumb is 6.95:1 (it was 2.61:1).
+  - The navigation pill is 3.22:1 (it was 1.41:1).
+  - A keyboard focus ring of at least 13.86:1 now shows on themed
+    controls, tappable cards and the settings rows.
+  - Known gaps R1–R5 are assigned to 13C and 13D, so X2 is not fully
+    met: list-tile, custom-tappable and navigation-bar focus tints
+    measure 1.32–1.86:1.
+  - A theme-animation crash between the standard and high-contrast
+    themes, found by these tests, is fixed.
+- `flutter test` **2,702 passed** (2,578 + 124).
+- Gate decisions B1–B9.
 
 ## Phase 13A (v1.4.0 Arc Companion planning, merged; Gate 13A: planning approval)
 

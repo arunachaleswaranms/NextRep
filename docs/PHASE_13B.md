@@ -7,8 +7,10 @@ design-system part of [UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md) (§ 3, § 4,
 Authorized by the owner after Gate 13A
 ([PHASE_13A.md § R](PHASE_13A.md#r-gate-13a-outcome-review-merge-and-phase-13b-authorization)).
 
-**Status: PROPOSED** (PR open, not merged; awaiting Gate 13B). v1.4.0
-is not published; the version stays `1.3.0+4`.
+**Status: PROPOSED** (PR #35 open, not merged). It was corrected after
+the independent review (findings F1 and F2, § 18) and awaits independent
+re-review and Gate 13B. v1.4.0 is not published; the version stays
+`1.3.0+4`.
 
 ## 1. Verified baseline
 
@@ -138,10 +140,19 @@ with Android's colour contrast set to high, the habit-card border
 **1.54 → 3.14** against the scene behind the card and **1.77 → 3.81**
 against the card.
 
-Not changed (recorded for Gate 13B, § 17): in the **standard** palette,
-card borders and `outline` stay at 1.44–1.76:1, as in v1.3.0. They are
-decorative edges; every control is also identified by its text (≥ 4.5:1)
-or icon. Raising them is a visible change to every card.
+Standard palette after F2 (§ 18.2):
+
+- **Meaningful control edges** (switch track, text fields, segmented
+  button, AM/PM) now use `controlOutline` `#63769E`: 3.30–4.31:1, up
+  from 1.24–1.63:1.
+- **The selected switch thumb** is dark on the accent: 6.95:1, up from
+  2.61:1.
+- **The navigation bar's selected pill** is 3.22:1, up from 1.41:1.
+- **Keyboard focus** shows a ring of at least 13.86:1.
+- **Unchanged:** decorative card borders and the app's own decorative
+  `outline` stay at 1.44–1.76:1, as in v1.3.0. They are not needed to
+  identify a control. Raising them would be a visible change to every
+  card (§ 17, B3).
 
 ## 5. Token changes
 
@@ -205,15 +216,18 @@ All in `lib/shared/widgets/`, tested in
 ## 7. Contextual-help infrastructure
 
 `lib/shared/widgets/contextual_help.dart` (imports only
-`package:flutter/material.dart` and the tokens): `HelpTopic(topic,
+`package:flutter/material.dart`, the tokens and the focus-ring widget): `HelpTopic(topic,
 points)` with `title` "About {topic}"; `ContextualHelpButton` (48 × 48,
 info icon, label "About {topic}", hint "Opens help", one button node);
 `ContextualHelpSheet.show` (modal bottom sheet, safe area, drag handle,
 at most 90 % of the height, scrolls; heading, one node per point, a
-Close button; no animation under reduced motion). **No help content
+Close button; no animation under reduced motion). The sheet is one route
+named "About {topic}", and its heading takes focus when it opens
+(§ 18.1). **No help content
 ships**: nothing in `lib/` uses the button yet; 13D adds topics.
 
-Evidence: `test/shared/contextual_help_test.dart` (22 tests: 48 dp,
+Evidence: `test/shared/contextual_help_test.dart` (27 tests; the 5 F1
+tests are listed in § 18.1; the original 22 cover 48 dp,
 label and hint, screen-reader tap, Enter and Space open it, Esc closes
 it and focus returns, Tab reaches it, heading and point nodes, body
 ≥ 4.5:1, Close / back / drag / outside each close it with no navigation
@@ -275,9 +289,18 @@ content is a `Column`, not a message) and the app-level notice SnackBar
   states, busy buttons, help points and progress bars are asserted node
   by node; DS6 scan for indicator labels.
 - **Keyboard**: buttons (focus, Enter, Space, once), help button (Tab,
-  Enter, Space, Esc with focus return), dialogs (Esc gives false).
-- **TalkBack**: NOT RUN on a device in 13B (semantics are asserted in
-  widget tests only).
+  Enter, Space, Esc with focus return), dialogs (Esc gives false). The
+  help sheet's heading takes focus on open, and Tab reaches Close
+  (§ 18.1). A focus ring of at least 13.86:1 shows on every themed
+  control and on the shared cards and rows. Material list tiles,
+  custom tappables and the navigation bar still show only a tint; these
+  are the known gaps R1–R4 (§ 18.2).
+- **Non-text contrast (X2)**: rendered-pixel tests of every control
+  indicator in both palettes (§ 18.2). X2 is **not fully met**: R1–R5
+  are open.
+- **TalkBack**: NOT RUN on a device in 13B. Semantics are asserted in
+  widget tests only, including the help sheet's route name and heading
+  focus, which are checked against the Android bridge's source.
 
 ## 10. Visual verification
 
@@ -314,8 +337,9 @@ not committed; no personal data).
 | Run | Result |
 |---|---|
 | Baseline `flutter test` at `751df2f` | 2,460 passed |
-| Final `flutter test` on the branch head | **2,578 passed, 0 failed, 0 skipped** (2,460 + 118 new) |
-| New design-system tests | 118: `design_system_theme_test` 42, `design_system_source_test` 5, `design_system_components_test` 41, `contextual_help_test` 22, `share_card_pill_test` 3, `design_system_screens_test` 5 |
+| `flutter test` on the reviewed head `c24d157` | 2,578 passed, 0 failed, 0 skipped (2,460 + 118 new) |
+| `flutter test` after the F1 / F2 corrections (§ 18) | **2,702 passed, 0 failed, 0 skipped** (2,578 + 124 new) |
+| New design-system tests | 242 in all: `design_system_theme_test` 47, `design_system_source_test` 5, `design_system_components_test` 41, `contextual_help_test` 27, `share_card_pill_test` 3, `design_system_screens_test` 5, `control_contrast_test` 114 (F2) |
 | `dart format --set-exit-if-changed .` | clean |
 | `flutter analyze` | no issues |
 | `flutter build apk --debug` (worktree, no `key.properties`) | built |
@@ -338,16 +362,23 @@ Criteria verbatim from [UI_UX_V1_4_SPEC.md § 11](UI_UX_V1_4_SPEC.md#13b-design-
 
 | # | Result | Evidence (files, tests) | Limitations |
 |---|---|---|---|
-| DS1 | **PASS** | `design_system_theme_test.dart` "DS1: every ColorScheme on-pair the app uses is at least 4.5:1" (11 pairs × standard and high contrast, incl. the five the criterion names); 2.61 / 2.71 → 6.95 / 6.68; the existing contrast tests and every `textContrastGuideline` sweep pass | standard-palette outlines stay < 3:1 (§ 4; not part of DS1) |
+| DS1 | **PASS** | `design_system_theme_test.dart` "DS1: every ColorScheme on-pair the app uses is at least 4.5:1" (11 pairs × standard and high contrast, incl. the five the criterion names); 2.61 / 2.71 → 6.95 / 6.68; the existing contrast tests and every `textContrastGuideline` sweep pass | non-text contrast is X2, below |
 | DS2 | **PASS** | theme: text / outlined 48 dp (`design_system_theme_test.dart` "DS2 and DS9: component themes"); `design_system_source_test.dart` "DS2: no button sets its own size outside the theme" (0 sites, share art included); `design_system_screens_test.dart` "DS2: at 1× text every visible button is 48 or 56 dp high" (43 buttons on 12 screens, both heights seen); components "heights: primary 56, secondary and tertiary 48…", dialogs "actions are 48 dp, never full width" | heights grow with text scale, as intended; screens outside the 12 rely on the scan and the theme |
 | DS3 | **PASS** | `design_system_source_test.dart` "DS3: no raw spacing, radius or font size outside the exceptions"; exempt areas: `lib/app/theme/` and the two share-art files only; 12 single-site exceptions (§ 13), each must still match; a non-vacuity test | the scan covers `EdgeInsets`, `SizedBox` gaps, `circular` radii and `fontSize`, not every numeric expression (e.g. `BoxConstraints`, painter geometry) |
-| DS4 | **PASS** | `design_system_components_test.dart` (41 tests): gallery at the 7 layouts (2× / 360 dp, landscapes) with guidelines, high contrast, reduced motion; per-component semantics, 48 dp, contrast, keyboard, disabled and busy | `WinterPageScaffold`, settings rows, `ChoiceCard`, `InlineNotice` are not yet used by a screen (13C / 13D) |
+| DS4 | **PASS** | `design_system_components_test.dart` (41 tests): gallery at the 7 layouts (2× / 360 dp, landscapes) with guidelines, high contrast, reduced motion; per-component semantics, 48 dp, contrast, keyboard, disabled and busy. F2: indicator contrast and keyboard focus ring of the settings rows, `ChoiceCard` / `WinterCard` and `WinterProgressBar` in `control_contrast_test.dart` | `WinterPageScaffold`, settings rows, `ChoiceCard`, `InlineNotice` are not yet used by a screen (13C / 13D) |
 | DS5 | **PASS** | § 8: 5 pills → `StatusChip`, 4 bars → `WinterProgressBar`; their screens' tests pass unchanged; share pill pixel-identical | |
 | DS6 | **PASS** | `design_system_source_test.dart` "DS6: every progress indicator is labelled for screen readers" (0 unlabelled in `lib/`); `LoadingView` test | labels inside already-named buttons are excluded on purpose (no double announcement) |
-| DS7 | **PASS** | `contextual_help_test.dart` (22 tests, § 7): 48 dp, "About {topic}", keyboard, Esc / back / drag / Close, focus return, reduced motion, 2× / 360 dp and 568 × 320 (all 7 layouts), no `http` / `url_launcher` import; on-device harness § 10 | no production content (13D) |
+| DS7 | **PASS** | `contextual_help_test.dart` (27 tests, § 7, § 18.1): 48 dp, "About {topic}", keyboard, Esc / back / drag / Close, focus return (keyboard, and TalkBack's via Flutter's refocus), reduced motion, 2× / 360 dp and 568 × 320 (all 7 layouts), no `http` / `url_launcher` import. F1: the heading takes focus on open (by tap, keyboard and screen reader), and the sheet is one named route, "About {topic}", announced once; on-device harness § 10 | no production content (13D); TalkBack on a device NOT RUN |
 | DS8 | **PASS** | `test/support/layouts.dart` + `applyLayout`; `test/support/a11y.dart` `expectA11yGuidelines`; the seven sweeps on it with identical case counts (§ 11) | sweeps whose guideline calls carry per-check reasons keep them inline (setup, 12H, one restart check) |
-| DS9 | **PASS** | `design_system_theme_test.dart` "DS2 and DS9: component themes": all seven themes set; time-picker selected text 6.95:1 (computed from the theme; rendered 24-hour picker passes the contrast guideline); 12-hour picker measured on the device, § 10 | |
-| DS10 | **PASS** | full suite passes (§ 11); no copy, route or flow change (dialog titles, messages and labels identical; same navigation); **no existing test was edited because a private widget was renamed**. Tests edited for DS8 only: the seven layout sweeps (`restart`, `pause`, `setup`, `calendar`, `phase11e`, `phase12h`, `weekly_review` `_layout_test.dart`), assertions unchanged | the visual deltas of § 5 are presentation, not behaviour |
+| DS9 | **PASS** | `design_system_theme_test.dart` "DS2 and DS9: component themes": all seven themes set; time-picker selected text 6.95:1 (computed from the theme; rendered 24-hour picker passes the contrast guideline); 12-hour picker measured on the device, § 10. F2: the time picker's indicators, rendered, in both palettes | |
+| DS10 | **PASS** | full suite passes (§ 11); no copy, route or flow change (dialog titles, messages and labels identical; same navigation); **no existing test was edited because a private widget was renamed**. Tests edited for DS8 only: the seven layout sweeps (`restart`, `pause`, `setup`, `calendar`, `phase11e`, `phase12h`, `weekly_review` `_layout_test.dart`), assertions unchanged. The F1 / F2 corrections only added tests; the one existing expectation changed is the help component's import list, which now includes `winter_focus_ring.dart` | the visual deltas of § 5 and § 18.2 are presentation, not behaviour |
+
+Spec § 10 **X2** (non-text contrast) is not a DS criterion; it was
+audited for F2. Result: **PARTIAL.**
+
+- **Met:** every control indicator in both palettes, and keyboard focus
+  on themed controls, tappable cards and the settings rows (§ 18.2).
+- **Open:** R1–R5, assigned to 13C and 13D.
 
 ## 13. Explicit exceptions
 
@@ -386,7 +417,7 @@ app-level notice and the saved-setup SnackBar keep their own SnackBars
 | Release | v1.3.0 release, tag and body untouched; no APK signed or published |
 | Signing checkout | `~/labs/NextRep` still on `phase/11b-smart-hydration` at `15392ce`, clean; not modified, no secret read |
 | Devices | no physical device connected; disposable AVD deleted; `emulator-5554` untouched |
-| Files changed | `lib/` (presentation and theme only), `test/`, `docs/`, `PROJECT_STATE.md`, `.github/workflows/flutter-ci.yml` (one test step added) |
+| Files changed | `lib/` (presentation and theme only), `test/`, `docs/`, `PROJECT_STATE.md`, `.github/workflows/flutter-ci.yml` (one test step added; F2 adds `control_contrast_test.dart` to it) |
 
 ## 15. Remaining Phase 13C and 13D adoption work
 
@@ -404,6 +435,11 @@ app-level notice and the saved-setup SnackBar keep their own SnackBars
   `ContextualHelpButton`; `InlineNotice` for the honest-status items.
 - Both: run the DS scans and the shared layout matrix on every rebuilt
   screen; take the 13B visual deltas as the new baseline.
+- X2 gaps (§ 18.2), each an acceptance check in its phase:
+  - **13D:** R1, by moving the settings screens onto the settings rows,
+    which ring.
+  - **13C:** R1 for the other screens, R2, R3 (the shell's navigation
+    bar), R4 (the Journey header) and R5 (the Journey markers).
 
 ## 16. Phase 13E1 handoff requirements
 
@@ -428,10 +464,221 @@ encrypted backups DEFERRED (Gate 13A).
 
 | # | Decision requested | Recommendation |
 |---|---|---|
-| B1 | Accept Phase 13B (DS1–DS10 PASS, § 12) and merge | approve |
-| B2 | Accept the visible deltas of § 5 (≤ 2 dp shifts, one opacity step, 560 → 600 dp, Summary 52 → 48, dialog confirms 48 dp at label width) | approve |
-| B3 | Standard-palette card borders and outlines stay 1.44–1.76:1 (unchanged from v1.3.0); only high contrast lifts them ≥ 3:1. Raise them in 13C, or keep? | keep for 13C to decide with the screen redesigns |
+| B1 | Accept Phase 13B with the F1 and F2 corrections (DS1–DS10 PASS, § 12; X2 partial, § 18.2) and merge after re-review | approve |
+| B2 | Accept the visible deltas: those of § 5 (≤ 2 dp shifts, one opacity step, 560 → 600 dp, Summary 52 → 48, dialog confirms 48 dp at label width) and those of F2. F2's deltas: control edges `#26355A` → `#63769E` (switch track, text fields, segmented button, AM/PM); the selected switch thumb white → dark navy; the navigation bar's selected pill 18 % → 45 % cyan; a 2 dp light focus ring with a hardware keyboard only | approve |
+| B3 | Decorative card borders and the app's decorative outline stay 1.44–1.76:1 in the standard palette (unchanged from v1.3.0; high contrast lifts them). Meaningful control edges are now ≥ 3:1 (F2) | keep; revisit only if 13C's redesigns make a card a control without text |
 | B4 | On Android, the high-contrast palette follows only the system colour-contrast setting (Android 14+); "High contrast text" and Android ≤ 13 never reach it. An in-app switch would be a new setting (out of 13B scope) | accept for v1.4.0; revisit with the 13D Settings hub if wanted |
 | B5 | The completion Undo SnackBar persists until dismissed (Flutter's default for a SnackBar with an action), so its 4 s duration never closes it; preserved exactly in 13B. Set `persist: false` in 13C? | decide in 13C with Today |
 | B6 | Indeterminate spinners and ink ripples still animate under reduced motion (framework behaviour) | accept |
 | B7 | Authorize the next phase per the approved order (13E1 probe before 13C) | owner's call; nothing of 13E1 or 13C is started |
+| B8 | Accept the X2 known gaps R1–R5 (§ 18.2), assigned to 13C and 13D. They are keyboard focus on Material list tiles, custom tappables and the navigation bar; which segment has focus; and Journey markers for days not reached | accept, with each item an acceptance check in its phase |
+| B9 | F1 is qualified by automated semantics tests and a reading of the Android bridge's source; a TalkBack run on a device is still open (U-1, U-2) | accept; run TalkBack with 13D's help content |
+
+## 18. Independent review corrections (F1, F2)
+
+The independent review of PR #35 at `c24d1579c202acd051cb7613216ec49377ea58f2`
+(CI run 47424708895, both jobs green) accepted the direction, components,
+contrast work, consolidation, test architecture and scope, and raised two
+findings. Both are corrected on the same branch; nothing else of 13B was
+redone. All measurements below are from the corrected head.
+
+### 18.1 F1: contextual-help heading focus and named-route semantics
+
+**Finding.** Spec § 9 asks for the sheet's title to "receive focus on
+open" and for one `Semantics(scopesRoute, namesRoute, explicitChildNodes)`
+route. The title was a semantic header, but nothing gave it focus or named
+the route, and no test proved either.
+
+**Flutter's own semantics, inspected first** (Flutter 3.47.5 source):
+
+- `_ModalBottomSheetState.build` (`material/bottom_sheet.dart`) already
+  wraps every modal sheet in `Semantics(scopesRoute: true, namesRoute:
+  true, label: routeLabel, explicitChildNodes: true)`. `routeLabel` is
+  `MaterialLocalizations.dialogLabel`, **"Dialog"**, on Android, and
+  empty on iOS. `showModalBottomSheet` has no way to change it.
+- The drag handle (`_DragHandle`) is a semantics node labelled "Dismiss",
+  first in traversal order, above the heading.
+- Android's bridge (`AccessibilityBridge.java`, `updateSemantics` and
+  `onWindowNameChange`) collects every route scope in traversal order.
+  It announces **one** name per update: that of the last route not
+  already on its stack, found with `getRouteName`. Route-scope nodes are
+  never accessibility-focusable (`isFocusable`), so their labels are not
+  read again on a swipe.
+- A node with the `isFocused` flag is the bridge's input-focus node.
+  When that changes, the bridge sends `TYPE_VIEW_FOCUSED`.
+- On pop, `Navigator` (`_RouteEntry.handleDidPopNext`) asks the platform
+  to refocus the node that had accessibility focus before the route
+  opened, after 300 ms on Android.
+
+**Resolution** (`lib/shared/widgets/contextual_help.dart`):
+
+- **Named route.** The sheet's content is one `Semantics(scopesRoute,
+  namesRoute, explicitChildNodes, label: "About {topic}")`. It sits
+  inside Flutter's "Dialog" scope, the way `AlertDialog`'s named scope
+  sits inside `RawDialogRoute`'s. Both scopes are added in the same
+  update and ours is the newer, so Android announces **"About {topic}"
+  once and never "Dialog"**. No other wrapper was added. A localisation
+  override that renames Flutter's scope was considered and rejected:
+  more code, and it is tied to `DefaultMaterialLocalizations`.
+- **Heading focus.** The heading is `Semantics(container, header)`
+  around a `Focus(autofocus: true)`, the pattern Confirm & Start already
+  uses for its heading. On open, keyboard focus is on the heading, and
+  its semantics node is a focused header named "About {topic}". On
+  Android that makes it the input focus, reported to TalkBack as
+  `TYPE_VIEW_FOCUSED`, so TalkBack should start on the heading, not on
+  the drag handle. With a keyboard, the focus ring (§ 18.2) shows on it,
+  inset by its own `xs` padding, so the heading does not move.
+- **Kept:** Tab reaches Close and Shift+Tab returns. Esc, Back, drag,
+  outside tap and Close each dismiss the sheet. Focus returns to the help
+  button, and so does TalkBack's (Flutter's refocus, now tested). The
+  screen keeps its scroll position. Large text and reduced motion are
+  unchanged: no frame is scheduled once the sheet settles. No help
+  content ships, and nothing was moved from Focus Guard or any other
+  screen.
+
+**Tests added** (`test/shared/contextual_help_test.dart`, 22 → 27):
+
+- Opened by **a tap, the keyboard and the screen reader's tap** (three
+  tests), the heading has primary keyboard focus. Its node is a header
+  with `isFocused` and the label "About Snow Gauge". Tab then focuses
+  Close, and Shift+Tab focuses the heading again.
+- **One announced route:**
+  - Opening adds exactly two route scopes, Flutter's "Dialog" and the
+    sheet's own "About Snow Gauge" (`namesRoute`), the second inside the
+    first.
+  - A mirror of the bridge's announcement rule returns "About Snow
+    Gauge".
+  - The heading, every point and Close are inside the named route.
+  - After Close no such route remains.
+- **TalkBack focus return:**
+  - The test sends a platform `didGainFocus` for the help button's node,
+    then opens and closes the sheet.
+  - It expects a `focus` event for that node on the accessibility
+    channel.
+- Mutation-checked:
+  - Without the named scope, the route test fails.
+  - Without `autofocus`, the three focus tests fail.
+  - Without the simulated `didGainFocus`, the refocus test fails.
+
+**Evidence level.** These are automated semantics and keyboard tests,
+plus a reading of the Android bridge's source. **TalkBack on a device:
+NOT RUN.** Nothing here qualifies what TalkBack speaks, or where its
+cursor lands, on a phone (U-1 and U-2 stay open for a device run).
+
+### 18.2 F2: meaningful control contrast
+
+**Method.** `test/app/control_contrast_test.dart` draws each control with
+the real theme, in both palettes, on what controls sit on:
+
+- a sheet's or dialog's `surface`;
+- a glass card composited over the brightest sky behind it (`skyHorizon`);
+- `surfaceElevated`;
+- `skyTop` for the navigation bar.
+
+Each render is captured at 3×. The test requires the indicator's colour
+to actually be drawn (within 3 per channel, at least 10–40 pixels) and
+to be 3:1 or more against each colour next to it. Expected colours come
+from the palette or, for Material defaults, from the resolved
+`ColorScheme`. Blending and Material's own defaults are therefore part of
+what is measured.
+
+**Classification and results** (standard palette, lowest value across
+the three surfaces; high contrast is equal or higher):
+
+| Category | Indicator | Before (reviewed head) | After | Status |
+|---|---|---|---|---|
+| 1. Decorative card borders | glass card hairline (`glassBorder`); outlined button's border (labelled by its text) | 1.75–1.77 | unchanged | not an indicator; unchanged on purpose. High contrast 3.81 (§ 4) |
+| 2. Input boundaries | text-field underline | 1.24–1.44 | **3.30–3.81** | fixed (scheme outline) |
+| | outlined text field (Restart's typed word) | 1.24–1.44 | **3.30–3.81** | fixed |
+| | focused field edge (accent, 2 dp) | 5.31–6.14 | 5.31–6.14 | pass |
+| 3. Selected / unselected | unselected switch track edge | 1.24–1.44 | **3.30–3.81** | fixed |
+| | unselected switch thumb (on track / surface) | 5.37 / 5.65–6.20 | same | pass |
+| | selected switch track | 5.31–6.14 | same | pass |
+| | selected switch thumb on its track | **2.61** (white) | **6.95** (dark on-primary) | fixed |
+| | checkbox, radio (unselected / selected) | 5.37–6.20 / 5.31–6.14 | same | pass |
+| | checkbox check on its box | 6.95 | 6.95 | pass |
+| | choice chip edge (`outlineVariant`, = `textPrimary`) / selected fill / check | 13.86–16.02 / 9.50–10.99 / 12.43 | same | pass |
+| | segmented button edge / selected segment | 1.24–1.44 / 9.50–10.99 | **3.30–3.81** / same | fixed / pass |
+| | navigation bar selected pill on the bar | **1.41** | **3.22** (icon on pill 3.96) | fixed |
+| | progress fill on its track | 9.50 | 9.50 | pass |
+| | `ChoiceCard` mark (selected / unselected) | ≥ 9.5 / ≥ 5.3 | same | pass |
+| 4. Keyboard focus | filled, compact, destructive, outlined, text and icon buttons (and the help button), choice chip, switch, segmented button (whole control) | Material tint about 1.1–1.6 | **ring ≥ 13.86** | fixed (theme) |
+| | tappable `WinterCard` (so `ChoiceCard`), `SettingsRow` / `SettingsSwitchRow` / `SettingsNavRow` | tint 1.43 | **ring ≥ 13.86** | fixed (shared components) |
+| | help-sheet heading | none | ring ≥ 13.86 | new (F1) |
+| 5. Time picker | selected hour (accent on dialog) / selected AM/PM / dial hand on dial | 6.14 / 10.99 / 5.31 | same | pass |
+| | AM/PM edge | 1.44 | **3.81** | fixed |
+
+**Corrections** (all theme or shared-component level; no screen was
+redesigned):
+
+1. **`WinterColors.controlOutline` `#63769E`**, the colour the
+   high-contrast palette already uses. It is given to Material as
+   `ColorScheme.outline`, which every control edge reads: switch track,
+   text-field underline and outline, segmented button, AM/PM. Its
+   contrast is:
+
+   | Against | Ratio |
+   |---|---|
+   | `background` | 4.31:1 |
+   | `surface` | 3.81:1 |
+   | glass over the horizon | 3.48:1 |
+   | `surfaceElevated` | 3.30:1 |
+
+   The app's own decorative `WinterColors.outline` (`#26355A`: badge
+   rims, Journey's not-reached days) is unchanged.
+2. **Switch.** The selected thumb is the scheme's dark on-primary
+   (6.95:1 on the accent track). The unselected track edge is
+   `controlOutline`.
+3. **Navigation bar.** The selected pill is `accentSecondary` at
+   `WinterOpacity.selectedIndicator` (0.45, was 0.18).
+4. **Keyboard focus ring** (`WinterFocus`): 2 dp `textPrimary`, shown
+   only while a hardware keyboard drives focus, as Material shows its own
+   highlight. Touch never shows it, which is tested.
+   - On buttons, chips and the segmented button it is drawn just
+     **outside** the control (`strokeAlignOutside`). It then sits on the
+     surface around the control: a filled button's fill can't carry 3:1
+     with both a light ring and its dark background.
+   - On switches it replaces the track edge.
+   - On `WinterCard` and the settings rows, `WinterFocusRing` draws it
+     inside the edge, on the control's own surface. It shows only when
+     that control itself has focus, not a button inside it.
+5. Found by these tests: a theme chip edge that resolved to `null`
+   crashed `ChipThemeData.lerp`. That lerp runs whenever the app animates
+   between the standard and high-contrast themes. The edge now spells out
+   Material's defaults in every state, and a regression test lerps the
+   two themes both ways.
+
+**Tests added:**
+
+- `test/app/control_contrast_test.dart`: 114 tests (57 per palette).
+  - With the theme of the reviewed head, the outline, switch,
+    segmented-button, time-picker, navigation-bar and every theme focus
+    ring test fails.
+  - With the previous `WinterCard` and settings rows, the card and row
+    ring tests fail.
+- `test/app/design_system_theme_test.dart`, 42 → 47 tests:
+  - `controlOutline` is ≥ 3:1 on every surface and is the scheme's
+    outline, in both palettes;
+  - the decorative hairline is unchanged;
+  - the ring is ≥ 13.8:1;
+  - the themes lerp, and every chip-edge state resolves.
+
+**Known gaps** (measured; **not** passed; X2 is not fully met):
+
+| # | Control | Measured | Accessibility impact | Closes in |
+|---|---|---|---|---|
+| R1 | Material list tiles used directly by today's screens (`SwitchListTile`, `RadioListTile`, `CheckboxListTile`, `ListTile`) in Reminders, Focus Guard settings and app picker, Sound, Restart, About, Share preview and Share choice, the habit sheets, Today and Summary | focus tint 1.43:1 on `surface` (pinned by a test in `control_contrast_test.dart`) | a hardware-keyboard user can't easily see which row has focus. Touch and TalkBack are unaffected | **13D** for the settings screens (they move onto the settings rows, which ring); **13C** for Restart, Today, Summary, Share and the habit sheets |
+| R2 | custom `InkWell` tappables not built on `WinterCard`: mood selector, Journey markers, calendar cells, celebration cards, Weekly Review, habit form | default tint 1.43:1; the calendar's own `accent` 35 % tint 1.86:1 | same as R1 | **13C**, with those screens |
+| R3 | navigation bar destinations | focus tint 1.32:1 on the bar | same, on the main tabs | **13C** (the shell). Theme options are tints, which can't reach 3:1 without washing out the labels |
+| R4 | segmented button: *which* segment has focus | ring around the whole control; inside it, Material's tint only | the focused segment is ambiguous; the control is not | **13C** (Journey header) |
+| R5 | not a control: Journey Path markers for not-reached, future and not-joined days use the decorative `outline` | 1.00–1.67:1 against the sky | these states are told apart by fill and dash, not by edge contrast; still to classify | **13C** (Journey), with the Calendar's 3:1 rule as the reference |
+
+A tint cannot carry 3:1 here without breaking text contrast. To be 3:1
+on `surface`, a focus tint must have relative luminance of at least
+0.13, and secondary text on that tint is then about 2:1. R1–R3
+therefore need the ring on each row or tappable, which is a change to
+those screens.
+
+**No emulator run for F2.** The visual changes are qualified by the
+rendered-pixel tests above. A screenshot pass on a disposable AVD can be
+added before merge if the owner wants one.
