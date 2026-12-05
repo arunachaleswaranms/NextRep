@@ -35,6 +35,29 @@ commit outcome is unknown unless it is established (O2, O6). The marker
 has one owner, a serial coordinator, so no refresh and no stale launcher
 view can bypass it (§ 6.6.1).
 
+**Revision 4** (Phase 13E1 probe evidence,
+[PHASE_13E1.md](PHASE_13E1.md)): only evidence-driven corrections,
+each marked **(13E1)** where it appears. The approved wording failed
+mandatory conditions A and B and the removed-widget case on the
+emulator; the corrected rules below were proven there. In summary:
+
+- **any** command marker, whatever its date, makes today uncertain and
+  refuses every command until a job's recovery publish deletes it; the
+  date-based expiry (old C7) is withdrawn;
+- "+1" is offered only when the snapshot's `generatedOn` is today and
+  today's Water entry carries a stamp; future entries are display-only;
+  a command dated other than `generatedOn` is refused before its marker
+  (`notGenerationDate`);
+- H2 also requires the widget id to be a bound Quick Hydration instance,
+  and M8 cancels a removed instance's "+1" in `onDeleted`;
+- H9 is a persisted state (the snapshot withdrawn), not a transient
+  notice;
+- the `goAsync()` guard runs on its own thread, never the main looper;
+- force-stop doesn't block widget taps (§ 6.8); the cached-app freezer,
+  standby-bucket pinning, the narrow layout below API 31 and the K7
+  pending-list behaviour are recorded;
+- P1, P17 and P20 are resolved (§ 2, § 2.1).
+
 ---
 
 ## 1. Scope and status
@@ -43,6 +66,16 @@ view can bypass it (§ 6.6.1).
 |---|---|---|
 | Arc Progress | 13E2 | **GO, conditional on 13E1's launcher and component findings** (no headless code needed) |
 | Quick Hydration | 13E3 | **CONDITIONAL** on Gate 13E1 (criteria Q1–Q15, § 9.4) and on a replay mechanism that meets the required guarantee (G7a, § 6.5). If NO-GO: a labelled fallback (§ 6.10) or v1.5 |
+
+**(13E1)** Proposed verdicts awaiting Gate 13E1 ([PHASE_13E1.md § 22](PHASE_13E1.md#22-separate-go--no-go-verdicts)):
+
+- **Arc Progress: GO** (RO1, RO2, RO3, RO5, RO6, RO7 and RO8 PASS at
+  stage E).
+- **Quick Hydration: GO** for the design as corrected in revision 4
+  (Q1–Q15 PASS at stage E). It is NO-GO for the unrevised wording,
+  which fails conditions A and B.
+
+Neither is production qualification.
 
 Out of scope: editing or completing any habit from the Arc Progress
 widget; any widget control besides "+1 glass"; XP, Journal, Focus Guard
@@ -92,9 +125,11 @@ Two Phase 12A § J statements no longer hold:
   for each date instead (§ 5).
 - "The provider is an **exported receiver**": not necessarily. Android's
   system server delivers widget broadcasts with the system uid, which is
-  allowed to reach non-exported components. Whether both providers can be
-  `exported="false"` on every supported launcher is **UNRESOLVED**, the
-  first question of the 13E1 probe (§ 9).
+  allowed to reach non-exported components. **(13E1)** Both providers
+  worked `exported="false"` (discovery, placement, update, resize,
+  several instances, removal, taps, reboot) on API 24 (Launcher3) and
+  API 26, 31, 34 and 36 (Pixel Launcher); the OxygenOS launcher is NOT
+  RUN (P1; P2 not needed).
 
 ### 2.1 What a widget tap delivers (PLATFORM)
 
@@ -104,8 +139,10 @@ Two Phase 12A § J statements no longer hold:
 | `FLAG_IMMUTABLE` stops the sender from changing the Intent (fill-in data is ignored). It doesn't stop the sender from **repeating** it | PLATFORM |
 | So nothing per tap reaches the receiver: two taps on one render and one tap sent twice are the same Intent | PLATFORM (consequence of the two rows above) |
 | The creator can replace the token's extras (`FLAG_UPDATE_CURRENT`, allowed with `FLAG_IMMUTABLE`) or invalidate it (`FLAG_CANCEL_CURRENT`); `FLAG_ONE_SHOT` allows a single send | PLATFORM |
-| Whether a launcher ever dispatches one tap twice, keeps sending a token after it was replaced or cancelled, or how it handles a spent one-shot token | **UNRESOLVED**, launcher-specific (probe P20) |
-| Whether Android redelivers a broadcast whose process died during `goAsync()` | **UNRESOLVED** (believed not; probe P17). The design must be safe either way (§ 6.5) |
+| Whether a launcher ever dispatches one tap twice, keeps sending a token after it was replaced or cancelled, or how it handles a spent one-shot token | **(13E1)** Pixel Launcher (API 26–36) and Launcher3 (API 24): no tap arrived twice; a cancelled or spent one-shot token returns `CANCELED` for every later send; one instance's refresh doesn't affect another's (P20). Other launchers untested |
+| Whether Android redelivers a broadcast whose process died during `goAsync()` | **(13E1)** not redelivered on API 31 or 36 (12 deaths, no second delivery within 40 s; P17). The design stays safe either way (§ 6.5) |
+| A widget tap's broadcast is a **foreground** broadcast (`flg=0x10000010`): with `goAsync()` the receiver has 10 s before a "bg anr" kill, not 60 s | **(13E1)** observed on API 31–36 |
+| A removed instance's `PendingIntent` stays deliverable after `onDeleted` | **(13E1)** observed (it committed under the approved rules; corrected by H2 and M8) |
 
 Consequence: the immutable PendingIntent of H1 protects **what** a
 command says, not **how often** it arrives. Any guarantee about
@@ -153,6 +190,12 @@ No habit name, no journal text, no XP, no streak, by default (G9).
 - `widgetCategory="home_screen"` only. Resizable horizontally and
   vertically; `targetCellWidth/Height` on API 31+, `minWidth/minHeight`
   below; size buckets: narrow (2×1), wide (3–5×1), large (≥ 3×2).
+- **(13E1)** Below API 31 there are no responsive size maps; Pixel
+  Launcher OMR1 (API 26) and Launcher3 (API 24) placed the widget at
+  about 2×2 / 2×1 cells (`minW` 141–225 dp), where a single wide layout
+  wraps. The provider picks the narrow layout from
+  `OPTION_APPWIDGET_MIN_WIDTH` in `onAppWidgetOptionsChanged` and on
+  every render.
 - Text in `sp`; at large font scales the 2×1 layout drops the bar, never
   the numbers. Colours from the Winter palette with ≥ 4.5:1 text
   contrast; works on light and dark wallpapers (solid background).
@@ -172,7 +215,7 @@ No habit name, no journal text, no XP, no streak, by default (G9).
 | No Arc at all | "Start your Winter Arc" | no |
 | **Stale**: no snapshot entry for `T` (unopened for longer than the horizon, clock moved back before the snapshot, time zone change) | "Open NextRep to update" + "Last updated Tue 1 Dec" | no |
 | **Unavailable**: no snapshot, unreadable or unknown format, app data cleared | "Open NextRep" | no |
-| **Today uncertain**: a Quick Hydration command marker dated `T` (§ 6.6) | the day line; "Open NextRep to update" instead of today's habits | no |
+| **Today uncertain**: a Quick Hydration command marker present, whatever its date (§ 6.6; **(13E1)**: was "dated `T`") | the day line; "Open NextRep to update" instead of today's habits | no |
 
 ## 5. Snapshot contract (PROPOSED)
 
@@ -309,15 +352,30 @@ marker makes the render uncertain instead (§ 6.6). Residual R-W5
   provider; plus the launcher's own `onUpdate`. `updatePeriodMillis` = 0
   (no periodic wake-ups). Whether the system re-sends `APPWIDGET_UPDATE`
   after a reboot, and how a force-stop behaves, is probe item P7.
+  **(13E1)** After a reboot every tested API delivered `APPWIDGET_ENABLED`
+  and `APPWIDGET_UPDATE` to both providers. Re-render also on
+  `ACTION_TIME_CHANGED` and `ACTION_TIMEZONE_CHANGED`: after a clock
+  rollback a launcher otherwise keeps a later-dated render (taps on it
+  are refused) until the next render. To be proven in 13E2.
 - Every render shows its entry's date (§ 4.1), so even a frozen
   render after a force-stop never claims to be "today" silently.
-- **Marker dated `T` present → today's counts are uncertain.** Quick
-  Hydration shows the uncertain state of § 6.6 (no "+1"); Arc Progress
-  keeps its day line (a Water log can't change it) and replaces today's
-  habit count with "Open NextRep to update". A marker dated before `T` is
-  ignored: the interrupted command was for an earlier date, so it can't
-  change today's entry. The next coordinator job deletes it. A render
-  never writes or deletes either file (§ 6.6.1).
+- **Marker present → today's counts are uncertain** (**(13E1)**: any
+  marker, whatever its date). Quick Hydration shows the uncertain state
+  of § 6.6 (no "+1"); Arc Progress keeps its day line (a Water log can't
+  change it) and replaces today's habit count with "Open NextRep to
+  update". The approved rule ignored a marker dated before `T`; the
+  probe showed why that's unsafe: after midnight the snapshot's token was
+  still the one the marker had consumed, so the next day's render
+  offered "+1" with it and the tap committed (condition A). A marker is
+  removed only by a job's recovery publish, which rotates the token. A
+  render never writes or deletes either file (§ 6.6.1).
+- **(13E1)** "+1" is rendered only when `generatedOn` equals
+  `LocalDate.now()` and today's Water entry has a non-null `stamp`
+  (written by the build for the generation date only). Entries for later
+  dates are display-only (condition B).
+- **(13E1)** A snapshot withdrawn by H9 (`renderToken` empty,
+  `blocked: needsUpdate`) renders "Open NextRep to finish updating" on
+  both widgets, with no "+1".
 
 ## 6. Quick Hydration widget (CONDITIONAL)
 
@@ -340,8 +398,9 @@ marker makes the render uncertain instead (§ 6.6). Residual R-W5
 
 ### 6.2 When "+1 glass" is offered
 
-Only when the snapshot entry for `T` exists, no command marker dated `T`
-is present (§ 6.6), the home Arc is active, `T` is a challenge date (not
+Only when the snapshot entry for `T` exists, the snapshot was generated
+on `T` and that entry carries a Water stamp (**(13E1)**), no command
+marker is present (§ 6.6; **(13E1)**: whatever its date), the home Arc is active, `T` is a challenge date (not
 paused, not before joining, not after the end), the built-in Water habit
 is on today, and `value < target`.
 Otherwise the widget shows the state's text (as § 4.3; "Water isn't in
@@ -379,15 +438,15 @@ launch path can't run headless. The probe's evidence decides (Gate
 | # | Rule |
 |---|---|
 | H1 | The `+1` PendingIntent: `getBroadcast`, an **explicit** component (`WidgetActionReceiver`, `exported="false"`), `FLAG_IMMUTABLE`, a unique request code per widget id, extras `{widgetId, sessionId, date, value, stamp, renderToken}` only: the ids and date of the render, its **render version** (`value`, `stamp`) and its **render token** (§ 5.2). Version and token are preconditions, never values to write: no extra is a count to set, a target, a goal or XP. Proposed: created with `FLAG_CANCEL_CURRENT`, so a token's extras never change after creation and a superseded view's button delivers nothing. Probes P20 and P22 decide this per launcher, and whether `FLAG_ONE_SHOT` adds anything (§ 6.5). |
-| H2 | The receiver checks the action and every extra's type and range (integer ids, an ISO date of 10 characters, a value from 0 to the largest allowed target, a stamp ≥ 0, a render token of 22 base64url characters); anything else is dropped, nothing runs, and the widget is re-rendered from the snapshot. |
+| H2 | The receiver checks the action and every extra's type and range (integer ids, an ISO date of 10 characters, a value from 0 to the largest allowed target, a stamp ≥ 0, a render token of 22 base64url characters); anything else is dropped, nothing runs, and the widget is re-rendered from the snapshot. **(13E1)** The `widgetId` must also be a bound Quick Hydration instance (`AppWidgetManager.getAppWidgetIds`): a removed instance's PendingIntent stays deliverable and, without this check, committed a glass (4 of 4 runs). |
 | H3 | The receiver calls `goAsync()` and hands the command to the coordinator, which owns it from then on and runs it as a job. Every widget job (commands, publications, invalidations) runs **one at a time, in arrival order** (§ 6.6.1), from a bounded in-memory queue (beyond the bound: dropped, re-rendered, nothing written). On receipt, the tapped instance is partially updated to "Logging…" without the button. That reduces accidental double taps; nothing relies on it. |
 | H4 | **No automatic repetition.** A command is never retried, re-queued, persisted for later execution, or run again after a timeout, an engine hand-over or a process death. A hand-over between engines (A1) is a move, not a copy; if its outcome isn't reported back, the outcome is **unknown** (§ 6.6), never "failed, so run it again". H4 alone doesn't bound repeated deliveries, because the launcher can deliver the same PendingIntent again (§ 2.1). H5 does. |
-| H5 | **Replay guarantee: at most one commit per render token** (RG, § 6.5). A command reaches its transaction only if no marker dated its date exists and its `renderToken` equals the current snapshot's. Writing the marker, made durable before `BEGIN`, **consumes** that token. While the marker exists, every command is refused before its transaction (M7), and the marker is deleted only after a publish with a new token. So one token opens at most one transaction, however many deliveries arrive: repeated sends, duplicate deliveries, replays, other instances of the same render, a redelivery after a process death, or a render version that recurred. **Conditions:** the coordinator is the only writer of the widget files and runs one job at a time in the app's one process (Q2, Q8); the files are app-private (root excluded, T9). **Limits:** a command that dies after its marker may log nothing, and the tap is then lost (never doubled; R-W9). A host that sends the newest token after every update isn't bounded (R-W1). Owner decision G7a. |
+| H5 | **Replay guarantee: at most one commit per render token** (RG, § 6.5). A command reaches its transaction only if no marker exists (**(13E1)**: whatever its date), its `renderToken` equals the current snapshot's, and its `date` equals the snapshot's `generatedOn` (**(13E1)**). Writing the marker, made durable before `BEGIN`, **consumes** that token. While the marker exists, every command is refused before its transaction (M7), and the marker is deleted only after a publish with a new token. So one token opens at most one transaction, however many deliveries arrive: repeated sends, duplicate deliveries, replays, other instances of the same render, a redelivery after a process death, or a render version that recurred. **Conditions:** the coordinator is the only writer of the widget files and runs one job at a time in the app's one process (Q2, Q8); the files are app-private (root excluded, T9). **Limits:** a command that dies after its marker may log nothing, and the tap is then lost (never doubled; R-W9). A host that sends the newest token after every update isn't bounded (R-W1). Owner decision G7a. |
 | H6 | **Consecutive taps.** A tap on a render published after the previous commit carries the new token and version, and logs one more glass. Taps on the **same** render, faster than the widget updates, can't be told apart from a replay (§ 2.1): the first commits and the rest are refused. Rapid taps therefore log **one glass per widget update**, and Today's "+" stays the way to log several glasses quickly. This replaces the first revision's rules (every tap counted; compare-and-set rejected because it would drop a second deliberate tap): without a per-render token, a replay and a deliberate tap are the same Intent, and nothing would bound repeated sends. Owner decision G7a. |
 | H7 | **Old widget data never writes to the wrong Arc or day.** `sessionId` ≠ the active Arc → `arcCompleted`; `date` ≠ today → `staleDay` (a tap on yesterday's render after midnight logs nothing and re-renders today's state). Restore (shifted ids), Restart (new id) and deletion all change or remove the session id. **A render older than a Water change is refused.** Inside the transaction, the stored Water row of `(sessionId, date)` must still have the render's `value`, and its `updated_at` second must equal `stamp` (no row ⇔ `0` / `0`). This render version is a staleness check only. It can recur (§ 6.5), so nothing relies on it to bound repeats. A mismatch writes nothing, republishes the snapshot from the database and claims neither a log nor a failure (§ 6.6). |
 | H8 | **Eligibility and version checked inside the transaction** (13E3 domain change): `_trackableSession`'s Arc and date checks and the render version check (H7) run inside the `commitDay` transaction, which reads the row's `updated_at` there (the domain's `DailyHabitProgress` doesn't carry it today). A Restart, close-out, restore or Today action committed by another path between receipt and commit can't let a widget command write. Today gains the in-transaction Arc and date check; its own taps carry no version and keep counting each tap. |
-| H9 | Before opening the database, the headless path compares the file's `user_version` with the app's `schemaVersion`; if they differ (an update not yet launched), it **doesn't migrate and doesn't log**: "Open NextRep to finish updating". Only the app's normal launch migrates. |
-| H10 | **Order of a command** (one coordinator job, § 6.6.1): (1) H2's checks. (2) If a marker dated the command's date exists: recovery and refusal, with no transaction (M7). If the token isn't the current snapshot's: refusal and a republish request. (3) Write the marker, which consumes the token, and make it durable; if that fails, refuse before the transaction (nothing written). (4) The transaction: H7, H8, then the increment through `perform`. (5) Once its result is established, or the transaction can no longer change (§ 6.6), rebuild the snapshot from the database (never from the command's own result), publish it with a new token, then delete the marker. (6) After a commit or an unknown outcome, reconcile reminders (best effort; Hydration Coach parity: nudges re-planned, the rest cancelled at the goal). (7) Mark Today for a re-read on the next resume. Steps 5–7 never repeat step 4. |
+| H9 | Before opening the database, the headless path compares the file's `user_version` with the app's `schemaVersion`; if they differ (an update not yet launched), it **doesn't migrate and doesn't log**: "Open NextRep to finish updating". Only the app's normal launch migrates. **(13E1)** This is a persisted state, not a transient notice: the coordinator rewrites the snapshot with no render token and `blocked: needsUpdate`, so every later render keeps the text and no "+1" (a transient notice was replaced by the old render's "+1" at the next update). The app's normal launch publishes normally. |
+| H10 | **Order of a command** (one coordinator job, § 6.6.1): (1) H2's checks. (2) If a marker exists (**(13E1)**: whatever its date): recovery and refusal, with no transaction (M7). If the token isn't the current snapshot's: refusal and a republish request. **(13E1)** If the command's `date` isn't the snapshot's `generatedOn`: refusal (`notGenerationDate`) before any marker, so the token isn't consumed. (3) Write the marker, which consumes the token, and make it durable; if that fails, refuse before the transaction (nothing written). (4) The transaction: H7, H8, then the increment through `perform`. (5) Once its result is established, or the transaction can no longer change (§ 6.6), rebuild the snapshot from the database (never from the command's own result), publish it with a new token, then delete the marker. (6) After a commit or an unknown outcome, reconcile reminders (best effort; Hydration Coach parity: nudges re-planned, the rest cancelled at the goal). (7) Mark Today for a re-read on the next resume. Steps 5–7 never repeat step 4. |
 | H11 | **Honest outcomes** (§ 6.6). A failure established as happening before the transaction's first write (O2), or a refusal caused by an error (O1), is shown as "Couldn't log a glass · Open NextRep". Other refusals show the state (paused, new day, goal reached) or only the stored value. **An exception alone never establishes a rollback.** Any other error is an unknown outcome (O6). It is shown as unknown ("Open NextRep to check today's Water"), never as a failure or a success and never with a "+1" button, until a read from storage replaces it with the stored value. A commit is never shown as a failure, whatever happens after it. Every count shown comes from a snapshot rebuilt from the database. |
 | H12 | XP and Perfect Day come from the commit itself, identical to Today. Achievements are **not** synced by the widget command: the next app launch or Today load syncs and celebrates them, as it does for unlocks earned from history. No sound and no in-app celebration for a widget log; the launcher's own touch feedback only. |
 | H13 | **No Undo on the widget.** A mistaken glass is removed with "−" on Today, as a plain "+1" on Today is today. |
@@ -469,8 +528,8 @@ The render version is never described or used as a command identity.
    with no other job running (§ 6.6.1).
 2. The marker is durable before `BEGIN`, so a commit can't exist
    without it.
-3. While a marker dated `T` exists, no command opens a transaction
-   (M7).
+3. While a marker exists, whatever its date (**(13E1)**), no command
+   opens a transaction (M7).
 4. Every publish that deletes a marker carries a new token. A publish
    that finds no marker rotates the token whenever the session, date or
    Water version changes.
@@ -507,9 +566,13 @@ its own request code.
   shows that `FLAG_CANCEL_CURRENT` breaks taps on up-to-date views on a
   tested launcher; the probe report records the choice and its
   consequence.
-- Either way, a token delivered while a marker dated `T` exists runs no
+- Either way, a token delivered while a marker exists runs no
   transaction (M7), so no superseded view can log through an uncertain
   state.
+- **(13E1)** P22 showed `FLAG_CANCEL_CURRENT` works on every tested
+  launcher, and `FLAG_UPDATE_CURRENT` really does deliver the newest
+  extras from a superseded view. **`FLAG_CANCEL_CURRENT` is chosen.**
+  `onDeleted` also cancels the removed instances' tokens (M8).
 
 **Several instances.** Every instance renders the same snapshot and
 carries the same token and version. Across instances a token commits
@@ -551,8 +614,9 @@ labelled "Open Water" fallback (§ 6.10), in either of two cases:
 
 The command marker (§ 5.3) is written before the transaction. It is
 removed only by a coordinator job, after a snapshot rebuilt from the
-database is published (§ 6.6.1). A render that finds a marker dated `T`
-therefore never presents today's counts as confirmed.
+database is published (§ 6.6.1). A render that finds a marker
+(**(13E1)**: whatever its date) therefore never presents today's counts
+as confirmed.
 
 **Established and unknown results.** The command path (the 13E3 domain
 change of H8) returns a typed result, set by the code that ran each
@@ -580,7 +644,7 @@ not have rolled back, and a reply can be lost after a commit.
 
 | # | Outcome | Database | What the widget knows | Widget shows | Recovery |
 |---|---|---|---|---|---|
-| O1 | Rejected: by H2 or H9; a marker dated `T` present (M7); a token not current; queue full; the marker write failed; or refused inside the transaction before any write (H7, H8, version mismatch, goal reached) | unchanged (definite: no write was issued) | the refusal | the republished state; "Couldn't log a glass · Open NextRep" only for errors; nothing extra for a stale token or version, or a marker present (the stored value is shown) | none needed; a marker the command wrote is deleted after the republish |
+| O1 | Rejected: by H2 or H9; a marker present (M7; **(13E1)**: any date); a command date other than `generatedOn` (**(13E1)**); a token not current; queue full; the marker write failed; or refused inside the transaction before any write (H7, H8, version mismatch, goal reached) | unchanged (definite: no write was issued) | the refusal | the republished state; "Couldn't log a glass · Open NextRep" only for errors; nothing extra for a stale token or version, or a marker present (the stored value is shown) | none needed; a marker the command wrote is deleted after the republish |
 | O2 | Failed before its first write (established, as above) | unchanged (definite: no write was issued) | the error and its stage | "Couldn't log a glass · Open NextRep", after a read from storage when possible | a read-only rebuild republishes with a new token and deletes the marker; if that fails, the marker stays and the render is uncertain |
 | O3 | Committed (`commitDay` returned and the reply arrived) | one glass more (or unchanged at the goal) | the commit | the snapshot rebuilt from the database | — |
 | O4 | Snapshot publication failed after the commit | one glass more | the commit, and the publish error | "Glass logged · Open NextRep to refresh", rendered directly to the instances with no count and no "+1"; the marker stays | the next coordinator job (any trigger, or a tap) publishes from the database with a new token and deletes the marker |
@@ -605,11 +669,11 @@ not have rolled back, and a reply can be lost after a commit.
 |---|---|
 | C1 | **Never repeat.** No path runs an increment again whose outcome is unknown (H4). The token a command carried is consumed by its marker and refused afterwards, whatever the outcome (H5). |
 | C2 | **Storage first.** Every recovery and every success display reads the stored value through the normal snapshot builder (the read models of § 5.2), never the command's own result and never "old value + 1". O4 is the one display built without a database read, and it shows no count. |
-| C3 | **Mark, don't guess.** While a marker dated `T` exists, both widgets show today's counts as uncertain (§ 5.5), with no "+1", and the receiver refuses every command (M7). |
+| C3 | **Mark, don't guess.** While a marker exists (**(13E1)**: whatever its date), both widgets show today's counts as uncertain (§ 5.5), with no "+1", and the receiver refuses every command (M7). |
 | C4 | **Explain without inviting a repeat.** Uncertain: "Open NextRep to check today's Water". Committed but not refreshed: "Glass logged · Open NextRep to refresh". Definite failure: "Couldn't log a glass · Open NextRep". After an unknown outcome is read from storage, and after a refusal for an out-of-date render or token: only the stored value, with no claim and no prompt to tap again. |
 | C5 | **Reminders follow storage.** After any recovery, `ReminderService.reconcile` rebuilds Hydration Coach's plan from the stored Water value and its `updated_at`. It is idempotent, so running it again is harmless. A reconciliation failure never changes the command's outcome. |
 | C6 | **Today re-reads** on the next resume or launch after any widget command, whatever its outcome. |
-| C7 | **Expiry.** A marker dated before `T` no longer affects any render (§ 5.5) and is deleted by the next coordinator job. |
+| C7 | **No expiry by date (13E1).** The approved rule ("a marker dated before `T` no longer affects any render") let a consumed token become usable after midnight (condition A) and is withdrawn. A marker of any date is removed only by a job's recovery publish, which reads storage once the original transaction can no longer change, publishes with a new token and then deletes it (M4, M5). |
 
 **Fault points** (probe P18, P23 and P24 in debug-only code; criteria
 W28–W34 and W37–W43 in 13E3). K points kill the process, F points
@@ -624,7 +688,7 @@ against a command held by a debug latch.
 | K4 | right after `COMMIT`, before the snapshot write | one glass more | uncertain (O6), never "failed" | stored value with a new token; the tapped token is refused; reminders re-planned |
 | K5 | during the snapshot write (temporary file written, before the rename) | one glass more | uncertain (O6); the old snapshot intact | as K4 |
 | K6 | after the publish, before the marker is deleted | one glass more | uncertain (O6), conservatively, although the snapshot is right | the next job deletes the marker and rotates the token again |
-| K7 | during reminder reconciliation (the plugin's pending-list write) | one glass more | the published value | the next `reconcile` re-plans from storage; the plugin's pending list is intact (its old or new form, never corrupt) |
+| K7 | during reminder reconciliation (the plugin's pending-list write) | one glass more | the published value | the next `reconcile` re-plans from storage; the plugin's pending list is intact (its old or new form, never corrupt) **(13E1)** `reconcile` cancels, then schedules: a kill between the two left the plugin's list **empty** (valid, not corrupt; 1 of 3 runs) until the next `reconcile` re-planned it. If the kill falls before the post-publish render, the tapped instance shows the uncertain text until the next render. |
 | K8 | A1 only: after forwarding to MainActivity's engine, with no reply (kill or timeout) | unchanged or one glass more | uncertain (O6) | the job stays open until that engine reports or is destroyed (M3); never run again in another engine; then as K4 |
 | F1 | an I/O error on the snapshot write after a commit | one glass more | O4 | as O4 |
 | F2 | an error from `reconcile` | one glass more | the published value | as O5 |
@@ -633,7 +697,7 @@ against a command held by a debug latch.
 | F5 | the engine's reply lost or late after a commit (a channel error, a timeout) | one glass more | O6, then the stored value | the job waits for the transaction's end (M3); no repeat |
 | X1 | a publish request (launch, resume, pause, a Today commit, midnight, Arc resolution, Arc deletion) while a command is held at any point from K2 to K6 | as the held point | uncertain throughout; the marker intact | the P job runs after the C job; the final snapshot equals storage |
 | X2 | an invalidation (restore, Restart, deletion, Cancel Setup) requested during a held command | the command's outcome, then the operation's | uncertain, then "Open NextRep" | the X job runs after the C job; afterwards no old token or session id writes |
-| X3 | a superseded view's token delivered while a marker dated `T` exists | unchanged by it | uncertain, then the stored value | no transaction (M7); recovery; refused |
+| X3 | a superseded view's token delivered while a marker exists (**(13E1)**: any date) | unchanged by it | uncertain, then the stored value | no transaction (M7); recovery; refused |
 
 After a kill, the tapped instance keeps "Logging…" (no "+1") until the
 next render: the app's launch, a launcher update or the midnight alarm.
@@ -659,9 +723,9 @@ before the next starts.
 | M3 | **A command's job owns its marker for as long as it runs, and doesn't end while its transaction could still change.** It ends after an established result (refused, failed before its first write, committed). For an unknown outcome, it ends only after the engine that ran the transaction has reported its end or been destroyed with its database connection closed. If the process dies first, M5 applies. Under A1, a hand-over without a reply (K8) keeps the job open until that engine reports or is destroyed. |
 | M4 | **Deletion.** A marker is deleted only by a job that has just published a snapshot built from a read of storage made inside that same job. By M2 and M3, a marker found at a job's start belongs to an ended job or a dead process. Its command's transaction can no longer change, so the read is final. |
 | M5 | **Across a process death.** A marker left by a dead process is recovered by the first job of a later process: P on the app's launch, or a C job, which refuses its own command. SQLite rolls back a hot journal before the first read, so that read is final. The coordinator carries nothing across processes; `jobId` exists only in memory and in the marker. |
-| M6 | **Renders never write.** A render never deletes or rewrites either file, and never offers "+1" while a marker dated `T` exists (§ 5.5, § 6.2). |
-| M7 | **The receiver enforces the uncertain state, not the view.** A C job that finds a marker dated its command's date opens no transaction: it recovers (M4), refuses its own command and shows the stored value. A launcher still showing an old "+1" (a superseded `RemoteViews`) therefore can't log during an uncertain state, whatever its token carries. Its token was consumed anyway (H5). |
-| M8 | **Token hygiene** (defence in depth; P20, P22). A render that hides "+1" cancels that instance's token, and tokens are created with `FLAG_CANCEL_CURRENT` (§ 6.5). |
+| M6 | **Renders never write.** A render never deletes or rewrites either file, and never offers "+1" while a marker exists (**(13E1)**: whatever its date) (§ 5.5, § 6.2). |
+| M7 | **The receiver enforces the uncertain state, not the view.** A C job that finds a marker (**(13E1)**: whatever its date) opens no transaction: it recovers (M4), refuses its own command and shows the stored value. A launcher still showing an old "+1" (a superseded `RemoteViews`) therefore can't log during an uncertain state, whatever its token carries. Its token was consumed anyway (H5). |
+| M8 | **Token hygiene** (defence in depth; P20, P22). A render that hides "+1" cancels that instance's token, and tokens are created with `FLAG_CANCEL_CURRENT` (§ 6.5). **(13E1)** `onDeleted` also cancels every removed instance's "+1" token. |
 | M9 | **No out-of-order publication.** Every snapshot is built inside the job that writes it, from a read made in that job, so an older build can't overwrite a newer one. An in-app commit made after a P job's read is followed by its own P job (§ 5.4). |
 | M10 | **13E2 first.** The read-only widget ships the same coordinator with P and X jobs only, so 13E3 adds C jobs without changing any trigger. |
 
@@ -699,7 +763,7 @@ before the next starts.
 | Midnight / time zone / clock rollback | the render picks today's entry or none; a tap carries its date; `staleDay` refuses a mismatch |
 | Restore, Restart, deletion | snapshot invalidated first; old `sessionId` refused |
 | Interrupted command | uncertain until a coordinator job recovers it from the database (§ 6.6, § 6.6.1) |
-| Force-stop | Android delivers nothing to a stopped app: taps do nothing until NextRep is opened. The widget's date stamp shows its age |
+| Force-stop | **(13E1, corrected)** The approved text ("Android delivers nothing to a stopped app: taps do nothing until NextRep is opened") is wrong for widgets: on API 24, 26 and 31 the launcher's PendingIntent was delivered, cleared the stopped state and the tap committed normally. Renders still show their date |
 | Reboot | the launcher shows the last render; P7 decides how it refreshes |
 | Offline | no network at any point |
 
@@ -714,6 +778,21 @@ If a command's job outlives the broadcast's time limit, the receiver
 finishes its broadcast and the job continues. If the system then
 freezes or kills the process, the marker stays and the next process
 recovers (M5, R-W10).
+
+**(13E1) findings:**
+
+- A tap's broadcast is a foreground broadcast: 10 s under `goAsync()`.
+- **The guard that finishes the broadcast runs on its own thread.**
+  Engine creation must run on the main thread and blocks it (on a debug
+  build's first start after an update, about 7 s of asset extraction);
+  a guard posted to the main looper couldn't fire, and the process was
+  killed for a "bg anr" (P6). `PendingResult.finish()` is thread-safe.
+- After `finish()`, the cached-app freezer can suspend the process
+  mid-job (`cgroup.freeze=1` on API 36). Safety holds through the
+  marker; the job resumes only when the app is unfrozen, so the widget
+  can stay uncertain until then (R-W10).
+- An app with a bound widget is pinned to the ACTIVE standby bucket;
+  `set-standby-bucket rare` / `restricted` was ignored while bound.
 
 ### 6.10 Fallback if 13E1 is NO-GO (labelled)
 
@@ -755,9 +834,9 @@ unlocked home screen; device backup and transfer.
 | T15 | A component slips in unaudited | build | CI gains an exported-component allowlist and asserts each widget component's exported flag (§ 12) | none |
 | T16 | NextRep runs one command twice (a retry after a timeout, an A1 hand-over that also runs headless) | coordinator | a command has one owner and is never re-run (H4); an unreported hand-over is an unknown outcome (O6, K8); H5 backstops | none known (Q4, Q8) |
 | T17 | An uncertain or misreported outcome leads the user to log the same glass again | display | a commit is never shown as a failure; an error at or after the first write is unknown, never "failed" (O6); an unknown outcome is shown as unknown, without "+1", until read from storage (H11, C3, C4); the tapped token is consumed (H5) | the user can still add a glass on Today after checking (their choice) |
-| T18 | Stale progress presented as current | snapshot, marker | every render is dated; no entry for `T` → stale; marker dated `T` → uncertain (§ 5.5); a "+1" from an old render is refused (H5, H7) | an in-app commit followed by a process death before its publish (R-W5) |
+| T18 | Stale progress presented as current | snapshot, marker | every render is dated; no entry for `T` → stale; a marker → uncertain (§ 5.5; **(13E1)**: any date); a "+1" from an old render is refused (H5, H7) | an in-app commit followed by a process death before its publish (R-W5) |
 | T19 | A refresh clears an active command's uncertain state, or an older snapshot overwrites a newer one | app triggers (launch, resume, pause, midnight); background publication | one serial owner; refreshes wait for a command's job; a marker deleted only after a publish from storage in the deleting job (M1–M4, M9) | none known (Q6, Q8) |
-| T20 | A superseded launcher view logs through an uncertain state, or with outdated extras | the launcher's `RemoteViews` | the receiver refuses every command while a marker dated `T` exists (M7); `FLAG_CANCEL_CURRENT` makes superseded buttons send nothing (M8); a consumed token is refused (H5) | with `FLAG_UPDATE_CURRENT` (only if P22 requires it), a tap on an outdated view logs one glass on the stored value (R-W7) |
+| T20 | A superseded launcher view logs through an uncertain state, or with outdated extras | the launcher's `RemoteViews` | the receiver refuses every command while a marker exists (M7; **(13E1)**: any date); `FLAG_CANCEL_CURRENT` makes superseded buttons send nothing (M8); a consumed token is refused (H5) | with `FLAG_UPDATE_CURRENT` (only if P22 requires it), a tap on an outdated view logs one glass on the stored value (R-W7) |
 
 ### 7.1 Residual risks
 
@@ -769,13 +848,13 @@ user as solved.
 | R-W1 | A host that sends the "+1" token again after every update adds one glass per update | the target; XP once per habit and date; the same power as an app that can tap the screen | G7a |
 | R-W2 | Rapid taps on one render collapse to one glass per update | visible: the widget shows the stored value; Today's "+" logs quickly | G7a |
 | R-W3 | The render version can recur (V1–V3, § 6.5) | staleness detection only: a render that is accurate again is accepted. Not a replay path under S3, because a consumed token is never current again. Under S1 alone it would be one, which is why S1 alone isn't offered | G7a |
-| R-W4 | An interrupted command keeps today's counts uncertain until the app is opened or a later coordinator job recovers it. After a process death, the tapped instance shows "Logging…" until the next render | uncertain or "Logging…", never wrong and never with "+1"; a marker dated before `T` expires (C7) | G7b |
+| R-W4 | An interrupted command keeps today's counts uncertain until the app is opened or a later coordinator job recovers it. After a process death, the tapped instance shows "Logging…" until the next render | uncertain or "Logging…", never wrong and never with "+1"; **(13E1)** a marker no longer expires by date (C7): it stays until recovery | G7b |
 | R-W5 | An in-app commit followed by a process death or publish failure, before its snapshot write, leaves a render one action older (dated) | the next launch, resume, pause or widget command republishes; a "+1" from it is refused (H7) | G6, G7b |
-| R-W6 | A failed reminder reconciliation after a widget commit leaves today's earlier Hydration Coach plan until the next reconcile | today only; constant text with no count; the next launch, resume or command re-plans from storage | G7b |
+| R-W6 | A failed reminder reconciliation after a widget commit leaves today's earlier Hydration Coach plan until the next reconcile. **(13E1)** A process death inside `reconcile` (K7) can leave no pending reminder until then (cancel, then schedule); the same holds for an in-app reconcile | today only; constant text with no count; the next launch, resume or command re-plans from storage | G7b |
 | R-W7 | Launcher-specific token handling (double dispatch, stale tokens, one-shot) | P20 and P22 per tested launcher; RG holds whatever the launcher does (H5, M7). With `FLAG_UPDATE_CURRENT`, an outdated view can log one glass on the stored value | 13E1 |
 | R-W8 | Physical-device and OEM behaviour (OxygenOS launcher, lock screen, hub, battery manager) | NOT RUN until the owner authorizes each device; never recorded as PASS | 13E1, 13H, 13I |
 | R-W9 | A command that dies after its marker consumed the token logs nothing or one glass; if nothing, the tap is lost | never two; shown as uncertain, then as the stored value; the user taps the new render again | G7a |
-| R-W10 | A command's job that outlives the broadcast's time limit may be frozen or killed by the system | the marker stays; uncertain until recovery (M5); never repeated | 13E1 (P3) |
+| R-W10 | A command's job that outlives the broadcast's time limit may be frozen or killed by the system | the marker stays; uncertain until recovery (M5); never repeated. **(13E1)** observed: soft timeout → guard → freeze (API 36) or kill (API 34, contended host); no write lost or doubled | 13E1 (P3) |
 
 ## 8. Lifecycle and stale states (both widgets)
 
@@ -789,7 +868,7 @@ user as solved.
 | Time zone change | unchanged | entry of the new local date, or stale |
 | Restore / Restart / deletion | deleted first, rewritten after | "Open NextRep", then the new state |
 | App data cleared / uninstall | removed | unavailable / removed by the launcher |
-| Force-stop | unchanged | last render until the app is opened |
+| Force-stop | unchanged | last render; **(13E1)** a tap still runs (§ 6.8) |
 | Reboot | unchanged | last render; refresh per P7 |
 | Widget command interrupted (process death) | unchanged or rewritten; marker present | uncertain until a coordinator job recovers it from the database (§ 6.6.1) |
 | Snapshot write failed after a widget commit | unchanged; marker present | "Glass logged · Open NextRep to refresh", then uncertain (O4) |
@@ -857,7 +936,7 @@ user as solved.
 |---|---|---|---|---|---|
 | RO1 | S | The provider works `exported="false"`, or exported with `BIND_APPWIDGET` | P1, P2 on the emulator | A13 | OxygenOS launcher (physical: NOT RUN until authorized) |
 | RO2 | D | Renders only from the snapshot: no database, no day arithmetic, no rule in Kotlin | probe source inspection | A1, A2, A12 | — |
-| RO3 | D | Honest staleness: dated renders; no entry for `T` → stale; malformed → unavailable; marker dated `T` → today's count uncertain; snapshots written only by serial jobs | midnight re-render and stale state on the emulator | A3, A4, A10, A15 | matrix |
+| RO3 | D | Honest staleness: dated renders; no entry for `T` → stale; malformed → unavailable; a marker (**(13E1)**: any date) → today's count uncertain; snapshots written only by serial jobs | midnight re-render and stale state on the emulator | A3, A4, A10, A15 | matrix |
 | RO4 | D | The snapshot is deleted before restore, Restart, deletion and Cancel Setup | — | A5, A6 | matrix |
 | RO5 | P | `home_screen` only; never offered on the lock screen or hub | P8 on the emulator | A8, A9 | OxygenOS (physical: NOT RUN until authorized) |
 | RO6 | P | Snapshot and marker are not in a device backup | `bmgr` local transport | A7 | — |
@@ -960,7 +1039,7 @@ never as PASS.
 |---|---|
 | A1 | The snapshot is a pure function of the stored data and `T`; a test compares every field with Today's read model for generated Arcs (rolling, seasonal, late join, paused, ended, completed, Minimum Day) |
 | A2 | Day titles equal `dayTitle(positionOn(date))` for every horizon date, including across a scheduled pause |
-| A3 | No entry for `T` → stale text, never counts; a marker dated `T` → today's count replaced by "Open NextRep to update"; a marker dated before `T` ignored |
+| A3 | No entry for `T` → stale text, never counts; a marker → today's count replaced by "Open NextRep to update" (**(13E1)**: any date; a marker dated before `T` is no longer ignored) |
 | A4 | Malformed, oversized or other-format snapshot → unavailable |
 | A5 | The snapshot is rewritten on every trigger of § 5.4 (widget tests over `_RoutedAppState`) |
 | A6 | Restore, Restart, deletion and Cancel Setup delete it before changing data |
@@ -1009,7 +1088,7 @@ never as PASS.
 | W29 | K4–K6: exactly one glass stored; never "Couldn't log"; uncertain until recovered; a send of the tapped token afterwards commits nothing |
 | W30 | F1 (snapshot write error after a commit): "Glass logged · Open NextRep to refresh", no count, no "+1", marker kept; the next coordinator job clears it with the stored value |
 | W31 | K7 and F2 (reminder reconciliation interrupted or failing after a commit): the log stands and is shown as logged; the next launch or resume re-plans Hydration Coach from storage (the pending list equals the plan computed from storage); the plugin's pending list is never corrupt |
-| W32 | The uncertain state hides "+1", names no failure and only opens NextRep; a marker dated before `T` doesn't affect today's render |
+| W32 | The uncertain state hides "+1", names no failure and only opens NextRep; **(13E1)** a marker of any date keeps today uncertain until recovery |
 | W33 | A marker write failure refuses the command before the transaction; nothing is stored |
 | W34 | A1 only: a hand-over without a reply is an unknown outcome; its job stays open until that engine reports or is destroyed, and the command never runs in another engine |
 | W35 | **ABA.** After a widget commit, a consumed render version is brought back by V1 (three writes in one second, fake clock), V2 (clock set back to the version's second, then Today "−") and V3 (a restore with kept ids). The consumed token sent again commits nothing; a companion test shows that the version check alone would have accepted it |
@@ -1017,7 +1096,7 @@ never as PASS.
 | W37 | **Error classification.** Errors before the first write → O2 ("Couldn't log a glass", nothing stored). Errors at or after the first write, at `COMMIT`, or a lost or late engine reply → O6: never "Couldn't log", never repeated, the stored value after the read once the transaction ended |
 | W38 | **Refresh during a command.** Publish requests from launch, resume, pause, `arcRefreshProvider`, `arcResolutionProvider`, `arcsChangedProvider` and midnight, issued while a command is held at each point from its marker to its deletion, run only after the command's job ends. They never delete its marker, and the widgets stay uncertain meanwhile; the final snapshot equals storage |
 | W39 | A marker is deleted only by a job that published a snapshot built from a read made in that job after the marker's transaction ended (event-order trace). Every publish that deletes a marker carries a new token, and a P job that deletes one reconciles reminders |
-| W40 | **Stale views during uncertainty.** Any token delivered while a marker dated `T` exists opens no transaction, recovers from storage and writes nothing |
+| W40 | **Stale views during uncertainty.** Any token delivered while a marker exists (**(13E1)**: any date) opens no transaction, recovers from storage and writes nothing |
 | W41 | **Publication order.** A slow snapshot build overlapped by a command and a Today commit never overwrites the newer snapshot (delayed builder) |
 | W42 | Invalidations requested during a command run after its job; afterwards no old token or session id writes |
 | W43 | Providers, launcher updates and the midnight alarm never write or delete the snapshot or the marker (JVM test over the provider) |

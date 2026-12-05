@@ -181,6 +181,45 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
 - Exit: the probe report; the owner's Gate 13E1 decision (13E3 path or
   fallback); probe code removed; CI green; review; merge (docs only).
 
+**13E1 outcome (5 December 2026, proposed; [PHASE_13E1.md](PHASE_13E1.md)).**
+These are feasibility verdicts on debug builds and emulators, not
+production qualification:
+
+- **Arc Progress widget: GO** for 13E2. RO1, RO2, RO3, RO5, RO6, RO7
+  and RO8 are PASS at stage E on API 24, 26, 31, 34 and 36; OxygenOS is
+  NOT RUN.
+- **Interactive Quick Hydration widget: GO** for 13E3, for the design as
+  corrected in [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md)
+  revision 4:
+  - all of Q1–Q15 are PASS at stage E;
+  - the approved wording alone fails mandatory conditions A and B, so
+    without the corrections the verdict is NO-GO and the "Open Water"
+    fallback applies.
+- **Architecture:** A2, one cached engine per process. Providers and the
+  action receiver are `exported="false"`; S3 render tokens;
+  `FLAG_CANCEL_CURRENT`.
+- **Evidence-driven corrections for 13E2 and 13E3:**
+  - any command marker blocks every command, so there is no date expiry;
+  - "+1" only for a snapshot generated today with a stamped Water entry;
+  - a command date other than `generatedOn` is refused before its
+    marker;
+  - an H2 bound-widget check and M8 cancellation in `onDeleted`;
+  - H9 as a persisted state;
+  - the goAsync guard off the main thread;
+  - a narrow layout below API 31;
+  - a re-render on time and time zone changes (to be proven in 13E2).
+- **Future dependencies:**
+  - 13E2 builds the coordinator's P and X jobs and the Arc provider, so
+    the component count goes 19 → 20 (or 21);
+  - the CI exported-component allowlist and the exact component count
+    land with 13E2;
+  - 13E3, if GO, adds the Hydration provider and the action receiver
+    (22 or 23 components);
+  - the OnePlus OxygenOS lock-screen and hub check needs the owner's
+    authorization and is **required** before interactive logging ships;
+  - Gate 13E1 is the owner's decision; nothing is authorized by this
+    record.
+
 ### 13C: core screen improvements
 
 - The priorities of [UI_UX_V1_4_SPEC.md § 6](UI_UX_V1_4_SPEC.md#6-screen-redesign-priorities),
