@@ -34,7 +34,8 @@ class ReleaseErrorPanel extends StatelessWidget {
                 Text(
                   'Something went wrong. Please try again.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: colors.textSecondary),
                 ),
               ],
             ),

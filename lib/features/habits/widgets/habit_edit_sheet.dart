@@ -5,6 +5,7 @@ import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/progress/habit_tracking_service.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/widgets/winter_snack.dart';
 
 /// Edits a habit's name and goals. Pops the [HabitEdit] to save, or null.
 ///
@@ -71,11 +72,7 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
     if (picked == null || !mounted) return;
     final time = NightTime.tryClock(picked.hour, picked.minute);
     if (time == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Pick a time between 18:00 and 05:59.')),
-        );
+      showWinterSnack(context, 'Pick a time between 18:00 and 05:59.');
       return;
     }
     setState(() => _target = _minimum = time.value);

@@ -11,6 +11,7 @@ import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
 import 'focus_guard_controller.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Chooses the apps Focus Guard measures: apps with a launcher entry,
 /// searchable, several at once, up to [FocusGuardRules.maxSelectedApps].
@@ -66,9 +67,7 @@ class _FocusGuardAppPickerScreenState
       case ActionSuccess():
         Navigator.of(context).pop();
       case ActionFailure(:final failure):
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(userMessageFor(failure))));
+        showWinterSnack(context, userMessageFor(failure));
     }
   }
 

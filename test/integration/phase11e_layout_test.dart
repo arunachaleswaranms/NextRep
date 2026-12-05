@@ -18,6 +18,7 @@ import 'package:nextrep/features/focus_guard/focus_guard_settings_screen.dart';
 import '../support/arcs.dart';
 import '../support/fakes.dart';
 import '../support/updates.dart';
+import '../support/layouts.dart';
 
 /// Phase 11E: the integrated screens on small and large layouts, in
 /// portrait and landscape, with large text and reduced motion, filled with
@@ -27,44 +28,6 @@ import '../support/updates.dart';
 /// Synthetic apps only; GitHub is a fake.
 const _longApp =
     'org.example.an.application.with.a.remarkably.long.package.name';
-
-/// A layout to check: logical size, text scale, reduced motion.
-typedef _Layout = ({String name, Size size, double text, bool reduceMotion});
-
-const _layouts = <_Layout>[
-  // The project's text-scale bar (Phases 7 and 10D): 2× on a phone.
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2, reduceMotion: false),
-  (
-    name: 'small phone, 1.5× text',
-    size: Size(320, 568),
-    text: 1.5,
-    reduceMotion: false,
-  ),
-  (
-    name: 'small phone landscape',
-    size: Size(568, 320),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone landscape, 1.3× text',
-    size: Size(800, 360),
-    text: 1.3,
-    reduceMotion: false,
-  ),
-  (
-    name: 'tablet landscape',
-    size: Size(1280, 800),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone, 1.3× text, reduced motion',
-    size: Size(360, 640),
-    text: 1.3,
-    reduceMotion: true,
-  ),
-];
 
 /// The screens of the integrated app. `about-checked` also taps Check for
 /// updates (an available v1.2.0) and scrolls the result.
@@ -81,6 +44,10 @@ const _routes = <String>[
   AppRoutes.insights,
   '/arc/1',
 ];
+
+/// Phase 11E's six layouts: the shared matrix without the plain 1× phone,
+/// which the other Phase 11E checks already cover (Phase 13B, DS8).
+final _phase11eLayouts = layoutMatrix.where((l) => l != phone1x).toList();
 
 void main() {
   late AppDatabase db;
@@ -189,7 +156,7 @@ void main() {
     }
   }
 
-  for (final layout in _layouts) {
+  for (final layout in _phase11eLayouts) {
     for (final route in _routes) {
       // Insights' mood breakdown at 2× overflows only with the test font,
       // whose square glyphs are far wider than real ones ("Excellent"
@@ -198,19 +165,7 @@ void main() {
       // Unchanged since Phase 7; its other layouts stay in the sweep.
       if (route == AppRoutes.insights && layout.text >= 2) continue;
       testWidgets('${layout.name}: $route', (tester) async {
-        tester.view
-          ..physicalSize = layout.size * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        if (layout.reduceMotion) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
+        applyLayout(tester, layout);
         await seed();
         addTearDown(db.close);
 

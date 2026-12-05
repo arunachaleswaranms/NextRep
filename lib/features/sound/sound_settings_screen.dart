@@ -17,6 +17,7 @@ import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'sound_origin_scope.dart';
 import 'sound_settings_controller.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// The wording of Sound & Feedback (ARC_CONTROL_SPEC § 8.4, § 9.12). The
 /// set names are pending the owner's Gate G decision.
@@ -87,9 +88,7 @@ class _SoundSettingsScreenState extends ConsumerState<SoundSettingsScreen>
     final result = await ref.read(soundSettingsProvider.notifier).save(change);
     if (!mounted) return false;
     if (result is ActionFailure) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text(SoundCopy.saveFailed)));
+      showWinterSnack(context, SoundCopy.saveFailed);
       return false;
     }
     return true;
@@ -159,7 +158,9 @@ class _SoundSettingsScreenState extends ConsumerState<SoundSettingsScreen>
       padding: const EdgeInsets.all(WinterSpacing.md),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(
+            maxWidth: WinterLayout.contentMaxWidth,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -266,7 +267,7 @@ class _ThemeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final stacked = WinterLayout.isLargeText(context);
     final name = SoundCopy.name(theme);
     final radio = RadioListTile<SoundTheme>(
       key: ValueKey('sound-${theme.name}'),
@@ -316,7 +317,6 @@ class _ThemeRow extends StatelessWidget {
               TextButton.icon(
                 key: ValueKey('preview-${theme.name}'),
                 onPressed: enabled ? onPreview : null,
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 icon: const Icon(Icons.play_arrow_rounded),
                 label: const Text('Play'),
               ),

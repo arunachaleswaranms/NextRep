@@ -59,7 +59,7 @@ class HabitToggleTile extends StatelessWidget {
   final bool dragging;
 
   /// Above this text scale the switch and menu move under the title.
-  static const stackedTextScale = 1.3;
+  static const stackedTextScale = WinterLayout.largeTextScale;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +81,7 @@ class HabitToggleTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(habit.title, style: text.titleMedium),
-          const SizedBox(height: 2),
+          const SizedBox(height: WinterSpacing.xxs),
           Text(goals, style: text.bodyMedium),
           if (isBedtimeCheckIn(habit))
             Text(
@@ -194,7 +194,7 @@ class _DragHandle extends StatelessWidget {
         container: true,
         label: SetupLabels.reorderHandle(habit),
         child: SizedBox.square(
-          dimension: 48,
+          dimension: WinterSizes.minTarget,
           child: Icon(
             Icons.drag_indicator_rounded,
             color: context.winter.textSecondary,

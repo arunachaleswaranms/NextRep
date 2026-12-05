@@ -35,10 +35,7 @@ class TrophyButton extends ConsumerWidget {
       excludeSemantics: true,
       child: TextButton.icon(
         onPressed: open,
-        style: TextButton.styleFrom(
-          foregroundColor: colors.celebration,
-          minimumSize: const Size(48, 48),
-        ),
+        style: TextButton.styleFrom(foregroundColor: colors.celebration),
         icon: const Icon(Icons.emoji_events_rounded),
         label: Text(count ?? ''),
       ),

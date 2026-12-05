@@ -21,6 +21,7 @@ import '../arc_pause/pause_labels.dart';
 import 'journal_controller.dart';
 import 'widgets/reflection_editor.dart';
 import 'widgets/reflection_entry_card.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// The Journal: nightly reflections, newest first. Without [sessionId] it
 /// is the active arc's tab, where today's reflection can be written; with
@@ -69,16 +70,11 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
     if (result case ActionSuccess(:final value)) {
       unawaited(Haptics.reflectionSaved());
       setState(() => _editing = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              value.created ? 'Reflection saved' : 'Reflection updated',
-            ),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      showWinterSnack(
+        context,
+        value.created ? 'Reflection saved' : 'Reflection updated',
+        duration: const Duration(seconds: 2),
+      );
     }
     return result;
   }
@@ -178,9 +174,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                       dayNumber: view.dayNumberOf(today.date),
                       trailing: TextButton(
                         onPressed: () => setState(() => _editing = true),
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
                         child: const Text(
                           'Edit',
                           semanticsLabel: "Edit today's reflection",

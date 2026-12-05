@@ -183,7 +183,6 @@ class _ReflectionEditorState extends State<ReflectionEditor> {
           if (widget.onCancel != null)
             TextButton(
               onPressed: _saving ? null : widget.onCancel,
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               child: const Text('Cancel'),
             ),
         ],

@@ -156,12 +156,12 @@ class _Review extends ConsumerWidget {
 
     final edit = empty
         ? PrimaryButton(label: SetupLabels.editSetup, onPressed: onEdit)
-        : OutlinedButton(
-            onPressed: onEdit,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+        : SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: onEdit,
+              child: const Text(SetupLabels.editSetup),
             ),
-            child: const Text(SetupLabels.editSetup),
           );
 
     return LayoutBuilder(
@@ -220,12 +220,12 @@ class _Review extends ConsumerWidget {
             const SizedBox(height: WinterSpacing.sm),
             edit,
             const SizedBox(height: WinterSpacing.sm),
-            OutlinedButton(
-              onPressed: onSave,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: onSave,
+                child: const Text(SetupLabels.saveForLater),
               ),
-              child: const Text(SetupLabels.saveForLater),
             ),
           ],
         );

@@ -551,6 +551,12 @@ Dependencies and gates: [V1_4_ROADMAP.md](V1_4_ROADMAP.md#dependencies).
 
 ## M. Gate 13A owner decisions
 
+**Outcome (recorded in § R):** after the independent review and
+re-review, PR #34 was merged and the owner authorized Phase 13B on the
+basis of the recommendations below. That is a **planning approval**: it
+authorizes no other implementation phase and qualifies nothing for
+production. The text below is kept as it was written for the gate.
+
 **Nothing below is approved.** The owner accepted the broad product
 direction and the planning candidates. Each decision here is a
 recommendation that waits for the owner after independent review. No
@@ -972,3 +978,61 @@ unknown-outcome rule. Every Gate 13A decision remains pending.
   recovers it (R-W4).
 - Neither the single-engine architecture (Q2) nor S3's serial
   coordinator is proven before 13E1.
+
+## R. Gate 13A outcome: review, merge and Phase 13B authorization
+
+Recorded in Phase 13B ([PHASE_13B.md](PHASE_13B.md)) on 4 December 2026.
+
+| Item | Record | Evidence |
+|---|---|---|
+| Independent review | Completed. The review of revision 1 raised F1–F4 (§ P); the re-review of revision 2 accepted F3 and F4 and substantially accepted F1 and F2, with two residual points resolved in revision 3 (§ Q). F1–F4 are corrected **at specification level only**: nothing was implemented or probed | § P, § Q |
+| Reviewed final PR head | `7c4319de9f79d4f6caa31322eda65dea79377c8f`; PR-head CI run [47397564557](https://github.com/arunachaleswaranms/NextRep/actions/runs/47397564557): both jobs passed | `gh run view 47397564557` |
+| Merge | PR #34 squash-merged **2026-12-04 19:16:00 UTC** as `751df2fc2160d5e80253cf63ef138a81b6611017` | `gh pr view 34` |
+| Post-merge CI | Run [47406495451](https://github.com/arunachaleswaranms/NextRep/actions/runs/47406495451) (push to `main`, head `751df2f`): "Format, analyze and test" ✓ (19:37:33 UTC), "Android builds and permission audit" ✓ (19:44:58 UTC) | `gh run view 47406495451` |
+| Owner authorization | The owner approved proceeding with **Phase 13B** (design system and shared UI foundations) after the review and merge. No other v1.4 phase (13E1, 13C, 13D or later) is authorized by this record | the owner's Phase 13B brief |
+
+**Nature of the approval.** Gate 13A is a **planning approval**: the
+direction, scope and phase order of § M stand as the plan. It is not an
+implementation approval for any phase other than 13B, and it is not a
+production qualification of anything. Each later phase keeps its own
+gate, and v1.4.0's release keeps its own qualification (13I).
+
+**Recommended decisions and their status** (as recommended in § M; the
+owner's authorization of 13B proceeds on this basis):
+
+| # | Decision | Status after Gate 13A |
+|---|---|---|
+| G1 | v1.4.0 theme and committed / conditional / deferred scope | GO (planning) |
+| G2 | UI/UX redesign scope P1–P11 | GO (planning); implemented in 13C / 13D, each with its own gate |
+| G2a | "Log to goal" | **DEFERRED** to v1.5 |
+| G3 | Navigation: `/settings` hub, `/settings/hydration` | GO (planning); 13D |
+| G4 | Design-system direction | GO; **implemented in 13B** |
+| G5 | Contextual-help behaviour | GO; component in 13B, content in 13D |
+| G6 | Arc Progress widget | GO after 13E1's component findings; not authorized yet |
+| G7 | Interactive Quick Hydration widget | **CONDITIONAL** on Gate 13E1 (Q1–Q15 at every stage, G7a, G7b) |
+| G7a / G7b | Widget replay semantics (render token) / uncertain outcomes and marker ownership | GO only if G7 proceeds; to be shown at 13E1 |
+| G8, G9 | Widget implementation strategy; widget privacy | GO (planning); 13E1 / 13E2 |
+| G10, G10b | Weekly Focus rules; history under clock rollback | GO only if Weekly Focus ships |
+| G11 | Weekly Focus persistence (schema v8, backup format 5) | **CONDITIONAL** on the scope decision at Gate 13E3 |
+| G12 | Focus Guard reliability J1–J5 | GO (planning); 13D |
+| G13 | Optional encrypted backups | **DEFERRED** (a separate feasibility phase) |
+| G14 | Accessibility and technical debt | GO (planning); physical items only with explicit authorization |
+| G15 | Phase order `13A → 13B → 13E1 → 13C → 13D → 13E2 → 13E3 → 13F → 13G → 13H → 13I` | GO (planning) |
+
+### R.1 Mandatory additional probe conditions for Phase 13E1
+
+Carried forward with the authorization, as **future qualification
+requirements only**. Nothing was implemented or probed in 13A or 13B;
+13B does not touch Android widgets. Each must be shown at the 13E1
+probe stage, alongside Q1–Q15 of
+[ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive),
+or interactive logging stays out of v1.4.0:
+
+1. An outstanding command marker across midnight, a timezone change or
+   a clock rollback must never let a consumed render token become
+   reusable.
+2. Future-dated snapshot entries must never authorize logging without
+   validated current-day state.
+3. A stale launcher view cannot bypass unresolved command recovery.
+
+NOT RUN is never PASS for these, as for Q1–Q15.

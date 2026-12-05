@@ -12,6 +12,7 @@ class WinterColors extends ThemeExtension<WinterColors> {
     required this.surface,
     required this.surfaceElevated,
     required this.outline,
+    required this.controlOutline,
     required this.textPrimary,
     required this.textSecondary,
     required this.accent,
@@ -42,6 +43,7 @@ class WinterColors extends ThemeExtension<WinterColors> {
     surface: Color(0xFF111A2E),
     surfaceElevated: Color(0xFF1A2642),
     outline: Color(0xFF26355A),
+    controlOutline: Color(0xFF63769E),
     textPrimary: Color(0xFFF2F6FF),
     textSecondary: Color(0xFF8D9BB8),
     accent: Color(0xFF4C9BFF),
@@ -66,6 +68,19 @@ class WinterColors extends ThemeExtension<WinterColors> {
     ember: Color(0xFFFF7A3D),
   );
 
+  /// The palette when the platform asks for more contrast
+  /// (`MediaQuery.highContrastOf`; spec § 4.1): glass surfaces become the
+  /// opaque [surface], and card borders and outlines become a colour of at
+  /// least 3:1 on both [surface] and [background] (3.81:1 and 4.31:1), the
+  /// calendar's rule extended. Everything else is [night], unchanged.
+  ///
+  /// [controlOutline] is already 3:1 in [night], so it is the same here.
+  static final highContrast = night.copyWith(
+    glass: night.surface,
+    glassBorder: const Color(0xFF63769E),
+    outline: const Color(0xFF63769E),
+  );
+
   /// App background (deep navy / near-black).
   final Color background;
 
@@ -77,7 +92,18 @@ class WinterColors extends ThemeExtension<WinterColors> {
 
   /// Surfaces raised above [surface] (sheets, pressed states).
   final Color surfaceElevated;
+
+  /// Decorative hairlines: badge rims, the Journey's not-reached days.
+  /// Nothing needs it to be seen to work out what a control is.
   final Color outline;
+
+  /// The edge a control can't be told apart without (spec § 10 X2): an
+  /// unselected switch's track, an outlined text field, the segmented
+  /// button, the time picker's AM/PM box. At least 3:1 on everything a
+  /// control sits on: 4.31:1 on [background], 3.81:1 on [surface], 3.48:1 on
+  /// a glass card over the horizon and 3.30:1 on [surfaceElevated]. The
+  /// theme gives it to Material as `ColorScheme.outline` (Phase 13B, F2).
+  final Color controlOutline;
   final Color textPrimary;
   final Color textSecondary;
 
@@ -144,6 +170,7 @@ class WinterColors extends ThemeExtension<WinterColors> {
     Color? surface,
     Color? surfaceElevated,
     Color? outline,
+    Color? controlOutline,
     Color? textPrimary,
     Color? textSecondary,
     Color? accent,
@@ -172,6 +199,7 @@ class WinterColors extends ThemeExtension<WinterColors> {
     surface: surface ?? this.surface,
     surfaceElevated: surfaceElevated ?? this.surfaceElevated,
     outline: outline ?? this.outline,
+    controlOutline: controlOutline ?? this.controlOutline,
     textPrimary: textPrimary ?? this.textPrimary,
     textSecondary: textSecondary ?? this.textSecondary,
     accent: accent ?? this.accent,
@@ -205,6 +233,7 @@ class WinterColors extends ThemeExtension<WinterColors> {
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceElevated: Color.lerp(surfaceElevated, other.surfaceElevated, t)!,
       outline: Color.lerp(outline, other.outline, t)!,
+      controlOutline: Color.lerp(controlOutline, other.controlOutline, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
@@ -231,21 +260,129 @@ class WinterColors extends ThemeExtension<WinterColors> {
   }
 }
 
-/// Spacing scale (logical pixels).
+/// Spacing scale (logical pixels): 2, 4, 8, 12, 16, 24, 32 and 48.
 abstract final class WinterSpacing {
+  /// Hairline gaps, e.g. between a title and its subtitle.
+  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
+
+  /// Between [sm] and [md] (the old `sm + 2` and the ring's inset).
+  static const double smd = 12;
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
   static const double xxl = 48;
+
+  /// Side gutter of the four tab screens (spec § 4.3).
+  static const double gutterDense = md;
+
+  /// Side gutter of pushed screens: settings, forms, flows and sheets.
+  static const double gutterComfortable = lg;
 }
 
-/// Corner radii.
+/// Layout constants shared by every screen.
+abstract final class WinterLayout {
+  /// The widest a column of content grows on tablets and in landscape.
+  static const double contentMaxWidth = 600;
+
+  /// Above this text scale, side-by-side rows stack (one rule everywhere).
+  static const double largeTextScale = 1.3;
+
+  /// Whether the platform text scale is above [largeTextScale].
+  static bool isLargeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(1) > largeTextScale;
+}
+
+/// Corner radii: named steps, with the original names kept as aliases.
 abstract final class WinterRadii {
-  static const double card = 20;
-  static const double button = 16;
+  static const double xs = 8;
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+
+  /// The Today hero.
+  static const double xl = 24;
+
+  /// Bottom sheets and dialogs (the Material 3 value, made explicit).
+  static const double sheet = 28;
+
+  /// Glass cards ([lg]).
+  static const double card = lg;
+
+  /// Buttons ([md]).
+  static const double button = md;
   static const double pill = 999;
+}
+
+/// Opacity steps for tints over the scene and glass (spec § 4.1). The
+/// scene and share art keep their own values.
+abstract final class WinterOpacity {
+  /// A quiet tinted fill, e.g. behind a status chip.
+  static const double tintFill = 0.14;
+
+  /// A selected tinted fill.
+  static const double tintSelected = 0.28;
+
+  /// A coloured border on a tinted fill.
+  static const double accentBorder = 0.7;
+
+  /// A dark scrim behind text over the scene.
+  static const double scrim = 0.55;
+
+  /// The navigation bar's selected pill ([WinterColors.accentSecondary]):
+  /// 3.22:1 on the bar, with the selected icon 3.96:1 on it (F2).
+  static const double selectedIndicator = 0.45;
+}
+
+/// Component sizes (logical pixels).
+abstract final class WinterSizes {
+  /// The smallest touch target (Android's guideline).
+  static const double minTarget = 48;
+
+  /// A primary (filled) action.
+  static const double primaryAction = 56;
+
+  /// The icon of an empty, loading or failure state.
+  static const double stateIcon = 40;
+
+  /// A spinner inside a button.
+  static const double buttonSpinner = 20;
+
+  /// A spinner that stands for an area (a sheet, a section).
+  static const double areaSpinner = 32;
+
+  /// Stroke of every spinner.
+  static const double spinnerStroke = 2.4;
+
+  /// Height of a linear progress bar.
+  static const double progressBar = 6;
+
+  /// Width of the keyboard focus ring ([WinterFocus]).
+  static const double focusRing = 2;
+}
+
+/// The keyboard focus ring (spec § 10 X2, X7; Phase 13B, F2).
+///
+/// Material shows keyboard focus as a 10–12 % tint, about 1.2–1.6:1 on
+/// these dark surfaces. The ring is [WinterColors.textPrimary], 2 dp:
+/// 16:1 on [WinterColors.surface] and at least 13.8:1 on anything a
+/// control sits on. It shows only while a hardware keyboard drives focus,
+/// like Material's own highlight; touch never shows it.
+abstract final class WinterFocus {
+  /// Whether focus is being shown (a keyboard is in use).
+  static bool get showing =>
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  /// The ring drawn on a control's edge (inside it).
+  static BorderSide ring(WinterColors colors) =>
+      BorderSide(color: colors.textPrimary, width: WinterSizes.focusRing);
+
+  /// The ring drawn just outside a control's edge, so it sits on what is
+  /// around the control (a filled button's own colour can't carry 3:1 with
+  /// both the button and its background).
+  static BorderSide outerRing(WinterColors colors) =>
+      ring(colors).copyWith(strokeAlign: BorderSide.strokeAlignOutside);
 }
 
 /// Habit accent colours, keyed by `Habit.iconKey`: colourful but

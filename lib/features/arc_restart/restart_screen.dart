@@ -18,6 +18,7 @@ import '../history/arc_history_controller.dart';
 import 'restart_actions.dart';
 import 'restart_labels.dart';
 import 'typed_word_field.dart';
+import '../../shared/widgets/loading_view.dart';
 
 /// "Restart with this setup" (ARC_CONTROL_SPEC § 9.9), and the success
 /// screen of § 9.10 once the restart has committed with Keep selected.
@@ -230,7 +231,9 @@ class _RestartScreenState extends ConsumerState<RestartScreen> {
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(
+                    maxWidth: WinterLayout.contentMaxWidth,
+                  ),
                   child: outcome != null
                       ? _Success(outcome: outcome, onToday: _close)
                       : Column(
@@ -263,9 +266,6 @@ class _RestartScreenState extends ConsumerState<RestartScreen> {
                 ),
                 const SizedBox(height: WinterSpacing.md),
                 OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                  ),
                   onPressed: _load,
                   child: const Text(RestartCopy.retry),
                 ),
@@ -273,7 +273,7 @@ class _RestartScreenState extends ConsumerState<RestartScreen> {
             : const [
                 Padding(
                   padding: EdgeInsets.all(WinterSpacing.lg),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: LoadingView.inline()),
                 ),
               ],
       );
@@ -284,7 +284,6 @@ class _RestartScreenState extends ConsumerState<RestartScreen> {
         ..._details(context, preview),
         const SizedBox(height: WinterSpacing.md),
         TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: _busy ? null : _close,
           child: const Text(RestartCopy.cancel),
         ),
@@ -503,7 +502,6 @@ class _Success extends ConsumerWidget {
         PrimaryButton(label: RestartCopy.goToToday, onPressed: onToday),
         const SizedBox(height: WinterSpacing.sm),
         TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: () => context.push(AppRoutes.arc(ended.id)),
           child: Row(
             mainAxisSize: MainAxisSize.min,

@@ -114,9 +114,6 @@ class OnboardingScreen extends StatelessWidget {
                 Center(
                   child: TextButton.icon(
                     onPressed: () => context.push(AppRoutes.dataBackup),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
                     icon: const Icon(Icons.settings_backup_restore_rounded),
                     label: const Text('Restore from a backup'),
                   ),

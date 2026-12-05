@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'winter_focus_ring.dart';
 
 /// Rounded glass surface used for list rows and panels over the scene.
 ///
@@ -44,21 +45,28 @@ class WinterCard extends StatelessWidget {
             ),
         ],
       ),
-      child: Material(
-        color: colors.glass,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: highlighted
-                ? glow.withValues(alpha: 0.75)
-                : colors.glassBorder,
-            width: highlighted ? 1.4 : 1,
+      // A tappable card shows keyboard focus as the ring, in place of its
+      // edge (F2); Material's focus tint alone is about 1.4:1 on the glass.
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => Material(
+          color: colors.glass,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side:
+                ring ??
+                BorderSide(
+                  color: highlighted
+                      ? glow.withValues(alpha: 0.75)
+                      : colors.glassBorder,
+                  width: highlighted ? 1.4 : 1,
+                ),
           ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            focusNode: focusNode,
+            onTap: onTap,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );

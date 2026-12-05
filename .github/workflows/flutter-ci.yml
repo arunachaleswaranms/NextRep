@@ -187,6 +187,17 @@ jobs:
           test/features/phase7_lifecycle_test.dart
           test/features/phase7_accessibility_test.dart
 
+      - name: Design system tests (Phase 13B - tokens, on-colours, high contrast, type roles, components, contextual help, source scans, guidelines, layouts, control contrast and focus rings)
+        run: >-
+          flutter test
+          test/app/design_system_theme_test.dart
+          test/app/design_system_source_test.dart
+          test/app/control_contrast_test.dart
+          test/shared/design_system_components_test.dart
+          test/shared/contextual_help_test.dart
+          test/features/share/share_card_pill_test.dart
+          test/integration/design_system_screens_test.dart
+
       - name: All tests
         run: flutter test
 

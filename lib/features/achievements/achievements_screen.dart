@@ -10,6 +10,7 @@ import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
+import '../../shared/widgets/winter_progress_bar.dart';
 import 'achievements_controller.dart';
 import 'widgets/achievement_card.dart';
 
@@ -108,18 +109,11 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
                     style: text.headlineSmall,
                   ),
                   const SizedBox(height: WinterSpacing.sm),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(WinterRadii.pill),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween(end: board.unlockedCount / board.total),
-                      duration: context.motion.celebration,
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, _) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: 6,
-                        color: colors.celebration,
-                      ),
-                    ),
+                  WinterProgressBar(
+                    value: board.unlockedCount / board.total,
+                    semanticsLabel: 'Achievements unlocked',
+                    motion: WinterProgressMotion.celebration,
+                    color: colors.celebration,
                   ),
                   const SizedBox(height: WinterSpacing.sm),
                   Text(

@@ -9,6 +9,7 @@ import '../../../domain/winter_arc/arc_pause.dart';
 import '../../../domain/history/arc_history_service.dart';
 import '../../../domain/winter_arc/winter_arc_session.dart';
 import '../../../shared/formatting/arc_labels.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/widgets/winter_card.dart';
 import '../../arc_pause/pause_labels.dart';
 import '../../arc_restart/restart_labels.dart';
@@ -155,32 +156,12 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.winter;
     final tint = active ? colors.accentSecondary : colors.celebration;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: WinterSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(WinterRadii.pill),
-        border: Border.all(color: tint.withValues(alpha: 0.6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            active ? Icons.play_arrow_rounded : Icons.flag_rounded,
-            size: 14,
-            color: tint,
-          ),
-          const SizedBox(width: WinterSpacing.xs),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: tint, letterSpacing: 1.2),
-          ),
-        ],
-      ),
+    return StatusChip(
+      label: label,
+      color: tint,
+      icon: active ? Icons.play_arrow_rounded : Icons.flag_rounded,
+      labelStyle: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: tint, letterSpacing: 1.2),
     );
   }
 }

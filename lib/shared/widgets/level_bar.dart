@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
 import '../../domain/xp/level_rules.dart';
+import 'winter_progress_bar.dart';
 
 /// "Level N" with XP progress towards the next level. The bar animates
 /// between persisted values; it never decides anything.
@@ -40,18 +41,11 @@ class LevelBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: WinterSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(WinterRadii.pill),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: level.ratio),
-              duration: context.motion.celebration,
-              curve: Curves.easeOutCubic,
-              builder: (context, value, _) => LinearProgressIndicator(
-                value: value,
-                minHeight: 6,
-                color: colors.celebration,
-              ),
-            ),
+          WinterProgressBar(
+            value: level.ratio,
+            semanticsLabel: 'Level ${level.level} progress',
+            motion: WinterProgressMotion.celebration,
+            color: colors.celebration,
           ),
         ],
       ),

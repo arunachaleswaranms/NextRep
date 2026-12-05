@@ -11,6 +11,9 @@ import '../../domain/update/update_checker.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'about_controller.dart';
+import '../../shared/widgets/loading_view.dart';
+import '../../app/theme/winter_text.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// About NextRep: what it is, the installed version and build, a manual
 /// update check (Android), privacy, the official source and open-source
@@ -33,9 +36,7 @@ class AboutScreen extends ConsumerWidget {
   ) async {
     final opened = await ref.read(externalLinksProvider).open(page);
     if (opened || !context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(_browserProblem)));
+    showWinterSnack(context, _browserProblem);
   }
 
   @override
@@ -119,28 +120,28 @@ class AboutScreen extends ConsumerWidget {
                       style: text.bodySmall,
                     ),
                     const SizedBox(height: WinterSpacing.sm),
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          _open(context, ref, OfficialSource.repositoryPage),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _open(context, ref, OfficialSource.repositoryPage),
+                        icon: const Icon(Icons.open_in_new_rounded),
+                        label: const Text('Open on GitHub'),
                       ),
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      label: const Text('Open on GitHub'),
                     ),
                     const SizedBox(height: WinterSpacing.xs),
                     // Flutter's own page, built into the app: offline.
-                    TextButton.icon(
-                      onPressed: () => showLicensePage(
-                        context: context,
-                        applicationName: 'NextRep',
-                        applicationVersion: installed.value?.version,
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () => showLicensePage(
+                          context: context,
+                          applicationName: 'NextRep',
+                          applicationVersion: installed.value?.version,
+                        ),
+                        icon: const Icon(Icons.description_outlined),
+                        label: const Text('Open-source licenses'),
                       ),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                      ),
-                      icon: const Icon(Icons.description_outlined),
-                      label: const Text('Open-source licenses'),
                     ),
                   ],
                 ),
@@ -276,28 +277,32 @@ class _UpdatesCard extends StatelessWidget {
           Semantics(liveRegion: true, child: _CheckStatus(state: state)),
           const SizedBox(height: WinterSpacing.md),
           if (result case UpdateAvailable(:final releasePage)) ...[
-            FilledButton.icon(
-              onPressed: () => onOpen(releasePage),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => onOpen(releasePage),
+                style: context.buttons.compact,
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('View official release'),
               ),
-              icon: const Icon(Icons.open_in_new_rounded),
-              label: const Text('View official release'),
             ),
             const SizedBox(height: WinterSpacing.sm),
           ],
-          OutlinedButton.icon(
-            onPressed: running || !canCheck ? null : onCheck,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: running || !canCheck ? null : onCheck,
+              icon: running
+                  // The button already reads "Checking…".
+                  ? const ExcludeSemantics(
+                      child: LoadingView.inline(
+                        label: 'Checking for updates',
+                        size: LoadingSize.button,
+                      ),
+                    )
+                  : const Icon(Icons.refresh_rounded),
+              label: Text(running ? 'Checking…' : 'Check for updates'),
             ),
-            icon: running
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.2),
-                  )
-                : const Icon(Icons.refresh_rounded),
-            label: Text(running ? 'Checking…' : 'Check for updates'),
           ),
           const SizedBox(height: WinterSpacing.md),
           const _Note(
@@ -323,7 +328,6 @@ class _UpdatesCard extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: () => context.push(AppRoutes.dataBackup),
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               icon: const Icon(Icons.save_alt_rounded),
               label: const Text('Back up your data'),
             ),

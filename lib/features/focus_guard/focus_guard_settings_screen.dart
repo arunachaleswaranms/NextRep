@@ -16,6 +16,7 @@ import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'focus_guard_controller.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// "45 min", "1 h", "1 h 30 min".
 String formatBudget(int minutes) {
@@ -58,9 +59,7 @@ class _FocusGuardSettingsScreenState
   }
 
   void _snack(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showWinterSnack(context, message);
   }
 
   Future<void> _toggle(bool on) async {
@@ -296,7 +295,7 @@ class _UsageAccessCard extends StatelessWidget {
                       granted ? 'Allowed' : 'Not allowed',
                       style: text.titleMedium,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: WinterSpacing.xxs),
                     Text(
                       granted
                           ? "Focus Guard can measure today's time in your "
@@ -353,7 +352,7 @@ class _NotificationsCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(allowed ? 'On' : 'Off', style: text.titleMedium),
-                const SizedBox(height: 2),
+                const SizedBox(height: WinterSpacing.xxs),
                 Text(
                   allowed
                       ? 'Focus Guard can send its one reminder a day.'
@@ -452,7 +451,7 @@ class _BudgetCard extends StatelessWidget {
     final shown = formatBudget(minutes);
     // With large text, a budget such as "1 h 30 min" beside the title would
     // squeeze it into broken words, so the value moves under it instead.
-    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final stacked = WinterLayout.isLargeText(context);
     final value = Text(shown, style: text.titleMedium);
     return WinterCard(
       padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),

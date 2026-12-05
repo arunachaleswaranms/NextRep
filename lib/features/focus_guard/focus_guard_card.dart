@@ -8,6 +8,7 @@ import '../../domain/focus_guard/focus_guard_meter.dart';
 import '../../domain/focus_guard/focus_guard_service.dart';
 import '../../domain/focus_guard/today_usage.dart';
 import '../../shared/widgets/winter_card.dart';
+import '../../shared/widgets/winter_progress_bar.dart';
 import 'focus_guard_controller.dart';
 
 /// Focus Guard on Today: today's combined time in the chosen apps against
@@ -139,7 +140,7 @@ class _Message extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: text.titleMedium),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: WinterSpacing.xxs),
                   Text(message, style: text.bodyMedium),
                 ],
               ),
@@ -233,14 +234,14 @@ class _Meter extends StatelessWidget {
             const SizedBox(height: WinterSpacing.sm),
             Text(amount, style: text.headlineSmall),
             const SizedBox(height: WinterSpacing.xs),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(WinterRadii.pill),
-              child: LinearProgressIndicator(
-                value: meter.fraction,
-                minHeight: 6,
-                color: accent,
-                backgroundColor: colors.glassBorder,
-              ),
+            // Inside the card's one excluded node: the card's label above
+            // says the same in words.
+            WinterProgressBar(
+              value: meter.fraction,
+              semanticsLabel: 'Focus Guard time used today',
+              motion: WinterProgressMotion.none,
+              color: accent,
+              backgroundColor: colors.glassBorder,
             ),
             const SizedBox(height: WinterSpacing.sm),
             Text(detail, style: text.bodyMedium),

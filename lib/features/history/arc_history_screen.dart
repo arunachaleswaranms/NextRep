@@ -107,13 +107,13 @@ class ArcHistoryScreen extends ConsumerWidget {
                       0,
                     ),
                     sliver: SliverToBoxAdapter(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push(AppRoutes.insights),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(AppRoutes.insights),
+                          icon: const Icon(Icons.insights_rounded),
+                          label: const Text('Insights'),
                         ),
-                        icon: const Icon(Icons.insights_rounded),
-                        label: const Text('Insights'),
                       ),
                     ),
                   ),

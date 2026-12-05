@@ -12,6 +12,9 @@ import '../../shared/widgets/winter_background.dart';
 import '../summary/arc_removal.dart';
 import 'restart_labels.dart';
 import 'typed_word_field.dart';
+import '../../shared/widgets/loading_view.dart';
+import '../../app/theme/winter_text.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// "Delete your previous Arc?" (ARC_CONTROL_SPEC § 9.11): the separate,
 /// optional deletion of one finished arc (completed, or ended early), with
@@ -94,9 +97,7 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
     if (!mounted) return;
     switch (result) {
       case ActionSuccess(:final value):
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text(DeleteArcCopy.deleted)));
+        showWinterSnack(context, DeleteArcCopy.deleted);
         context.go(widget.afterRestart ? AppRoutes.today : value);
       case ActionFailure():
         // One transaction: nothing was removed, both arcs are unchanged.
@@ -146,7 +147,9 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(
+                    maxWidth: WinterLayout.contentMaxWidth,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -170,7 +173,7 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
     if (!_loadFailed) {
       return const Padding(
         padding: EdgeInsets.all(WinterSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: LoadingView.inline()),
       );
     }
     return Column(
@@ -179,21 +182,15 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
         Text(DeleteArcCopy.loadFailed, style: text.bodyLarge),
         const SizedBox(height: WinterSpacing.md),
         OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: _load,
           child: const Text(DeleteArcCopy.retry),
         ),
-        TextButton(
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: _keep,
-          child: const Text(DeleteArcCopy.keep),
-        ),
+        TextButton(onPressed: _keep, child: const Text(DeleteArcCopy.keep)),
       ],
     );
   }
 
   Widget _content(BuildContext context, ArcHistoryCard card) {
-    final colors = context.winter;
     final text = Theme.of(context).textTheme;
     final session = card.session;
     final summary = card.summary;
@@ -238,7 +235,6 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
         ),
         const SizedBox(height: WinterSpacing.xs),
         OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: _busy ? null : () => context.push(AppRoutes.dataBackup),
           icon: const Icon(Icons.save_alt_rounded),
           label: const Text(DeleteArcCopy.exportFirst),
@@ -267,30 +263,31 @@ class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
           excludeSemantics: !_wordMatches && !_busy,
           button: !_wordMatches && !_busy,
           enabled: _wordMatches && !_busy,
-          child: FilledButton.icon(
-            key: const ValueKey('delete-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.danger,
-              // Dark text on the danger colour: readable (4.5:1 and more),
-              // and the action is named in words, not by colour alone.
-              foregroundColor: colors.background,
-              minimumSize: const Size.fromHeight(48),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const ValueKey('delete-confirm'),
+              // Danger fill with dark text (readable, 4.5:1 and more); the
+              // action is named in words, not by colour alone.
+              style: context.buttons.destructiveCompact,
+              onPressed: _wordMatches && !_busy && finished ? _delete : null,
+              icon: _busy
+                  // The button's own label says what is happening.
+                  ? const ExcludeSemantics(
+                      child: LoadingView.inline(
+                        label: 'Deleting',
+                        size: LoadingSize.button,
+                      ),
+                    )
+                  : const Icon(Icons.delete_forever_rounded),
+              // Labelled in words, not by colour alone.
+              label: Text(_failed ? DeleteArcCopy.retry : action),
             ),
-            onPressed: _wordMatches && !_busy && finished ? _delete : null,
-            icon: _busy
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : const Icon(Icons.delete_forever_rounded),
-            // Labelled in words, not by colour alone.
-            label: Text(_failed ? DeleteArcCopy.retry : action),
           ),
         ),
         const SizedBox(height: WinterSpacing.sm),
         TextButton(
           key: const ValueKey('delete-keep'),
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
           onPressed: _busy ? null : _keep,
           child: const Text(DeleteArcCopy.keep),
         ),

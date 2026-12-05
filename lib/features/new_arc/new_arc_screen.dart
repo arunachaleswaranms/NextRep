@@ -16,6 +16,7 @@ import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import 'new_arc_controller.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Starts a Winter Arc: first the kind of Arc (Rolling 92-Day or the
 /// Seasonal Winter Arc), then, for a user who has finished an arc, which
@@ -50,9 +51,7 @@ class _NewArcScreenState extends ConsumerState<NewArcScreen> {
       case ActionSuccess():
         context.go(AppRoutes.habitSetup);
       case ActionFailure(:final failure):
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(userMessageFor(failure))));
+        showWinterSnack(context, userMessageFor(failure));
     }
   }
 
@@ -406,9 +405,10 @@ class _Choice extends StatelessWidget {
                 ),
               ),
               if (busy)
-                const SizedBox.square(
-                  dimension: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                // Inside the card's one excluded node, which names it.
+                const LoadingView.inline(
+                  label: 'Starting',
+                  size: LoadingSize.button,
                 )
               else if (!unavailable)
                 Icon(Icons.chevron_right_rounded, color: colors.textSecondary),

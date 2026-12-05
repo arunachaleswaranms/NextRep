@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/winter_tokens.dart';
+import '../../../shared/widgets/status_chip.dart';
 import '../../../shared/winter_scene/aurora_layer.dart';
 import '../../../shared/winter_scene/mountain_layer.dart';
 import '../../../shared/winter_scene/scene_progress.dart';
@@ -216,7 +217,10 @@ class _Footer extends StatelessWidget {
   }
 }
 
-/// A small rounded status label on a card, e.g. "MINIMUM DAY".
+/// A small rounded status label on a card, e.g. "MINIMUM DAY": the app's
+/// [StatusChip] with share art's own fixed type and padding (the card is
+/// rendered to an image at a fixed size, so it never scales with the
+/// screen's text size).
 class ShareCardPill extends StatelessWidget {
   const ShareCardPill({super.key, required this.label, required this.color});
 
@@ -224,21 +228,15 @@ class ShareCardPill extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => StatusChip(
+    label: label,
+    color: color,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(WinterRadii.pill),
-      border: Border.all(color: color.withValues(alpha: 0.7)),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize: 9.5,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.6,
-        color: color,
-      ),
+    labelStyle: TextStyle(
+      fontSize: 9.5,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.6,
+      color: color,
     ),
   );
 }

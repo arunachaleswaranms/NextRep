@@ -14,6 +14,7 @@ import '../support/fakes.dart';
 import '../support/review_app.dart';
 import '../support/review_db.dart';
 import '../support/review_seed.dart';
+import '../support/layouts.dart';
 
 /// Phase 12C: the Arc Consistency Calendar in the real app on the seven
 /// layouts of the Phase 12B sweep (spec § 7.4, A1–A5): an active Arc with
@@ -25,43 +26,6 @@ import '../support/review_seed.dart';
 /// is one line of 7 (Week 13: 7 + 1) at ≤ 1.3× text on ≥ 352 dp, else
 /// lines of 4. The Legend and a day detail are opened and scrolled too.
 /// All data synthetic.
-
-typedef _Layout = ({String name, Size size, double text, bool reduceMotion});
-
-const _layouts = <_Layout>[
-  (name: 'phone, 1× text', size: Size(360, 800), text: 1, reduceMotion: false),
-  (name: 'phone, 2× text', size: Size(360, 800), text: 2, reduceMotion: false),
-  (
-    name: 'small phone, 1.5× text',
-    size: Size(320, 568),
-    text: 1.5,
-    reduceMotion: false,
-  ),
-  (
-    name: 'small phone landscape',
-    size: Size(568, 320),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone landscape, 1.3× text',
-    size: Size(800, 360),
-    text: 1.3,
-    reduceMotion: false,
-  ),
-  (
-    name: 'tablet landscape',
-    size: Size(1280, 800),
-    text: 1,
-    reduceMotion: false,
-  ),
-  (
-    name: 'phone, 1.3× text, reduced motion',
-    size: Size(360, 640),
-    text: 1.3,
-    reduceMotion: true,
-  ),
-];
 
 enum _Arc { active, paused, completed, ended, seasonal }
 
@@ -128,22 +92,10 @@ Future<void> _scrollThrough(WidgetTester tester, Finder within) async {
 }
 
 void main() {
-  for (final layout in _layouts) {
+  for (final layout in layoutMatrix) {
     for (final arc in _Arc.values) {
       testWidgets('${layout.name}: ${arc.name} Arc', (tester) async {
-        tester.view
-          ..physicalSize = layout.size * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        tester.platformDispatcher.textScaleFactorTestValue = layout.text;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        if (layout.reduceMotion) {
-          tester.platformDispatcher.accessibilityFeaturesTestValue =
-              const FakeAccessibilityFeatures(disableAnimations: true);
-          addTearDown(
-            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-          );
-        }
+        applyLayout(tester, layout);
         await _open(tester, arc);
         await choose(tester, 'Calendar');
         expect(tester.takeException(), isNull);

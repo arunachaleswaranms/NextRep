@@ -18,6 +18,7 @@ import 'habit_setup_controller.dart';
 import 'setup_labels.dart';
 import 'setup_navigation.dart';
 import 'widgets/start_button.dart';
+import '../../shared/widgets/winter_snack.dart';
 
 /// Confirm & Start (`/setup/confirm`): the only screen whose action starts
 /// an arc in setup. Reached from Review Setup.
@@ -77,9 +78,7 @@ class _ConfirmStartScreenState extends ConsumerState<ConfirmStartScreen> {
         final message = failure is DomainFailure
             ? userMessageFor(failure)
             : SetupLabels.startFailed;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        showWinterSnack(context, message);
     }
   }
 
@@ -200,12 +199,12 @@ class _Confirm extends StatelessWidget {
             ),
             // Clearly apart from the start (spec § 9.5: 24 dp).
             const SizedBox(height: WinterSpacing.lg),
-            OutlinedButton(
-              onPressed: starting ? null : onSave,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: starting ? null : onSave,
+                child: const Text(SetupLabels.saveForLater),
               ),
-              child: const Text(SetupLabels.saveForLater),
             ),
           ],
         );

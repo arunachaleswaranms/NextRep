@@ -266,7 +266,7 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                         borderRadius: BorderRadius.circular(WinterRadii.button),
                         onTap: () => setState(() => _icon = key),
                         child: Padding(
-                          padding: const EdgeInsets.all(2),
+                          padding: const EdgeInsets.all(WinterSpacing.xxs),
                           child: HabitIcon(iconKey: key, active: key == _icon),
                         ),
                       ),
