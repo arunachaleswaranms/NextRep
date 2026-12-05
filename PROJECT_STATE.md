@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-05 (Phase 13B). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-05 (Phase 13E1). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -16,10 +16,14 @@ planning) is merged** (PR #34, `751df2f`, 4 Dec 2026; post-merge CI
 47406495451 green, both jobs) after its independent review (F1–F4
 corrected at specification level) and re-review. **Gate 13A** is a
 planning approval: the owner authorized **Phase 13B** (design system
-and shared UI foundations) only. **Phase 13B is proposed** (PR #35
-open, not merged; corrected after its independent review, F1 and F2);
-no other v1.4 phase is authorized. v1.4.0 is not
-published._
+and shared UI foundations) only. **Phase 13B is merged** (PR #35,
+`7ae4b6c`, 5 Dec 2026; post-merge CI 47502256060 green, both jobs)
+after its independent review (F1 and F2 accepted). The owner authorized
+**Phase 13E1** (widget feasibility probe). **Phase 13E1 is proposed**
+(documentation-only PR open, not merged): the Arc Progress widget is
+GO, and the interactive Quick Hydration widget is GO for the corrected
+design. These are feasibility verdicts, not qualification. No other v1.4
+phase is authorized. v1.4.0 is not published._
 
 | | |
 |---|---|
@@ -83,9 +87,85 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   post-publication records. #34 Phase 13A (merged
   4 Dec 2026 as `751df2f`; post-merge CI
   [47406495451](https://github.com/arunachaleswaranms/NextRep/actions/runs/47406495451)
-  green, both jobs). Phase 13B's PR is open (not merged).
+  green, both jobs). #35 Phase 13B (merged 5 Dec 2026 09:03:35 UTC as
+  `7ae4b6c`, reviewed head `bbf2039`, PR-head CI 47474189763 and
+  post-merge CI
+  [47502256060](https://github.com/arunachaleswaranms/NextRep/actions/runs/47502256060)
+  green, both jobs). **`main` is now `7ae4b6c`.** Phase 13E1's PR is
+  open (not merged).
 
-## Phase 13B (v1.4.0 design system and shared UI foundations, proposed)
+## Phase 13E1 (v1.4.0 Android widget feasibility and security qualification, proposed)
+
+See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
+
+**Setup:**
+
+- **Baseline:** `main` `7ae4b6c` (post-merge CI 47502256060 green, both
+  jobs).
+- **Branch:** `phase/13e1-v1.4-widget-feasibility`, worktree
+  `~/labs/NextRep-13E1`. There is no signing material; the trusted
+  checkout was untouched.
+- **Probe:** temporary and debug-only (A2: one cached engine per
+  process; a serial coordinator; S3 render tokens), removed before the
+  final head. **The PR is documentation only.**
+- **Devices:** five disposable AVDs (API 24, 26, 31, 34, 36), synthetic
+  data, all deleted afterwards. No physical device, no signing, no
+  release.
+
+**Status: PROPOSED** (PR open, not merged). Every Gate 13E1 decision
+(E1–E13) is the owner's.
+
+**Results:**
+
+- **Arc Progress: GO** for 13E2. RO1, RO2, RO3, RO5, RO6, RO7 and RO8
+  are PASS at stage E. Both providers worked `exported="false"` on
+  every tested API.
+- **Quick Hydration: GO** for 13E3, for the design as corrected in
+  [ANDROID_WIDGET_SPEC.md](docs/ANDROID_WIDGET_SPEC.md) revision 4.
+  Q1–Q15 are PASS at stage E. The approved wording fails mandatory
+  conditions A and B, so it is NO-GO without the corrections.
+- **Corrections, all proven on the emulator:**
+  - any marker blocks every command (no date expiry);
+  - "+1" only for a snapshot generated today with a stamped Water
+    entry;
+  - `date ≠ generatedOn` is refused before the marker;
+  - an H2 bound-widget check, and M8 cancellation in `onDeleted` (a
+    removed widget's PendingIntent committed a glass);
+  - H9 as a persisted state;
+  - the goAsync guard off the main thread (the main-looper guard
+    ANR'd);
+  - force-stop doesn't block taps (spec § 6.8 was wrong);
+  - a narrow layout below API 31.
+- **Timing:** P3 on a profile build: cold tap → rendered p95 4.19 s,
+  max 4.42 s, against the 10 s foreground-broadcast limit.
+- **Network:** zero bytes.
+- **Backup:** the snapshot and the marker are excluded (`bmgr`).
+- **NOT RUN (physical, not authorized):** OxygenOS lock screen, hub and
+  launcher (required before interactive logging ships); phone Q5, Q8
+  and Q15; TalkBack.
+- **Proposed components** (not applied): 19 → 20 (or 21) → 22 (or 23);
+  CI gains an exported-component allowlist and an exact component count.
+- **Final-tree validation:** in [§ 27](docs/PHASE_13E1.md#27-final-tree-test-results).
+
+## Phase 13B (v1.4.0 design system and shared UI foundations, merged)
+
+**Gate 13B outcome (5 Dec 2026):**
+
+- the independent review and re-review are complete; F1 and F2 were
+  accepted;
+- PR #35 was merged as `7ae4b6c` (reviewed head `bbf2039`, PR-head CI
+  47474189763 and post-merge CI 47502256060 green, both jobs);
+- the owner authorized Phase 13E1;
+- deferrals are preserved:
+  - X2 gaps R1–R5 close in 13C and 13D;
+  - physical TalkBack stays NOT RUN;
+  - the Undo SnackBar behaviour stays unchanged pending 13C;
+  - the animation limitations stay documented;
+  - encrypted backups stay DEFERRED;
+  - Weekly Focus stays CONDITIONAL.
+
+See [docs/PHASE_13B.md § 19](docs/PHASE_13B.md#19-gate-13b-outcome-review-merge-and-phase-13e1-authorization).
+The status line below is the record as written before the gate.
 
 See [docs/PHASE_13B.md](docs/PHASE_13B.md). Baseline `main` `751df2f`
 (PR #34 merged 4 Dec 2026; post-merge CI 47406495451 green, both jobs);
@@ -1141,4 +1221,11 @@ disclosed in [PRIVACY.md](PRIVACY.md).
    13B authorized.)
 7. Phase 13B: independent review of the PR; Gate 13B
    ([docs/PHASE_13B.md](docs/PHASE_13B.md)); merge. Phase 13E1 and 13C
-   need their own authorization.
+   need their own authorization. (Done: PR #35 merged as `7ae4b6c`;
+   Phase 13E1 authorized.)
+8. Phase 13E1: independent review of the PR; **Gate 13E1**: decide
+   E1–E13
+   ([docs/PHASE_13E1.md § 28](docs/PHASE_13E1.md#28-gate-13e1-owner-decisions)),
+   including whether to adopt the spec corrections (E8, E9) and the
+   physical OxygenOS check (E10); merge. Phase 13C needs its own
+   authorization.

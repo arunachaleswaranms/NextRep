@@ -7,10 +7,11 @@ design-system part of [UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md) (§ 3, § 4,
 Authorized by the owner after Gate 13A
 ([PHASE_13A.md § R](PHASE_13A.md#r-gate-13a-outcome-review-merge-and-phase-13b-authorization)).
 
-**Status: PROPOSED** (PR #35 open, not merged). It was corrected after
-the independent review (findings F1 and F2, § 18) and awaits independent
-re-review and Gate 13B. v1.4.0 is not published; the version stays
-`1.3.0+4`.
+**Status: MERGED** (PR #35, merge commit `7ae4b6c`, 5 December 2026;
+Gate 13B outcome in § 19). It was corrected after the independent
+review (findings F1 and F2, § 18). v1.4.0 is not published; the version
+stays `1.3.0+4`. The status paragraph as written before the gate is
+kept below in its sections; § 19 is the record of what happened.
 
 ## 1. Verified baseline
 
@@ -682,3 +683,32 @@ those screens.
 **No emulator run for F2.** The visual changes are qualified by the
 rendered-pixel tests above. A screenshot pass on a disposable AVD can be
 added before merge if the owner wants one.
+
+## 19. Gate 13B outcome: review, merge and Phase 13E1 authorization
+
+Recorded in Phase 13E1 ([PHASE_13E1.md § 1](PHASE_13E1.md#1-verified-baseline)),
+from GitHub:
+
+- **Independent review completed**, including the re-review of the
+  F1 and F2 corrections (§ 18); **F1 and F2 accepted**.
+- **PR #35 merged** on 2026-12-05 at 09:03:35 UTC. Reviewed head
+  `bbf203974f6bcff95ac5665137430488abcf9347` (PR-head CI 47474189763,
+  both jobs green). Merge commit
+  `7ae4b6c806b707f25cf1d84fdb31eb13546c2bd4`.
+- **Post-merge CI** [47502256060](https://github.com/arunachaleswaranms/NextRep/actions/runs/47502256060):
+  success, both jobs ("Format, analyze and test" and "Android builds and
+  permission audit").
+- **The owner authorized Phase 13E1** (the Android widget feasibility
+  and security probe), the next phase in the approved order. That
+  authorized nothing else: no 13C, production widget, physical-device,
+  signing or release work.
+- **Deferrals preserved, unchanged:**
+  - X2 accessibility gaps R1–R5 close in 13C and 13D (§ 18.2);
+  - physical TalkBack (U-1, U-2) stays NOT RUN;
+  - the persistent Undo SnackBar behaviour stays unchanged pending 13C
+    (B5);
+  - the framework animation limitations stay documented (B6);
+  - encrypted backups stay DEFERRED;
+  - Weekly Focus stays CONDITIONAL.
+- The three mandatory probe conditions of § 16 were executed in 13E1
+  ([PHASE_13E1.md § 10](PHASE_13E1.md#10-date-boundary-and-marker-findings-mandatory-conditions-ac)).
