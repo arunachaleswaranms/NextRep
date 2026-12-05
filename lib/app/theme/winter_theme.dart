@@ -26,7 +26,10 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     onSurface: colors.textPrimary,
     onSurfaceVariant: colors.textSecondary,
     surfaceContainerHighest: colors.surfaceElevated,
-    outline: colors.outline,
+    // The edge of a control (a switch's track, an outlined field, the
+    // segmented button): 3:1 or more, unlike the decorative hairline
+    // `colors.outline` the app's own widgets keep (Phase 13B, F2).
+    outline: colors.controlOutline,
     error: colors.danger,
     onError: colors.background,
   );
@@ -83,6 +86,17 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     (states) => states.contains(WidgetState.selected) ? selected : other,
   );
 
+  // Keyboard focus (F2): a 2 dp ring just outside the control, 13.8:1 or
+  // more on anything a control sits on. Material's own focus tint (about
+  // 1.2–1.6:1 here) stays underneath it.
+  bool focusShown(Set<WidgetState> states) =>
+      states.contains(WidgetState.focused) && WinterFocus.showing;
+  WidgetStateProperty<BorderSide?> focusSide([BorderSide? otherwise]) =>
+      WidgetStateProperty.resolveWith(
+        (states) =>
+            focusShown(states) ? WinterFocus.outerRing(colors) : otherwise,
+      );
+
   ButtonStyle danger(Size minimumSize) => FilledButton.styleFrom(
     backgroundColor: scheme.error,
     foregroundColor: scheme.onError,
@@ -116,20 +130,28 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
-      ),
+      ).copyWith(side: focusSide()),
     ),
     // Text and outlined buttons are never shorter than a touch target
     // (DS2): 48 dp from the theme instead of a local override per button.
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: colors.textPrimary,
-        side: BorderSide(color: colors.glassBorder),
         minimumSize: minTarget,
         shape: buttonShape,
-      ),
+      ).copyWith(side: focusSide(BorderSide(color: colors.glassBorder))),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: minTarget, shape: buttonShape),
+      style: TextButton.styleFrom(
+        minimumSize: minTarget,
+        shape: buttonShape,
+      ).copyWith(side: focusSide()),
+    ),
+    iconButtonTheme: IconButtonThemeData(style: ButtonStyle(side: focusSide())),
+    // The ring goes round the whole segmented button while one of its
+    // segments has keyboard focus (Flutter draws one edge for the group).
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(side: focusSide()),
     ),
     appBarTheme: AppBarTheme(
       backgroundColor: colors.backgroundTop,
@@ -140,7 +162,11 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: colors.skyTop,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: colors.accentSecondary.withValues(alpha: 0.18),
+      // The selected pill: 3.22:1 on the bar, the icon 3.96:1 on it. It
+      // was 0.18 (1.41:1), too faint to mark the selected tab (F2).
+      indicatorColor: colors.accentSecondary.withValues(
+        alpha: WinterOpacity.selectedIndicator,
+      ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
@@ -182,6 +208,19 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
     chipTheme: ChipThemeData(
       selectedColor: colors.accentSecondary,
       checkmarkColor: colors.background,
+      // Keyboard focus rings the chip (F2); otherwise Material 3's own
+      // choice-chip edge, spelled out: the theme's side must never resolve
+      // to null, or animating between the standard and high-contrast themes
+      // throws (ChipThemeData.lerp).
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => focusShown(states)
+            ? WinterFocus.outerRing(colors)
+            : states.contains(WidgetState.selected)
+            ? const BorderSide(color: Colors.transparent)
+            : states.contains(WidgetState.disabled)
+            ? BorderSide(color: scheme.onSurface.withValues(alpha: 0.12))
+            : BorderSide(color: scheme.outlineVariant),
+      ),
     ),
     // The four time pickers: every selected number is dark on a bright
     // fill (6.95:1 on the accent, 12.4:1 on cyan), never light on blue.
@@ -204,10 +243,15 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
       helperStyle: TextStyle(color: colors.textSecondary),
       errorStyle: TextStyle(color: colors.danger),
     ),
+    // F2: every part that shows a switch's state is 3:1 or more. The
+    // selected thumb is the dark on-primary (6.95:1 on the accent track; the
+    // light thumb was 2.61:1), the unselected track's edge the control
+    // outline (3.30:1 or more; it was 1.24–1.44:1), and keyboard focus turns
+    // the edge into the focus ring.
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? colors.textPrimary
+            ? scheme.onPrimary
             : colors.textSecondary,
       ),
       trackColor: WidgetStateProperty.resolveWith(
@@ -215,7 +259,13 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
             ? colors.accent
             : colors.surfaceElevated,
       ),
-      trackOutlineColor: WidgetStatePropertyAll(colors.outline),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => focusShown(states)
+            ? WinterFocus.ring(colors).color
+            : states.contains(WidgetState.selected)
+            ? colors.outline
+            : colors.controlOutline,
+      ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

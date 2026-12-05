@@ -124,6 +124,74 @@ void main() {
     });
   });
 
+  group('F2: control outlines and keyboard focus (spec § 10 X2)', () {
+    // Rendered measurements are in control_contrast_test.dart; these pin
+    // the tokens and the theme wiring.
+    for (final MapEntry(key: name, value: palette) in {
+      'standard': WinterColors.night,
+      'high contrast': WinterColors.highContrast,
+    }.entries) {
+      test('$name: the control outline is at least 3:1 on everything a '
+          'control sits on, and Material gets it as the scheme outline', () {
+        final edge = palette.controlOutline;
+        for (final under in [
+          palette.background,
+          palette.surface,
+          palette.surfaceElevated,
+          Color.alphaBlend(palette.glass, palette.skyHorizon),
+        ]) {
+          expect(contrastRatio(edge, under), greaterThanOrEqualTo(3));
+        }
+        expect(buildWinterTheme(palette).colorScheme.outline, edge);
+      });
+    }
+
+    test('the decorative hairline is unchanged in the standard palette', () {
+      expect(colors.outline, const Color(0xFF26355A));
+      expect(colors.controlOutline, const Color(0xFF63769E));
+      expect(WinterColors.highContrast.controlOutline, colors.controlOutline);
+    });
+
+    test('the focus ring is 13.8:1 or more on every surface', () {
+      for (final palette in [WinterColors.night, WinterColors.highContrast]) {
+        final ring = WinterFocus.ring(palette);
+        expect(ring.width, WinterSizes.focusRing);
+        for (final under in [
+          palette.background,
+          palette.surface,
+          palette.surfaceElevated,
+          Color.alphaBlend(palette.glass, palette.skyHorizon),
+        ]) {
+          expect(contrastRatio(ring.color, under), greaterThanOrEqualTo(13.8));
+        }
+        expect(
+          WinterFocus.outerRing(palette).strokeAlign,
+          BorderSide.strokeAlignOutside,
+        );
+      }
+    });
+
+    test('the standard and high-contrast themes animate into each other '
+        '(no theme property resolves to a null edge)', () {
+      final standard = buildWinterTheme();
+      final high = buildWinterTheme(WinterColors.highContrast);
+      for (final t in [0.0, 0.25, 0.5, 1.0]) {
+        expect(() => ThemeData.lerp(standard, high, t), returnsNormally);
+        expect(() => ThemeData.lerp(high, standard, t), returnsNormally);
+      }
+      // Every state of the chip edge resolves.
+      final side = theme.chipTheme.side! as WidgetStateBorderSide;
+      for (final states in [
+        <WidgetState>{},
+        {WidgetState.selected},
+        {WidgetState.disabled},
+        {WidgetState.focused},
+      ]) {
+        expect(side.resolve(states), isNotNull);
+      }
+    });
+  });
+
   group('DS2 and DS9: component themes', () {
     test('the seven component themes are set', () {
       expect(theme.textButtonTheme.style, isNotNull);

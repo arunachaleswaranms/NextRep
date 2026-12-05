@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
+import 'winter_focus_ring.dart';
 
 /// One settings row (spec § 4.4): a title, an optional description and an
 /// optional read-only status ("On · 21:00"), at least 48 dp high, read as
@@ -9,7 +10,8 @@ import '../../app/theme/winter_tokens.dart';
 ///
 /// [SettingsSwitchRow] and [SettingsNavRow] are the switch and navigation
 /// forms. None of them changes a setting by itself: the caller owns the
-/// value and what happens on a tap.
+/// value and what happens on a tap. Keyboard focus shows as the focus ring
+/// ([WinterFocusRing]), not only Material's faint tint.
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -35,14 +37,18 @@ class SettingsRow extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    enabled: enabled,
-    onTap: onTap,
-    minTileHeight: WinterSizes.minTarget,
-    leading: leading,
-    trailing: trailing,
-    title: _Title(title),
-    subtitle: _subtitle(context, description, status),
+  Widget build(BuildContext context) => WinterFocusRing(
+    builder: (context, focusNode, ring) => ListTile(
+      focusNode: focusNode,
+      shape: ring == null ? null : Border.fromBorderSide(ring),
+      enabled: enabled,
+      onTap: onTap,
+      minTileHeight: WinterSizes.minTarget,
+      leading: leading,
+      trailing: trailing,
+      title: _Title(title),
+      subtitle: _subtitle(context, description, status),
+    ),
   );
 }
 
@@ -70,11 +76,15 @@ class SettingsSwitchRow extends StatelessWidget {
   // separate nodes (the label on one, the state on the other).
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: SwitchListTile(
-      value: value,
-      onChanged: onChanged,
-      title: _Title(title),
-      subtitle: _subtitle(context, description, status),
+    child: WinterFocusRing(
+      builder: (context, focusNode, ring) => SwitchListTile(
+        focusNode: focusNode,
+        shape: ring == null ? null : Border.fromBorderSide(ring),
+        value: value,
+        onChanged: onChanged,
+        title: _Title(title),
+        subtitle: _subtitle(context, description, status),
+      ),
     ),
   );
 }
