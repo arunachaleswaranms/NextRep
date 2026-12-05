@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'winter_focus_ring.dart';
 
 /// The constant text of one help sheet (spec § 9): a topic ("Focus
 /// Guard") and two to six short points.
@@ -65,6 +66,14 @@ class ContextualHelpButton extends StatelessWidget {
 /// outside; focus then returns to the help button. It never navigates,
 /// makes no network request and takes no client. Under reduced motion it
 /// opens and closes without animation.
+///
+/// Screen readers (spec § 9; Phase 13B, F1): the sheet is one route named
+/// "About {topic}", and its heading takes focus when it opens. Flutter's
+/// modal sheet already scopes a route, named with the generic "Dialog" on
+/// Android; this sheet's own route scope sits inside it, the way an
+/// `AlertDialog` sits inside its dialog route. Android announces only the
+/// newest route of an update, so "About {topic}" is announced once, never
+/// "Dialog" as well.
 class ContextualHelpSheet extends StatelessWidget {
   const ContextualHelpSheet({super.key, required this.topic});
 
@@ -98,81 +107,121 @@ class ContextualHelpSheet extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return SafeArea(
       top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WinterSpacing.gutterComfortable,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(topic.title, style: text.titleLarge),
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                WinterSpacing.gutterComfortable,
-                WinterSpacing.md,
-                WinterSpacing.gutterComfortable,
-                0,
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: topic.title,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The ring's inset (xs) comes out of the gutter, so the heading
+            // sits where it always did.
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: WinterSpacing.gutterComfortable - WinterSpacing.xs,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final point in topic.points)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: WinterSpacing.smd),
-                      // Each point is its own node for screen readers.
-                      child: Semantics(
-                        container: true,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ExcludeSemantics(
-                              child: Text(
-                                '•',
-                                style: text.bodyLarge?.copyWith(
-                                  color: colors.accentSecondary,
+              child: _Heading(topic.title, style: text.titleLarge),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  WinterSpacing.gutterComfortable,
+                  WinterSpacing.md,
+                  WinterSpacing.gutterComfortable,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final point in topic.points)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: WinterSpacing.smd,
+                        ),
+                        // Each point is its own node for screen readers.
+                        child: Semantics(
+                          container: true,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ExcludeSemantics(
+                                child: Text(
+                                  '•',
+                                  style: text.bodyLarge?.copyWith(
+                                    color: colors.accentSecondary,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: WinterSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                point,
-                                style: text.bodyLarge?.copyWith(
-                                  color: colors.textPrimary,
+                              const SizedBox(width: WinterSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  point,
+                                  style: text.bodyLarge?.copyWith(
+                                    color: colors.textPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              WinterSpacing.gutterComfortable,
-              WinterSpacing.xs,
-              WinterSpacing.gutterComfortable,
-              WinterSpacing.md,
-            ),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                WinterSpacing.gutterComfortable,
+                WinterSpacing.xs,
+                WinterSpacing.gutterComfortable,
+                WinterSpacing.md,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Close'),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// The sheet's heading: a header for screen readers that takes focus when
+/// the sheet opens (spec § 9), so TalkBack and a keyboard both start on it;
+/// Tab then reaches Close. With a keyboard the focus ring shows on it.
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {required this.style});
+
+  final String title;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    header: true,
+    child: WinterFocusRing(
+      builder: (context, focusNode, ring) => DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(WinterRadii.xs),
+          border: ring == null ? null : Border.fromBorderSide(ring),
+        ),
+        child: Focus(
+          focusNode: focusNode,
+          autofocus: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.xs),
+            child: Text(title, style: style),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -84,6 +85,51 @@ Future<void> _open(WidgetTester tester) async {
   await tester.tap(_button);
   await tester.pumpAndSettle();
   expect(_sheet, findsOneWidget);
+}
+
+/// Every route-scoping semantics node, in traversal order: the order
+/// Android's bridge collects them in (`SemanticsNode.collectRoutes`).
+List<SemanticsNode> _routes(WidgetTester tester) {
+  final routes = <SemanticsNode>[];
+  void visit(SemanticsNode node) {
+    if (node.getSemanticsData().flagsCollection.scopesRoute) routes.add(node);
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child);
+    }
+  }
+
+  final owner = tester.renderObject(find.byType(MaterialApp)).owner!;
+  visit(owner.semanticsOwner!.rootSemanticsNode!);
+  return routes;
+}
+
+bool _isAncestor(SemanticsNode ancestor, SemanticsNode node) {
+  for (SemanticsNode? n = node.parent; n != null; n = n.parent) {
+    if (n == ancestor) return true;
+  }
+  return false;
+}
+
+/// The name Android announces for newly added routes: the last added
+/// route's first non-empty route name (`getRouteName`), as in
+/// AccessibilityBridge.java's updateSemantics and onWindowNameChange.
+String? _announcedRouteName(List<SemanticsNode> added) {
+  String? nameOf(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    if (data.flagsCollection.namesRoute && data.label.isNotEmpty) {
+      return data.label;
+    }
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      if (nameOf(child) case final name?) return name;
+    }
+    return null;
+  }
+
+  return added.isEmpty ? null : nameOf(added.last);
 }
 
 void main() {
@@ -182,6 +228,155 @@ void main() {
       );
       await expectA11yGuidelines(tester);
       handle.dispose();
+    });
+
+    group('F1: named route and heading focus (spec § 9)', () {
+      Finder heading() => find.text('About Snow Gauge');
+      FocusNode headingFocus(WidgetTester tester) => tester
+          .widget<Focus>(
+            find.ancestor(of: heading(), matching: find.byType(Focus)).first,
+          )
+          .focusNode!;
+      bool closeFocused(WidgetTester tester) =>
+          Focus.of(tester.element(find.text('Close'))).hasPrimaryFocus;
+
+      for (final via in ['a tap', 'the keyboard', 'the screen reader']) {
+        testWidgets('opened by $via, the heading has focus: a focused header '
+            'named "About {topic}"; Tab reaches Close and Shift+Tab comes '
+            'back', (tester) async {
+          final handle = tester.ensureSemantics();
+          final focus = FocusNode();
+          addTearDown(focus.dispose);
+          await tester.pumpWidget(_screen(focus: focus));
+          switch (via) {
+            case 'a tap':
+              await tester.tap(_button);
+            case 'the keyboard':
+              focus.requestFocus();
+              await tester.pump();
+              await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+            case _:
+              final node = tester.getSemantics(_button);
+              node.owner!.performAction(node.id, SemanticsAction.tap);
+          }
+          await tester.pumpAndSettle();
+          expect(_sheet, findsOneWidget);
+          expect(headingFocus(tester).hasPrimaryFocus, isTrue);
+          final data = tester.getSemantics(heading()).getSemanticsData();
+          expect(data.label, 'About Snow Gauge');
+          expect(data.flagsCollection.isHeader, isTrue);
+          expect(data.flagsCollection.isFocused, ui.Tristate.isTrue);
+          // The focus ring shows on it with a keyboard, never after touch.
+          final ring = tester.widget<DecoratedBox>(
+            find
+                .ancestor(of: heading(), matching: find.byType(DecoratedBox))
+                .first,
+          );
+          final keyboard =
+              FocusManager.instance.highlightMode ==
+              FocusHighlightMode.traditional;
+          if (via == 'a tap') expect(keyboard, isFalse);
+          if (via == 'the keyboard') expect(keyboard, isTrue);
+          expect((ring.decoration as BoxDecoration).border != null, keyboard);
+          // On Android a focused node is the input focus, which the bridge
+          // reports to TalkBack as TYPE_VIEW_FOCUSED: TalkBack starts on
+          // the heading, not on the drag handle above it. (Automated
+          // semantics evidence: not a physical TalkBack run.)
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(closeFocused(tester), isTrue);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          await tester.pump();
+          expect(headingFocus(tester).hasPrimaryFocus, isTrue);
+          handle.dispose();
+        });
+      }
+
+      testWidgets('one announced route, "About {topic}": Flutter\'s generic '
+          '"Dialog" route is not announced as well', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_screen());
+        final before = _routes(tester).map((n) => n.id).toSet();
+        await _open(tester);
+        final routes = _routes(tester);
+        final added = [
+          for (final r in routes)
+            if (!before.contains(r.id)) r,
+        ];
+        // The modal sheet's own scope (named "Dialog" on Android) and the
+        // help sheet's, inside it.
+        expect(added, hasLength(2));
+        expect(added.first.label, 'Dialog');
+        expect(added.last.label, 'About Snow Gauge');
+        expect(
+          added.last.getSemanticsData().flagsCollection.namesRoute,
+          isTrue,
+        );
+        expect(_isAncestor(added.first, added.last), isTrue);
+        // Android's bridge (AccessibilityBridge.java, updateSemantics)
+        // announces one name per update: the newest route's.
+        expect(_announcedRouteName(added), 'About Snow Gauge');
+        // Everything in the sheet is inside the named route.
+        for (final text in ['About Snow Gauge', ..._topic.points, 'Close']) {
+          expect(
+            _isAncestor(added.last, tester.getSemantics(find.text(text))),
+            isTrue,
+            reason: text,
+          );
+        }
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(
+          _routes(tester).where((r) => r.label == 'About Snow Gauge'),
+          isEmpty,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('closing asks the screen reader to return to the help '
+          'button (Flutter\'s refocus, kept)', (tester) async {
+        final handle = tester.ensureSemantics();
+        final sent = <Object?>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockDecodedMessageHandler<Object?>(
+          SystemChannels.accessibility,
+          (message) async => sent.add(message),
+        );
+        addTearDown(
+          () => messenger.setMockDecodedMessageHandler<Object?>(
+            SystemChannels.accessibility,
+            null,
+          ),
+        );
+        await tester.pumpWidget(_screen());
+        final button = tester.getSemantics(_button).id;
+        // TalkBack reports that the help button has accessibility focus.
+        await messenger.handlePlatformMessage(
+          SystemChannels.accessibility.name,
+          SystemChannels.accessibility.codec.encodeMessage(<String, Object>{
+            'type': 'didGainFocus',
+            'nodeId': button,
+          }),
+          (_) {},
+        );
+        await _open(tester);
+        sent.clear();
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          sent,
+          contains(
+            allOf(
+              containsPair('type', 'focus'),
+              containsPair('nodeId', button),
+            ),
+          ),
+        );
+        handle.dispose();
+      });
     });
 
     testWidgets('body text is at least 4.5:1 on the sheet surface', (
@@ -354,6 +549,8 @@ void main() {
       expect(imports, [
         'package:flutter/material.dart',
         '../../app/theme/winter_tokens.dart',
+        // The keyboard focus ring (F2): a decoration, no I/O.
+        'winter_focus_ring.dart',
       ]);
       for (final banned in [
         'package:http',
