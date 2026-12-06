@@ -56,7 +56,10 @@ final class SummitItem extends PathItem {
 final class JourneyPathLayout {
   JourneyPathLayout(List<JourneyDay> days, {double textScale = 1}) {
     final growth = (textScale - 1).clamp(0.0, 2.0);
-    dayExtent = 72 + 16 * growth;
+    // Room for a day's label and its milestone, each on up to two lines
+    // (Phase 13C: at 360 dp and 2× text "TODAY · Day 19" was cut short on
+    // one line).
+    dayExtent = math.max(72 + 16 * growth, 68 * textScale);
     chapterExtent = 104 + 44 * growth;
     items.add(const TrailheadItem());
     for (final chapter in JourneyChapter.values) {
@@ -421,6 +424,10 @@ class _DayRow extends StatelessWidget {
     final x = JourneyPathLayout.pathX(center, width);
     final labelRight = x < width / 2;
     const half = JourneyMarker.extent / 2;
+    // The label's outer margin: the screen margin with large text, so a
+    // label and its milestone each fit on two lines at 360 dp and 2× text
+    // (Phase 13C); the scene's wider margin otherwise.
+    final edge = WinterLayout.isLargeText(context) ? WinterSpacing.md : 44.0;
     final milestone = ArcMilestone.values
         .where((m) => m.day == day.dayNumber)
         .firstOrNull;
@@ -443,7 +450,7 @@ class _DayRow extends StatelessWidget {
                     // Not dated yet: after an open pause (schema v7).
                     null => 'Day ${day.dayNumber}',
                   },
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: text.labelSmall?.copyWith(
               color: day.isToday ? colors.snow : colors.textSecondary,
@@ -476,7 +483,7 @@ class _DayRow extends StatelessWidget {
                     semanticsLabel:
                         'Milestone ${milestoneTitle(milestone)}'
                         '${reached ? ', reached' : ''}',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -520,8 +527,8 @@ class _DayRow extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: labelRight ? x + half : 44,
-          right: labelRight ? 44 : width - x + half,
+          left: labelRight ? x + half : edge,
+          right: labelRight ? edge : width - x + half,
           top: 0,
           bottom: 0,
           child: Align(
