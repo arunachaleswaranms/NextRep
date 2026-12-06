@@ -134,7 +134,9 @@ See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
   - H9 as a persisted state;
   - the goAsync guard off the main thread (the main-looper guard
     ANR'd);
-  - force-stop doesn't block taps (spec § 6.8 was wrong);
+  - force-stop doesn't block taps (spec § 6.8 was wrong). Only a
+    current, unconsumed token was tested (API 24, 26 and 31). Force-stop
+    is not a safety mechanism;
   - a narrow layout below API 31.
 - **Timing:** P3 on a profile build: cold tap → rendered p95 4.19 s,
   max 4.42 s, against the 10 s foreground-broadcast limit.
@@ -142,7 +144,23 @@ See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
 - **Backup:** the snapshot and the marker are excluded (`bmgr`).
 - **NOT RUN (physical, not authorized):** OxygenOS lock screen, hub and
   launcher (required before interactive logging ships); phone Q5, Q8
-  and Q15; TalkBack.
+  and Q15; TalkBack. All physical checks are stage R evidence, planned
+  for 13H.
+- **Review corrections (F1–F3, documentation only, no re-run;
+  [§ 29](docs/PHASE_13E1.md#29-independent-review-corrections-f1f3)):**
+  - every 13E1 correction has a mandatory production regression
+    requirement (spec § 11.1: RR1–RR17, criteria A16, A17 and
+    W44–W59);
+  - force-stop is described per token; the consumed, superseded,
+    cancelled and data-clear cases are NOT RUN and are mandatory (W58);
+  - an interrupted reminder reconcile is described as observed: the
+    commit stands; the widget may stay uncertain until a safe refresh;
+    the pending list may be empty, which means no reminder fires until
+    the next reconcile;
+  - that risk is proposed for explicit acceptance at Gate 13E1 and again
+    at Gate 13I (E14), with force-stop semantics as E15;
+  - two evidence questions are put to the reviewer (§ 29.4): P22's
+    force-stop part wasn't run, and one P21 record isn't counted.
 - **Proposed components** (not applied): 19 → 20 (or 21) → 22 (or 23);
   CI gains an exported-component allowlist and an exact component count.
 - **Final-tree validation:** in [§ 27](docs/PHASE_13E1.md#27-final-tree-test-results).
@@ -1226,6 +1244,6 @@ disclosed in [PRIVACY.md](PRIVACY.md).
 8. Phase 13E1: independent review of the PR; **Gate 13E1**: decide
    E1–E13
    ([docs/PHASE_13E1.md § 28](docs/PHASE_13E1.md#28-gate-13e1-owner-decisions)),
-   including whether to adopt the spec corrections (E8, E9) and the
-   physical OxygenOS check (E10); merge. Phase 13C needs its own
-   authorization.
+   including whether to adopt the spec corrections (E8, E9), the
+   physical OxygenOS check in 13H (E10), and the risk acceptances E14
+   and E15; merge. Phase 13C needs its own authorization.

@@ -18,6 +18,12 @@ feasibility decisions about a design on debug builds. They are not
 production qualification. v1.4.0 is not published; the version stays
 `1.3.0+4`.
 
+**Review corrections** (the independent review of PR #36, findings
+F1–F3) are recorded in § 29. They change documentation only. No probe
+was re-run. Two statements of this report that its own run records
+don't support are corrected where they appear: P22's force-stop and
+data-clear sentence, and P21's count (§ 9).
+
 ## 1. Verified baseline
 
 Verified on 5 December 2026 against GitHub and the source, before any
@@ -369,8 +375,8 @@ Every file write is atomic, as listed in § 5.
 | **P15** two and three instances, taps alternating with updates and rapidly | 4 (API 31) | alternating with updates: 6 taps → 6 commits, all instances `6 / 8`. Rapid alternation: one commit per render token across instances, every instance re-rendered to storage |
 | **P17** process killed during `goAsync()` before the commit (K1, K2) | 12 (API 36 ×6, API 31 ×6) | **no redelivery** on either API (no new process within 40 s, no second `RECEIVE`). K1: unchanged, a later tap logged one glass. K2: the marker recovered, the token was refused. At most one commit |
 | **P20** token handling per launcher | 3 + P15 | Instance tokens are independent (request code = widget id); refreshing one instance doesn't touch another's PendingIntent. No tap arrived twice. A spent `FLAG_ONE_SHOT` token returns `CANCELED` for every later send |
-| **P21** render-version reuse (ABA) | 11 (API 36) | V1 (same-second increment and decrement, probe clock pinned), V2 (clock set back before a Today "−"), V3 (data cleared, then an earlier backup restored into a fresh database). In every case **the render version recurred and a version-only check would have accepted it** (`versionOnlyCheckWouldAccept: true`). The consumed token was **refused** (`O1 tokenNotCurrent`), and the stored value didn't change |
-| **P22** superseded tokens, both flags, uncertain and goal renders, force-stop, data clear | 3 + 12 + § 10 | `FLAG_CANCEL_CURRENT`: an old view's PendingIntent returns `CANCELED`, nothing is delivered. **`FLAG_UPDATE_CURRENT`: a superseded view dispatches the newest extras** (recorded: `oldPiLabel token=54YHvz` delivered `token=54YHvzQS1B8H…`, the current one, which committed). During a marker no transaction runs. After force-stop or a data clear nothing is written. **Flag chosen: `FLAG_CANCEL_CURRENT`** |
+| **P21** render-version reuse (ABA) | 11 (API 36) | V1 (same-second increment and decrement, probe clock pinned), V2 (clock set back before a Today "−"), V3 (data cleared, then an earlier backup restored into a fresh database). In every case **the render version recurred and a version-only check would have accepted it** (`versionOnlyCheckWouldAccept: true`). The consumed token was **refused** (`O1 tokenNotCurrent`), and the stored value didn't change. **Correction (review):** the 11 records are 4 V1, 3 V2 and 3 V3 runs, plus one version-only companion. The refusals are **3 of 3 per variant** (9 runs). The first V1 record (17:48:00) was made by an earlier revision of the driver, which didn't set the PendingIntent flag mode (the later revision sets `FLAG_CANCEL_CURRENT` before each run). Its resend through the held PendingIntent was delivered and **committed** (5 → 6). That run's trace wasn't kept, so the token it carried can't be established. A held PendingIntent that is still deliverable after its instance re-rendered carries the newest extras under `FLAG_UPDATE_CURRENT` (P22), which would make it a fresh token's legitimate commit. That is an inference, not evidence. The record is **not counted** and is reported for review (§ 29) |
+| **P22** superseded tokens, both flags, uncertain and goal renders, force-stop, data clear | 3 + 12 + § 10 | `FLAG_CANCEL_CURRENT`: an old view's PendingIntent returns `CANCELED`, nothing is delivered. **`FLAG_UPDATE_CURRENT`: a superseded view dispatches the newest extras** (recorded: `oldPiLabel token=54YHvz` delivered `token=54YHvzQS1B8H…`, the current one, which committed). During a marker no transaction runs. **Flag chosen: `FLAG_CANCEL_CURRENT`**. **Correction (review):** the earlier sentence "after force-stop or a data clear nothing is written" isn't supported by a P22 run and is withdrawn. The P22 records are the superseded-view sends (3) and the removed-widget runs (12, § 9 below); none sent a held token across a real force-stop or a `pm clear`. Force-stop was exercised only by P7, with the **current, unconsumed** token, which was delivered and committed (§ 17). The data-clear evidence is P21 V3: an emulated clear (the main process killed, the database and widget files deleted, the holder kept alive), then an earlier backup restored, with a **consumed** token: the held PendingIntent returned `CANCELED` and the token's extras were refused (`tokenNotCurrent`), 3 of 3. Consumed, superseded and cancelled tokens across a force-stop, and any token across `pm clear`, are **NOT RUN**; they are mandatory regressions (spec W58) |
 
 **Durability.**
 
@@ -384,11 +390,24 @@ Every file write is atomic, as listed in § 5.
 
 - A removed instance's PendingIntent **stays deliverable**. With the
   approved design, sending it after `onDeleted` **committed a glass**:
-  4 of 4 runs (API 31), including a live-token case.
+  4 of 4 runs (API 31), including a live-token case. **Review
+  note:** the run records hold 5 such sends, all committed: one manual
+  run and four driver records (the driver's first repetition was
+  recorded twice).
 - **Correction (proven):**
   - H2 also requires `widgetId` to be bound to the Quick Hydration
     provider (`AppWidgetManager.getAppWidgetIds`): 3 of 3 sends
-    `DROPPED (H2): widgetId … not bound`, unchanged.
+    `DROPPED (H2): widgetId … not bound`, unchanged. **Review note:**
+    these are the 3 valid runs of 5 with this setting. One failed in
+    the driver before any send (an `IndexError`). In another the drag removed a different
+    instance, so the sent widget was still bound and its send committed
+    legitimately. Neither is counted.
+  - Every removed-widget send carried the render's current token,
+    because all instances share one token. So the approved design's
+    commits were current-token commits.
+  - **Not run:** a removal between a command's receipt and its
+    execution. The spec now defines that case (§ 6.5, "Removal during
+    a command"), and W53 makes it a mandatory test.
   - M8 also cancels a removed instance's "+1" in `onDeleted`: 3 of 3
     sends `CANCELED`.
   - Both are kept as defence in depth.
@@ -542,7 +561,7 @@ and API 34 (F3–F5). Every run recorded:
 | K4 after `COMMIT` | 3 valid (+3 earlier) | +1 | O6, never "failed" | recovered the stored value, a new token; the tapped token refused | as spec |
 | K5 during the snapshot write | 3 valid (+3) | +1 | O6; the old snapshot intact | as K4 | as spec |
 | K6 after the publish, before the marker delete | 3 valid (+1) | +1 | O6 (conservative) | the next job deleted the marker and rotated again | as spec |
-| K7 during reminder reconciliation | 3 | +1 | the published value (spec); the probe showed "Open NextRep to check…" on the tapped instance because the kill fell before the post-publish render. Corrected display text in the spec | marker already deleted; the resend was refused (`tokenNotCurrent`); pending-list results below | as spec, with the K7 note |
+| K7 during reminder reconciliation | 3 | +1 | the probe showed "Open NextRep to check…" on the tapped instance: the kill fell before the post-publish render reached the launcher. **Review correction:** that is the specified display. The published value appears only once its render reaches the launcher. Until then the last view stays (no "+1", never "failed") | marker already deleted; the resend was refused (`tokenNotCurrent`); no repeat; pending-list results below | as spec (revised C8, K7) |
 | K8 (A1 hand-over) | — | — | — | **N/A**: A1 wasn't used (spec: "A1 only") | N/A |
 | F1 snapshot I/O error after a commit | 3 | +1 | O4 "Glass logged · Open NextRep to refresh", no count, no "+1"; marker kept | the next job published and deleted it | as spec |
 | F2 `reconcile` error | 3 | +1 | the published value | outcome stays committed; the pending list unchanged (25 / 13 before and after) | as spec |
@@ -576,6 +595,33 @@ died (SQLite rolls back a hot journal before the next read).
   was asleep, so no frame was drawn and the launch path never ran.
 - The spec's "its old or new form" is corrected to "its old form, its
   new form, or empty, restored by the next reconcile" (R-W6).
+- **Why the window exists (review).** A process's first `schedule` in
+  `LocalNotificationScheduler` cancels every pending notification, then
+  schedules the plan. A cold widget command always runs in a new
+  process, so every cold tap that commits passes through that window.
+  The app's own cold launch does too (v1.3.0 behaviour).
+- **User impact (review).** While the list is empty, no NextRep
+  reminder fires:
+  - no daily reminder and no reflection reminder (planned 14 days
+    ahead);
+  - no Hydration Coach nudge (planned 7 days ahead);
+  - none after a reboot either, because the plugin restores from the
+    same list.
+
+  Nothing else is affected: not the glass, its XP or the widget's data.
+  The plan returns at the next reconcile: the app's launch or resume,
+  midnight with the app open, a preference change, or the next widget
+  command that commits or recovers. **Nothing bounds how long that
+  takes** if the user doesn't open NextRep. This is an operational
+  risk, not a data-integrity one. It needs explicit acceptance at Gate
+  13E1 (E14) and again at Gate 13I with a production fault-injection
+  result (spec W59).
+- **Display (review).** A K7 kill can fall after the publish but before
+  that render reaches the launcher. The tapped instance then keeps its
+  last view ("Logging…" or the uncertain text), with no "+1" and never
+  "failed", until a safe refresh: the next render from the snapshot. No
+  definitive "logged" display is claimed before the launcher has
+  received it (spec C8, W31).
 
 ## 13. Concurrency findings
 
@@ -822,6 +868,23 @@ mode:
   - the tap cleared the stopped state (`stopped=false`) and committed;
   - spec § 6.8 ("taps do nothing until the app is opened") is
     **wrong** and is corrected.
+  - **Exactly what was tested (review):** one `P7forcestop` run per
+    API (24, 26, 31; not 34 or 36). Each was `am force-stop`, then a
+    real launcher tap on the "+1" of the render shown before the stop.
+    That render's token was the **current, unconsumed** token: the
+    trace shows the new process's coordinator, `RECEIVE`, the command
+    with that token, a headless engine, and a commit (2 → 3, 3 → 4,
+    3 → 4).
+  - **Not tested:** a consumed, superseded or cancelled token across a
+    force-stop, and any held token across `pm clear`. The related
+    evidence comes from other conditions:
+    - consumed tokens were refused after process deaths (K2–K7, P17);
+    - cancelled tokens returned `CANCELED` (P13, P20, P22);
+    - an emulated data clear refused a consumed token (P21 V3).
+  - **Force-stop is not a safety mechanism.** Nothing in the design
+    relies on the stopped state. The receiver and the coordinator
+    enforce every write check from durable state, the same as after any
+    process death (spec § 6.8, R-W11, W58).
 - **Reboot:**
   - every API delivered `APPWIDGET_ENABLED` and `APPWIDGET_UPDATE` to
     both providers after boot (API 24 traced as pid 2040: Arc
@@ -878,7 +941,7 @@ networking only; the release build is measured per step at stage R.
 | P4 | **PASS** | A2 | 34, 36 | § 6 traces | every plugin initialized headless; `main()`'s launch work ran without a view, no UI side effect | — |
 | P5 | **N/A** | — | — | § 6 | A1 not used; A2 met the criteria (spec: "A2 then A1"; A1 only if A2 fails) | — |
 | P6 | **PASS (with correction)** | A2 | 31 Pixel Launcher | P6 records | a v1.2.0 install (schema v6) upgraded by the probe; the widget path before the first launch: `schemaGate user_version=6 expected=7` → no migration (`user_version` stayed 6), no write, "Open NextRep to finish updating". The normal launch then migrated v6 → v7 with data preserved | corrections: worker-thread guard (the main-thread guard ANR'd on the first post-update start), and H9 as a persisted state |
-| P7 | **PASS** | A2 | 24, 26, 31, 34, 36 | P7 records | updates after reboot on every API; force-stop doesn't block taps (corrects § 6.8); renders stay dated | — |
+| P7 | **PASS** | A2 | 24, 26, 31, 34, 36 | P7 records | updates after reboot on every API; force-stop doesn't block taps (corrects § 6.8): a tap on the current, unconsumed token committed after `am force-stop`; renders stay dated | force-stop: one run each on 24, 26 and 31 only, current token only (§ 17); force-stop is not a safety mechanism |
 | P8 | **PASS** | — | 34, 36 Pixel Launcher | P8 record | home screen only; no lock-screen or hub offer | hub NOT RUN (no supporting image); OxygenOS NOT RUN |
 | P9 | **PASS** | A2 | 36 | P9 records | cross-UID and shell sends never reached the receiver; protected updates denied; deep links don't write; malformed extras dropped | — |
 | P10 | **PASS** | A2 | 31 | P10 records | pending lists and alarms identical to Today | — |
@@ -892,8 +955,8 @@ networking only; the release build is measured per step at stage R.
 | P18 | **PASS** | A2 | 36, 34 | § 12 | K1–K7, F1, F2 as § 6.6 (K7 note); resends refused | K8 N/A (A1 only) |
 | P19 | **PASS** | A2 | 36, 34 | Q3, X2, § 10 | after midnight, Restart, restore, deletion and a Today change: nothing written, republished | Cancel Setup N/A by construction (§ 11) |
 | P20 | **PASS** | A2 | 31 | P20, P15 | instance tokens independent; no double arrival; spent `FLAG_ONE_SHOT` → `CANCELED` | Pixel Launcher only |
-| P21 | **PASS** | A2 | 36 | P21 records | V1–V3 recur the version; version-only accepts; the token refuses | — |
-| P22 | **PASS (with correction)** | A2 | 36, 31 | § 9 | `FLAG_CANCEL_CURRENT` delivers nothing stale; `FLAG_UPDATE_CURRENT` delivers the newest extras (recorded); force-stop and data clear write nothing | removed-widget PendingIntent committed → H2 bound check + M8 cancel in `onDeleted` |
+| P21 | **PASS** | A2 | 36 | P21 records | V1–V3 recur the version; version-only accepts; the token refuses (3 of 3 per variant) | one earlier-driver V1 record committed on resend with an unestablished token; not counted (§ 9, § 29) |
+| P22 | **PASS (with correction)** for the cases run | A2 | 36, 31 | § 9 | `FLAG_CANCEL_CURRENT` delivers nothing stale; `FLAG_UPDATE_CURRENT` delivers the newest extras (recorded); during a marker, no transaction | removed-widget PendingIntent committed → H2 bound check + M8 cancel in `onDeleted`. **Its force-stop part is NOT RUN** (no held consumed or superseded token sent across a force-stop); its data-clear part is shown only by P21 V3's emulation (review, § 9) |
 | P23 | **PASS** | A2 | 36 | P23 records | 24 of 24 | — |
 | P24 | **PASS** | A2 | 34 | § 12 | O2 only before the first write; O6 after; no repeat; late and lost replies waited for (M3) | — |
 
@@ -923,7 +986,7 @@ are included in Q4, Q8 and Q9.
 | Q1 | one canonical tracking path | **PASS** | § 8, traces, source inspection |
 | Q2 | safe database and engine lifecycle | **PASS** | P4, § 6 (one engine, one database, plugins headless) |
 | Q3 | transactional eligibility | **PASS** | § 11 (probe repository variant refuses inside the transaction, including a Restart committed between receipt and commit) |
-| Q4 | replay and duplicates | **PASS** (with the § 9 and § 10 corrections) | P13, P17, P18, P21, P22; condition A |
+| Q4 | replay and duplicates | **PASS** (with the § 9 and § 10 corrections) | P13, P17, P18, P21, P22; condition A. Every condition Q4 names is shown; its data clear by emulation. P22's force-stop part is NOT RUN and one P21 record isn't counted (§ 29: for review) |
 | Q5 | rapid taps | **PASS** | P14 |
 | Q6 | concurrent app and widget operations | **PASS** | P16, P23, M9 |
 | Q7 | multiple instances | **PASS** | P15, P20, P22 |
@@ -931,8 +994,8 @@ are included in Q4, Q8 and Q9.
 | Q9 | stale commands | **PASS** (corrected future-entry rule) | P19; condition B |
 | Q10 | no unauthorized intent writes | **PASS** | P9 |
 | Q11 | no headless migration | **PASS** (persisted H9 state) | P6 |
-| Q12 | reminder reconciliation | **PASS** | P10, K7, F2 |
-| Q13 | lock-screen and hub privacy | **PASS** at E (emulator) | P8; OxygenOS NOT RUN (required at R) |
+| Q12 | reminder reconciliation | **PASS** | P10, K7, F2. The list was never corrupt; empty after a K7 kill in 1 of 3 runs until the next reconcile: an operational risk (R-W6, E14), not a failure of Q12 |
+| Q13 | lock-screen and hub privacy | **PASS** at E (emulator) | P8; OxygenOS NOT RUN (required at R, in 13H, before interactive logging ships) |
 | Q14 | zero network | **PASS** | P12 |
 | Q15 | battery and background limits | **PASS** | P3 (cold p95 4.19 s of 10 s), P11, § 17 (standby buckets, freezer recorded; OEM manager NOT RUN, physical) |
 
@@ -954,7 +1017,10 @@ corrected in spec revision 4.
   - P13, P17, P18, P21, P22 and P24;
   - conditions A, B and C;
   - 3 or more runs per fault point.
-- There is no unresolved security or data-integrity finding. Each
+- There is no unresolved security or data-integrity finding. **(Review)**
+  Two evidence questions are put to the independent reviewer rather
+  than resolved here: the uncounted P21 record and the force-stop cases
+  that weren't run (§ 29.4). Each
   failure of the approved wording (conditions A and B, the removed-widget
   PendingIntent, the main-thread guard, the transient H9 notice) has a
   minimal correction that was proven on the same build.
@@ -975,7 +1041,11 @@ corrected in spec revision 4.
     uncertain until the app runs;
   - main-thread engine start on slow devices;
   - the stale "+1" after a clock rollback (taps refused);
-  - none of these was observed within budget on the AOT build (§ 17).
+  - none of these was observed within budget on the AOT build (§ 17);
+  - **(review)** a K7 kill can leave no reminder pending until the next
+    reconcile, with no upper bound if the app isn't opened (R-W6, E14);
+  - **(review)** force-stop doesn't disable the widget: a tap on a
+    current render logs a glass (R-W11, E15).
 - The shipping rule (spec § 9.4) still applies, notably the required
   OxygenOS lock-screen and hub check.
 
@@ -1052,13 +1122,24 @@ Proposed; not applied in this documentation-only phase.
   time-change re-render is recommended but not probed.
 - **K7.** The plugin's pending list can be empty until the next
   reconcile. This is existing app behaviour, not specific to the
-  widget.
+  widget, but every cold widget command passes through the same window.
+  While the list is empty, no NextRep reminder fires (§ 12; spec R-W6).
+  The widget may also stay uncertain until a safe refresh.
 - **Timing** depends on the host. The early contended P3 run is
   recorded, not used.
 - **Cadence:** `input tap` cadence was about 2 taps/s (P14).
 - **P16** was scripted, not split screen.
 - **Force-stop:** taps still work. This is a correction to the spec,
-  not a defect.
+  not a defect. Only the current, unconsumed token was tested (API 24,
+  26 and 31, one run each). Consumed, superseded and cancelled tokens
+  across a force-stop, and `pm clear` with a held token, are NOT RUN
+  (spec W58).
+- **Removal between receipt and execution:** NOT RUN (spec W53).
+- **Persisted `needsUpdate` across later renders:** shown for the
+  render after the job only. Launcher updates, the midnight alarm and a
+  reboot over the withdrawn snapshot are NOT RUN (spec W54).
+- **Time-change re-render:** recommended, NOT RUN (spec A16, 13E2).
+- **P21:** one earlier-driver record isn't counted (§ 9).
 - **Achievements:** a widget glass defers its unlock to the next app
   launch (correctly dated).
 
@@ -1210,7 +1291,7 @@ Each decision is **PROPOSED**. None is recorded as accepted.
 | # | Decision | Evidence | Risks | Recommendation | Dependencies |
 |---|---|---|---|---|---|
 | E1 | Arc Progress feasibility | § 7, § 20 | narrow pre-31 layout; OxygenOS not run | **GO** for 13E2 | E7, E8 |
-| E2 | Interactive Quick Hydration feasibility | § 8–§ 15, § 21 | freezer liveness; main-thread engine start on slow phones; OxygenOS required before shipping | **GO** for 13E3, for the corrected design (spec revision 4); NO-GO for the approved wording without E8 and E9 | E3–E10, G7a, G7b |
+| E2 | Interactive Quick Hydration feasibility | § 8–§ 15, § 21 | freezer liveness; main-thread engine start on slow phones; OxygenOS required before shipping; **(review)** R-W6, R-W11 | **GO** for 13E3, for the corrected design (spec revision 4 with the review corrections, § 29); NO-GO for the approved wording without E8 and E9. **(Review)** The GO stands only if the reviewer accepts § 29.4: if P22's force-stop part or the uncounted P21 record is judged mandatory evidence at stage E, Q4 can't be PASS and the verdict is NO-GO until a re-probe, which isn't authorized here | E3–E10, E14, E15, G7a, G7b |
 | E3 | Engine architecture | § 6 | main-thread engine init (seconds on slow devices) | **A2** (one cached engine per process); A1 not needed | — |
 | E4 | Replay mechanism and tap semantics | § 9 | rapid taps collapse; an interrupted tap may be lost | **S3 render token**, at most one commit per token; accepted semantics as RG | G7a |
 | E5 | Uncertain-outcome recovery | § 12 | the widget uncertain until a job runs | outcomes O1–O6, C1–C7 (C7 corrected), never repeat, storage first | G7b |
@@ -1218,7 +1299,240 @@ Each decision is **PROPOSED**. None is recorded as accepted.
 | E7 | Provider and receiver export | P1, P9 | — | all `exported="false"`; no permission-protected exported provider (P2 N/A); action receiver with no intent filter | — |
 | E8 | Snapshot and marker contract | § 9, § 10, § 12 | — | format 1 under `noBackupFilesDir`; atomic writes; **corrections:** any marker blocks; H2 bound check; H9 persisted `needsUpdate`; worker-thread guard; narrow layout | — |
 | E9 | Date-boundary conditions A–C | § 10 | — | adopt: any-marker rule; "+1" only when `generatedOn` = today with a stamped Water entry; refuse `date ≠ generatedOn` before the marker; recommend time-change re-render | E8 |
-| E10 | Remaining physical evidence | § 16, § 25 | shipping blocked without it | authorize, at 13H or 13I, the OnePlus OxygenOS lock-screen and hub check (required for interactive logging), plus phone Q5, Q8, Q15 and TalkBack (or accept them as NOT RUN at Gate 13I) | owner |
+| E10 | Remaining physical evidence | § 16, § 25 | shipping blocked without it | **(review, stage reconciled)** physical checks are stage R only (spec § 9.1). Authorize them for **13H**, on the release-stage build: the OnePlus OxygenOS lock-screen and hub check (required for interactive logging), plus OxygenOS RO1 and RO5, phone Q5, Q8 and Q15, the OEM battery manager and TalkBack. The signed in-place upgrade follows in 13I. Anything not run by Gate 13I is NOT RUN there: Q13 then blocks interactive logging, and the rest needs explicit acceptance. None is required at 13E2 or 13E3 | owner |
 | E11 | Interactive fallback or deferral | spec § 6.10 | the fallback must never look like logging | not needed if E2 is approved. If E2, E8 or E9 is declined, or the OxygenOS check isn't authorized before 13I: the labelled **"Open Water"** widget (opens Today at Water; never logs) in v1.4.0, with direct logging deferred to v1.5 | E2, E10 |
 | E12 | Weekly Focus in the provisional scope | not tested here | schema v8 / format 5 | remains **CONDITIONAL**; decided at its later roadmap gate (Gate 13E3) | roadmap |
 | E13 | Authorization to begin Phase 13C | this PR | — | recommended after this PR's independent review and the owner's approval; 13C doesn't depend on the widget verdicts | review |
+| E14 | **(review)** Reminder interruption risk (R-W6) | § 12 K7, spec C8, W59 | a process death in the cancel-to-schedule window empties the pending list: no NextRep reminder fires until the next reconcile, with no upper bound if the app isn't opened; the window is pre-existing (v1.3.0 cold launch), and the widget adds cold reconciles | **accept explicitly** for building 13E3, with W31 and W59 mandatory, and **decide again at Gate 13I** on the release-stage W59 result. A scheduler that doesn't cancel before scheduling would close the window, but it changes existing reminder code; it is a candidate for 13E3 or 13H, decided by the owner and not assumed here | owner; E2 |
+| E15 | **(review)** Force-stop semantics (R-W11) | § 17, spec § 6.8 | force-stop doesn't disable the widget; the token cases other than "current" are unproven | accept that force-stop isn't a barrier or a safety mechanism; W58 mandatory at 13E3; re-confirmed at Gate 13I | owner; E2 |
+
+## 29. Independent review corrections (F1–F3)
+
+Review of head `012c3325aa7f0ddb08e77c9de26f91d82824e1cc` (CI run
+47549654031: both jobs passed). The reviewer accepted these:
+
+- the early feasibility verdicts;
+- A2;
+- the S3 mechanism;
+- the evidence-driven security corrections;
+- the documentation-only cleanup.
+
+The reviewer also confirmed that exactly five Markdown files differ from
+`7ae4b6c`. Three findings were raised; their resolutions follow.
+
+**Rules for this correction:**
+
+- **Documentation only.** No probe code was restored, no product code
+  changed, no device was used, and no probe was re-run.
+- Facts below that the report didn't already state were read from the
+  existing run records in `~/labs/NextRep-13E1-evidence/` (the JSONL
+  files and drivers), without changing them.
+- Every earlier result is kept, including failures, limitations and
+  corrections. Where the records didn't support a sentence, the sentence
+  is corrected in place and the change is listed here.
+
+### 29.1 F1: explicit production regression requirements
+
+- **Index.** Spec § 11.1 is new. It lists every 13E1 correction and
+  observation as a mandatory regression requirement (RR1–RR17) with its
+  criteria at stage I and stage R.
+- **New criteria.**
+  - **A16:** the time-change and time-zone-change re-render, which 13E2
+    must prove.
+  - **A17:** date boundaries on the Arc widget.
+  - **W44–W59** (13E3) cover: the marker across midnight; time zone
+    changes; clock rollback, and forward then back; a command spanning
+    midnight; render and receiver gating on `generatedOn` (future
+    entries included); a missing Water stamp; the removed-instance
+    binding check; `onDeleted` cancellation; removal between receipt
+    and execution; persisted `needsUpdate` across later renders; the
+    worker-thread guard; the guard followed by freezing; no premature
+    marker clearing and no replay; force-stop and data clear by token;
+    reminder fault injection.
+  - **W31** is rewritten (§ 29.3).
+- **Mappings.** These are updated with the new identifiers:
+  - spec § 9.3: RO3, RO8, and the RO1, RO5 and RO9 stage columns;
+  - spec § 9.4: Q4, Q5, Q7, Q8, Q9, Q10, Q11, Q12, Q13 and Q15;
+  - spec § 10: the App state, Instances, Faults, Day, Update and
+    Reminders rows.
+- **Probe logs.** No requirement relies on a probe log. The E column of
+  § 11.1 is the feasibility evidence only, and "NOT RUN" there means the
+  I test is the first proof.
+- **A widget removed after receipt.** The rule is now defined (spec
+  § 6.5, H2, H10, O1, R-W12):
+  - The binding is checked again at the start of the command's job,
+    before the marker.
+  - A command not yet accepted is refused (`widgetNotBound`), with no
+    marker, no write and no consumed token.
+  - An accepted command (its marker written) completes or is recovered
+    as usual: at most one glass, never repeated.
+  - No delivery reaches a marker without the job-start check.
+
+### 29.2 F2: force-stop behaviour by token
+
+| Token held across a force-stop | Tested in 13E1? | Evidence | Result | Production requirement |
+|---|---|---|---|---|
+| Valid, current, unconsumed | **yes**: one `P7forcestop` run each on API 24, 26 and 31 (not 34 or 36); a real launcher tap on the render shown before the stop | P7 records (§ 17) | delivered; a new process; `stopped=false`; **one glass committed** | W58, on all four API levels |
+| Consumed (its marker written) | **no** | refusal shown only after process deaths (K2–K7, P17) | NOT RUN | W58 |
+| Superseded or cancelled | **no** | `CANCELED` shown only without a force-stop (P13, P20, P22) | NOT RUN | W58 |
+| From before a data clear | **emulated only**, with a **consumed** token: the main process killed, the database and widget files deleted, the holder alive, then an earlier backup restored. `pm clear` itself wasn't used, because it would also kill the holder | P21 V3, 3 of 3 | the held PendingIntent `CANCELED`; the consumed token's extras refused (`tokenNotCurrent`) | W58, with `pm clear` and any held token |
+
+**What changed.**
+
+- P22's sentence "after force-stop or a data clear nothing is written"
+  had no supporting P22 run. It is withdrawn in § 9 and § 19.
+- P22 is now recorded as PASS (with correction) **for the cases run**.
+  Its force-stop part is NOT RUN, and its data-clear part is shown only
+  by the emulation.
+- P7, § 17 and spec § 2.1, § 6.5, § 6.8, § 8, § 9.2 (P22), R-W11 and
+  W58 now say the same thing:
+  - **Force-stop doesn't disable the widget and isn't a safety
+    mechanism.**
+  - A current token logs one glass after it.
+  - Every write check is enforced by the receiver and the coordinator
+    from durable state.
+- The report no longer claims that force-stop prevents writes.
+
+### 29.3 F3: reminder interruption and display
+
+Reconciled across report § 12 (the K7 row and its paragraph) and § 21
+(Q12), and spec O5, K7, F2, the new C8, R-W6, W31 and the new W59:
+
+- **The glass.** A committed glass stays committed. There is no false
+  failure, and no automatic increment retry or replay. The consumed
+  token is refused.
+- **The display.**
+  - The widget shows the published value only once the launcher has
+    received that render.
+  - After a kill before that, the tapped instance keeps "Logging…" or
+    the uncertain text until a safe refresh: the next render from the
+    snapshot, from a launch, a launcher update, the midnight alarm or
+    the next job. It shows no "+1" and never "failed".
+  - No criterion requires a definitive logged display that the launcher
+    hasn't received. The probe's K7 display is therefore the specified
+    one, not a deviation.
+- **The reminder plan.**
+  - The next reconcile rebuilds the plan from storage, compared id by
+    id in W31 and W59.
+  - Until then the plugin's pending list may be old, new or empty,
+    never corrupt.
+  - The window comes from the scheduler's first `schedule` in a
+    process, which cancels everything before it schedules. A cold widget
+    command always runs in a new process.
+- **The user impact.** While the list is empty, no NextRep reminder
+  fires, including after a reboot: no daily or reflection reminder (14
+  days ahead) and no Hydration Coach nudge (7 days ahead). That lasts
+  until the next launch, resume, midnight with the app open, preference
+  change, or widget command that commits or recovers. **Nothing bounds
+  it** if the user doesn't open NextRep.
+- **Mandatory regression.** W59 injects a death in the window, at I and
+  on the minified build at R.
+- **Risk acceptance.** This is an operational risk, not a
+  data-integrity one. It is put to the owner as **E14**:
+  - accept it explicitly at Gate 13E1, for building;
+  - decide it again at Gate 13I, on the W59 result. The shipping rule
+    in spec § 9.4 now requires this.
+  - A scheduler change that avoids cancel-before-schedule is noted as a
+    candidate. It touches existing reminder code, so it is the owner's
+    choice and isn't assumed.
+
+### 29.4 Evidence questions put to the independent reviewer
+
+These are reported, not resolved here:
+
+1. **P22's force-stop part is NOT RUN** (§ 29.2).
+   - My assessment: Q4 stays PASS at stage E.
+   - Every condition Q4's own criterion names is shown: repeated sends,
+     duplicate delivery, a send after a process death, V1–V3, both
+     flags, and a data clear (by emulation).
+   - Force-stop isn't among those conditions.
+   - P7 shows that the snapshot survives a force-stop: its token was
+     still current afterwards.
+   - The checks that refuse consumed and superseded tokens read only
+     that durable state.
+   - Even so, P22's own pass condition named force-stop, and that part
+     wasn't run.
+2. **One P21 record isn't counted** (§ 9).
+   - The first V1 record (17:48:00) was made by an earlier driver
+     revision that didn't set the PendingIntent flag mode.
+   - It recorded its resend through the held PendingIntent as delivered
+     and committed (5 → 6), and the run's trace wasn't kept.
+   - So its token can't be established.
+   - Under `FLAG_UPDATE_CURRENT` a held PendingIntent delivers the
+     newest, current token (P22), which would make the commit
+     legitimate. That is an inference, not evidence.
+   - The 9 runs of the revised driver refused the consumed token in
+     every variant (3 of 3 each).
+3. **Corrected counts, not gaps:**
+   - the removed-widget binding check was 3 of 3 valid runs out of 5
+     (one driver error, and one run that removed a different
+     instance);
+   - the approved design committed in 5 of 5 removed-widget records
+     (previously reported as 4 of 4).
+
+**What follows from the reviewer's judgement.** If the reviewer treats
+item 1 or item 2 as mandatory evidence at stage E:
+
+- Q4 isn't shown at E, and under spec § 9.4 the interactive verdict is
+  **NO-GO** until a targeted re-probe;
+- no re-probe is authorized here;
+- the Arc Progress verdict is unaffected.
+
+**Already NOT RUN and now mandatory production tests** (none of these
+is an E criterion):
+
+- removal between receipt and execution (W53);
+- the persisted `needsUpdate` state across later renders (W54);
+- the time-change re-render (A16).
+
+### 29.5 Where physical checks belong (reconciled)
+
+These references disagreed:
+
+- the PR description said phone Q5, Q8 and Q15 were needed "at stage
+  I";
+- E10 said "13H or 13I";
+- the roadmap's Gate 13E2 row allowed an OnePlus launcher check "if
+  authorized".
+
+**The rule now** (spec § 9.1):
+
+- Physical-device checks are **stage R only**. They are planned in
+  13H, on the release-stage build, with the signed in-place upgrade in
+  13I. Each needs the owner's authorization.
+- None belongs to stage E or stage I. The 13E2 and 13E3 gates are
+  decided on emulator and automated evidence.
+- Q13's OxygenOS lock-screen and hub check is **required** before
+  interactive logging ships.
+- Every other physical item is either run or explicitly accepted as
+  NOT RUN at Gate 13I.
+
+The spec's R columns, § 10, R-W8, E10, the roadmap and the PR
+description now say this.
+
+### 29.6 Revised Gate 13E1 decisions
+
+All are still **PROPOSED**. None is recorded as accepted.
+
+- **E2** now depends on E14, E15 and the reviewer's view of § 29.4.
+- **E10** places every physical check in 13H (stage R).
+- **E14** is new: explicit acceptance of the reminder interruption risk
+  (R-W6), at Gate 13E1 and again at Gate 13I.
+- **E15** is new: force-stop isn't a barrier or a safety mechanism
+  (R-W11).
+- E1 and E3–E13 are unchanged.
+
+### 29.7 Limitations kept explicit
+
+All of these stand unchanged:
+
+- the P14 cadence of about 2 taps/s;
+- P16 scripted rather than split screen;
+- the hub NOT RUN (no image supports it);
+- device-to-device transfer not tested (only the `bmgr` local transport
+  was);
+- every OxygenOS and phone check NOT RUN;
+- the early contended P3 run, recorded but not used.
+
+The early GO verdicts authorize building only. They are not permission
+to ship.

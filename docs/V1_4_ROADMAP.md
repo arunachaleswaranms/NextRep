@@ -208,6 +208,14 @@ production qualification:
   - the goAsync guard off the main thread;
   - a narrow layout below API 31;
   - a re-render on time and time zone changes (to be proven in 13E2).
+- **Review corrections (F1–F3).** Each correction has a mandatory
+  production regression requirement:
+  [ANDROID_WIDGET_SPEC.md § 11.1](ANDROID_WIDGET_SPEC.md#111-regression-requirements-from-13e1-13e1-review),
+  with A16 and A17 for 13E2 and W44–W59 for 13E3. Also:
+  - force-stop is never a safety mechanism (W58);
+  - an interrupted reminder reconcile can leave no reminder pending
+    until the next reconcile. That risk is decided at Gate 13E1 (E14)
+    and again at Gate 13I.
 - **Future dependencies:**
   - 13E2 builds the coordinator's P and X jobs and the Arc provider, so
     the component count goes 19 → 20 (or 21);
@@ -216,7 +224,8 @@ production qualification:
   - 13E3, if GO, adds the Hydration provider and the action receiver
     (22 or 23 components);
   - the OnePlus OxygenOS lock-screen and hub check needs the owner's
-    authorization and is **required** before interactive logging ships;
+    authorization and is **required** before interactive logging ships.
+    Like every physical check, it is stage R evidence, planned for 13H;
   - Gate 13E1 is the owner's decision; nothing is authorized by this
     record.
 
@@ -256,7 +265,9 @@ production qualification:
   layouts, the midnight re-render, the stale and fallback states, the CI
   component audit and the release checklist's component baseline.
 - Exit: [ANDROID_WIDGET_SPEC.md § 11](ANDROID_WIDGET_SPEC.md#11-acceptance-criteria)
-  A1–A15; emulator matrix; CI green; review; merge.
+  A1–A17 (A16 and A17 are 13E1 regression requirements: the
+  time-change re-render must be proven here); emulator matrix; CI
+  green; review; merge. No physical check is part of this gate.
 
 ### 13E3: Quick Hydration widget (conditional)
 
@@ -271,9 +282,11 @@ production qualification:
   [ANDROID_WIDGET_SPEC.md § 6.6](ANDROID_WIDGET_SPEC.md#66-command-outcomes-and-recovery),
   the app refresh on resume, Hydration Coach reconciliation.
 - If **NO-GO**: the owner's fallback from Gate 13E1, or nothing.
-- Exit: W1–W43 of the widget spec; every Q criterion PASS at the
+- Exit: W1–W59 of the widget spec, including the 13E1 regression
+  requirements of § 11.1 (W44–W59); every Q criterion PASS at the
   implementation stage; the security tests; the fault-point tests;
-  emulator matrix; CI green; review; merge. **Gate 13E3 also confirms
+  emulator matrix; CI green; review; merge. No physical check is part
+  of this gate. **Gate 13E3 also confirms
   whether Weekly Focus stays in v1.4.0.**
 
 ### 13F: Weekly Focus persistence and backup compatibility (conditional)
@@ -306,7 +319,9 @@ production qualification:
   [ANDROID_WIDGET_SPEC.md § 9.4](ANDROID_WIDGET_SPEC.md#94-quick-hydration-widget-interactive)).
   Anything not authorized is recorded as NOT RUN.
 - The widgets' release-stage criteria (RO1–RO9, Q1–Q15) on the minified
-  build, including the fault points.
+  build, including the fault points and every R row of the 13E1
+  regression requirements
+  ([ANDROID_WIDGET_SPEC.md § 11.1](ANDROID_WIDGET_SPEC.md#111-regression-requirements-from-13e1-13e1-review)).
 - The four stale iOS smokes refreshed to the shipped behaviour, run on
   the iOS simulator (no iOS product scope).
 - README, CHANGELOG "Unreleased", PRIVACY (widgets: what they show and
@@ -329,7 +344,9 @@ production qualification:
   PASS at its release stage with no open security, data-integrity or
   privacy item; otherwise the candidate carries the "Open Water"
   fallback or no Quick Hydration widget. Physical results are reported
-  as run or NOT RUN, never inferred.
+  as run or NOT RUN, never inferred. The owner decides again on the
+  reminder interruption risk (R-W6) and force-stop (R-W11), using the
+  release-stage W58 and W59 results.
 - Reproducibility: byte-identical across two clean builds.
 - Signed v1.3.0 → v1.4.0 `adb install -r` rehearsal on a disposable AVD
   with synthetic data (a real v7 → v8 migration if 13F shipped, else no
@@ -382,7 +399,7 @@ Choosing it is an owner decision at Gate 13E1 or Gate 13E3.
 | **13E1** | end of 13E1 | separate verdicts for the Arc Progress widget (RO1–RO9) and interactive logging (Q1–Q15); the fallback if NO-GO; the final widget component list; merge |
 | **13C** | end of 13C | screen copy and layout sign-off; merge |
 | **13D** | end of 13D | Settings hub, removed and moved explanations, Focus Guard wording; merge |
-| **13E2** | end of 13E2 | widget layouts and privacy (emulator, and the OnePlus launcher if authorized); merge |
+| **13E2** | end of 13E2 | widget layouts and privacy on the emulator (physical checks are stage R, in 13H); merge |
 | **13E3** | end of 13E3 | the interactive widget or its fallback; **Weekly Focus in v1.4.0 or v1.5**; merge |
 | **13F** | end of 13F | migration and backup results; merge |
 | **13G** | end of 13G | Weekly Focus copy; merge |
