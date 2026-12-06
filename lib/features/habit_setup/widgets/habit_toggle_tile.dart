@@ -6,6 +6,7 @@ import '../../../domain/habit/habit.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_card.dart';
+import '../../../shared/widgets/winter_menu.dart';
 import '../setup_labels.dart';
 
 /// A habit of an arc in setup: switch it on or off, move it, change it, or
@@ -238,21 +239,22 @@ class _OptionsMenu extends StatelessWidget {
       ],
       if (onEdit case final edit?) _item('Edit', Icons.edit_outlined, edit),
       if (onDelete case final delete?)
-        _item('Remove', Icons.delete_outline_rounded, delete),
+        _item('Remove', Icons.delete_outline_rounded, delete, remove: true),
     ],
   );
 
+  // Rows show keyboard focus as a ring (R1); Remove is drawn as a removal
+  // and asks for confirmation (Phase 13C, C8).
   static PopupMenuItem<VoidCallback> _item(
     String label,
     IconData icon,
-    VoidCallback? action,
-  ) => PopupMenuItem(
+    VoidCallback? action, {
+    bool remove = false,
+  }) => winterMenuItem(
+    icon: icon,
+    label: label,
     value: action,
     enabled: action != null,
-    child: ListTile(
-      enabled: action != null,
-      leading: Icon(icon),
-      title: Text(label),
-    ),
+    destructive: remove,
   );
 }

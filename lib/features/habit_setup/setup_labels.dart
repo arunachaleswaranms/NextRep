@@ -38,12 +38,21 @@ abstract final class SetupLabels {
   static const saved = 'Your Arc setup is saved.';
   static const savedDetail = 'It stays here until you start it.';
 
-  // Actions shared by the setup screens.
+  // Actions shared by the setup screens (Phase 13C, spec § 7.3: each
+  // label says what happens; only Confirm & Start starts).
+
+  /// The hub's one way to Review Setup.
   static const reviewAndStart = 'Review & Start';
-  static const startChallenge = 'Start Challenge';
+
+  /// Habit Setup's main action: it opens Review Setup.
+  static const review = 'Review';
+
+  /// Review Setup's title.
   static const reviewSetup = 'Review Setup';
   static const continueEditing = 'Continue Editing';
-  static const continueToStart = 'Continue to Start';
+
+  /// Review Setup's main action: it opens Confirm & Start.
+  static const continueToStart = 'Continue';
   static const editSetup = 'Edit Setup';
 
   /// Habit Setup's link under Save for Later.

@@ -22,8 +22,9 @@ final class CustomChoice extends AddHabitChoice {
   const CustomChoice();
 }
 
-/// Add Habit: the bundled templates, then "Create your own". Templates
-/// already in the arc are shown as added.
+/// Add Habit: "Create your own", then the bundled templates (Phase 13C:
+/// the custom habit first, above the long list). Templates already in the
+/// arc are shown as added.
 class AddHabitSheet extends StatelessWidget {
   const AddHabitSheet({super.key, required this.existing, this.controller});
 
@@ -66,22 +67,6 @@ class AddHabitSheet extends StatelessWidget {
         children: [
           Text('Add a habit', style: text.headlineSmall),
           const SizedBox(height: WinterSpacing.md),
-          Text(
-            'TEMPLATES',
-            style: text.labelLarge?.copyWith(
-              color: colors.accentSecondary,
-              letterSpacing: 2,
-            ),
-          ),
-          const SizedBox(height: WinterSpacing.sm),
-          for (final template in templates) ...[
-            _TemplateCard(
-              template: template,
-              added: existing.contains(template.id),
-            ),
-            const SizedBox(height: WinterSpacing.sm),
-          ],
-          const SizedBox(height: WinterSpacing.sm),
           Text(
             'CUSTOM',
             style: text.labelLarge?.copyWith(
@@ -126,6 +111,22 @@ class AddHabitSheet extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: WinterSpacing.lg),
+          Text(
+            'TEMPLATES',
+            style: text.labelLarge?.copyWith(
+              color: colors.accentSecondary,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: WinterSpacing.sm),
+          for (final template in templates) ...[
+            _TemplateCard(
+              template: template,
+              added: existing.contains(template.id),
+            ),
+            const SizedBox(height: WinterSpacing.sm),
+          ],
         ],
       ),
     );

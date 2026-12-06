@@ -11,13 +11,13 @@ import '../../core/errors/app_failure.dart';
 import '../../domain/habit/habit.dart';
 import '../../domain/habit/setup_habit_rules.dart';
 import '../../domain/winter_arc/winter_arc_service.dart';
-import '../../domain/winter_arc/winter_arc_session.dart';
 import '../../shared/feedback/haptics.dart';
 import '../../shared/formatting/arc_labels.dart';
 import '../../shared/formatting/failure_messages.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
+import '../../shared/widgets/winter_dialogs.dart';
 import '../about/about_entry.dart';
 import 'cancel_setup.dart';
 import 'habit_setup_controller.dart';
@@ -50,6 +50,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
 
   /// A card is being dragged: the menus, switches and moves wait.
   bool _dragging = false;
+
+  /// A removal is being confirmed or saved.
+  bool _deleting = false;
 
   @override
   void initState() {
@@ -105,15 +108,31 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     if (result case ActionFailure(:final failure)) _showFailure(failure);
   }
 
+  /// Removes [habit] once the user confirms (Phase 13C, C8): Cancel, back,
+  /// Esc or a tap outside change nothing. The removal itself is the
+  /// existing stored operation, run once; a second request while one is
+  /// being confirmed or saved is ignored.
   Future<void> _delete(Habit habit) async {
-    if (_dragging) return;
-    final result = await _controller.delete(habit.id);
-    if (!mounted) return;
-    switch (result) {
-      case ActionSuccess():
-        _showSnack('${habit.title} removed');
-      case ActionFailure(:final failure):
-        _showFailure(failure);
+    if (_dragging || _deleting) return;
+    _deleting = true;
+    try {
+      final confirmed = await destructiveConfirmDialog(
+        context,
+        title: 'Remove ${habit.title}?',
+        confirmLabel: 'Remove',
+        keepLabel: 'Cancel',
+      );
+      if (!confirmed || !mounted) return;
+      final result = await _controller.delete(habit.id);
+      if (!mounted) return;
+      switch (result) {
+        case ActionSuccess():
+          _showSnack('${habit.title} removed');
+        case ActionFailure(:final failure):
+          _showFailure(failure);
+      }
+    } finally {
+      _deleting = false;
     }
   }
 
@@ -202,13 +221,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                   _ArcHeader(setup: setup),
                   const SizedBox(height: WinterSpacing.lg),
                   Text('Choose your habits', style: text.headlineMedium),
-                  const SizedBox(height: WinterSpacing.sm),
-                  Text(
-                    'Pick the small daily actions you will show up for.',
-                    style: text.bodyLarge?.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
+                  // E9 ("Pick the small daily actions…") restated the
+                  // heading: removed in Phase 13C (class A).
+                  const SizedBox(height: WinterSpacing.xs),
                   if (count > 1)
                     Text(
                       SetupLabels.reorderHint,
@@ -411,7 +426,7 @@ class _Actions extends StatelessWidget {
         ),
         const SizedBox(height: WinterSpacing.sm),
         StartButton(
-          label: SetupLabels.reviewAndStart,
+          label: SetupLabels.review,
           blocked: blocked,
           onPressed: setup.canStart ? onReview : null,
         ),
@@ -435,7 +450,10 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// "YOUR WINTER ARC": the kind, its dates, and where the season stands.
+/// "YOUR WINTER ARC": the kind and, for a season, its dates. When the Arc
+/// starts, and why it can't yet, is said by the hub (E15), the Review
+/// button's reason and Confirm & Start (E17 / E18); the line repeating it
+/// here (E8) was removed in Phase 13C (class A).
 class _ArcHeader extends StatelessWidget {
   const _ArcHeader({required this.setup});
 
@@ -449,25 +467,9 @@ class _ArcHeader extends StatelessWidget {
     final kind = session.isSeasonal
         ? 'Seasonal · ${arcDateRange(session, today: setup.today)}'
         : 'Rolling 92-Day';
-    final detail = switch ((session.kind, setup.startState)) {
-      (ArcKind.rolling92, _) =>
-        'Your ${WinterArcRules.lengthInDays}-day Arc begins when you confirm '
-            'the start.',
-      (_, SetupStartState.seasonNotStarted) =>
-        'Preseason. The season starts October 1.',
-      (_, SetupStartState.seasonEnded) => 'This season has ended.',
-      (_, SetupStartState.ready) =>
-        setup.todayDay == 1
-            ? 'The season starts today: Day 1 of '
-                  '${WinterArcRules.lengthInDays}.'
-            : 'The season is on Day ${setup.todayDay} of '
-                  '${WinterArcRules.lengthInDays}. Join now and start on '
-                  'Day ${setup.todayDay}; earlier days won\'t count against '
-                  'you.',
-    };
     return Semantics(
       container: true,
-      label: 'Your Winter Arc. $kind. $detail',
+      label: 'Your Winter Arc. $kind.',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,10 +483,6 @@ class _ArcHeader extends StatelessWidget {
           ),
           const SizedBox(height: WinterSpacing.xs),
           Text(kind, style: text.titleLarge),
-          Text(
-            detail,
-            style: text.bodyMedium?.copyWith(color: colors.textSecondary),
-          ),
         ],
       ),
     );
