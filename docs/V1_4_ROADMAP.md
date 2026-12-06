@@ -182,8 +182,16 @@ PROJECT_STATE entry. No code, test, device, version, APK or release.
   fallback); probe code removed; CI green; review; merge (docs only).
 
 **13E1 outcome (5 December 2026, proposed; [PHASE_13E1.md](PHASE_13E1.md)).**
-These are feasibility verdicts on debug builds and emulators, not
-production qualification:
+**Gate 13E1 (6 December 2026):** PR #36 merged as `cec64f4` after the
+independent review, the re-review and the targeted re-probe (PR-head CI
+47614275461, post-merge CI 47622871638, green); Arc Progress **GO** for
+13E2 and Quick Hydration **GO** for 13E3 on spec revision 5 (A2, S3,
+`FLAG_CANCEL_CURRENT`, `exported="false"`); E1–E15 and their
+outstanding obligations in
+[PHASE_13E1.md § 31](PHASE_13E1.md#31-gate-13e1-outcome-merge-record).
+The owner authorized 13C only. The record below is as written before
+the gate. These are feasibility verdicts on debug builds and emulators,
+not production qualification:
 
 - **Arc Progress widget: GO** for 13E2. RO1, RO2, RO3, RO5, RO6, RO7
   and RO8 are PASS at stage E on API 24, 26, 31, 34 and 36; OxygenOS is

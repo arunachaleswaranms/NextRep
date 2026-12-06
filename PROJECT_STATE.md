@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-06 (Phase 13E1 targeted Q4 re-probe). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-06 (Phase 13E1 merged; Phase 13C in progress). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
 PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
 (Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
-(PR #33) are merged. `main` is `6cfec77`, version `1.3.0+4`. Phase 12I
+(PR #33) are merged. `main` is `cec64f4`, version `1.3.0+4`. Phase 12I
 qualified the release (Gate I **approved with documented deferrals**, 30
 Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
@@ -19,12 +19,15 @@ planning approval: the owner authorized **Phase 13B** (design system
 and shared UI foundations) only. **Phase 13B is merged** (PR #35,
 `7ae4b6c`, 5 Dec 2026; post-merge CI 47502256060 green, both jobs)
 after its independent review (F1 and F2 accepted). The owner authorized
-**Phase 13E1** (widget feasibility probe). **Phase 13E1 is proposed**
-(documentation-only PR open, not merged): the Arc Progress widget is
-GO. The re-review set the interactive Quick Hydration widget to NO-GO
-pending Q4 early evidence. After the authorized targeted re-probe it is
-proposed **GO** for the corrected design (spec revision 5). These are feasibility verdicts, not qualification. No other v1.4
-phase is authorized. v1.4.0 is not published._
+**Phase 13E1** (widget feasibility probe). **Phase 13E1 is merged**
+(PR #36, `cec64f4`, 6 Dec 2026; PR-head CI 47614275461 and post-merge
+CI 47622871638 green, both jobs) after its independent review, re-review
+and the targeted Q4 re-probe: Arc Progress **GO** for 13E2, Quick
+Hydration **GO** for 13E3 on spec revision 5. These are feasibility
+verdicts, not qualification. The owner then authorized **Phase 13C**
+(core screen UI/UX redesign) only; **Phase 13C is in progress** on
+`phase/13c-v1.4-core-ui-ux`. No other v1.4 phase is authorized. v1.4.0
+is not published._
 
 | | |
 |---|---|
@@ -47,7 +50,15 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `751df2f` (squash merge of PR #34, Phase 13A, 4 December 2026
+- `main`: `cec64f4` (squash merge of PR #36, Phase 13E1, 6 December
+  2026 07:26 UTC, reviewed head `98838c9`; PR-head CI run
+  [47614275461](https://github.com/arunachaleswaranms/NextRep/actions/runs/47614275461)
+  and post-merge CI run
+  [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
+  green, both jobs), on top of `7ae4b6c` (squash merge of PR #35, Phase
+  13B, 5 December 2026; post-merge CI run
+  [47502256060](https://github.com/arunachaleswaranms/NextRep/actions/runs/47502256060)
+  green, both jobs), on top of `751df2f` (squash merge of PR #34, Phase 13A, 4 December 2026
   19:16 UTC, reviewed head `7c4319d`; PR-head CI run
   [47397564557](https://github.com/arunachaleswaranms/NextRep/actions/runs/47397564557)
   and post-merge CI run
@@ -92,10 +103,49 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   `7ae4b6c`, reviewed head `bbf2039`, PR-head CI 47474189763 and
   post-merge CI
   [47502256060](https://github.com/arunachaleswaranms/NextRep/actions/runs/47502256060)
-  green, both jobs). **`main` is now `7ae4b6c`.** Phase 13E1's PR is
-  open (not merged).
+  green, both jobs). #36 Phase 13E1 (merged 6 Dec 2026 07:26:19 UTC as
+  `cec64f4`, reviewed head `98838c9`, PR-head CI 47614275461 and
+  post-merge CI
+  [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
+  green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
+  not yet open.
 
-## Phase 13E1 (v1.4.0 Android widget feasibility and security qualification, proposed)
+## Phase 13C (v1.4.0 core screen UI/UX redesign, in progress)
+
+See [docs/PHASE_13C.md](docs/PHASE_13C.md). Authorized by the owner after
+Gate 13E1. Baseline `main` `cec64f4` (post-merge CI 47622871638 green,
+both jobs); branch `phase/13c-v1.4-core-ui-ux` (worktree
+`~/labs/NextRep-13C`, no signing material; the trusted checkout is
+untouched). Disposable emulator with synthetic data only. **Status: IN
+PROGRESS** (no PR yet).
+
+## Phase 13E1 (v1.4.0 Android widget feasibility and security qualification, merged)
+
+**Gate 13E1 outcome (6 Dec 2026,
+[§ 31](docs/PHASE_13E1.md#31-gate-13e1-outcome-merge-record)):**
+
+- PR #36 merged as `cec64f4` (reviewed head `98838c9`); the independent
+  technical review is complete; PR-head CI 47614275461 and post-merge
+  CI 47622871638 green, both jobs;
+- **Arc Progress widget: GO for 13E2. Quick Hydration widget: GO for
+  13E3**, on [ANDROID_WIDGET_SPEC.md](docs/ANDROID_WIDGET_SPEC.md)
+  revision 5: A2 (one shared engine per process), S3 render tokens,
+  `FLAG_CANCEL_CURRENT`, every widget component `exported="false"`;
+- these verdicts authorize building only, at each phase's own
+  authorization; the owner authorized 13C only;
+- preserved: the physical OxygenOS privacy qualification is required
+  before interactive logging ships (E10, 13H); RR1–RR17 and the
+  applicable A / W criteria; E14 (reminder interruption risk) to be
+  reassessed at Gate 13I; E15 (force-stop platform differences); the
+  17:48:00 P21 ABA record inconclusive and uncounted; the re-probe
+  limitations (§ 30.10);
+- **the "54 old-token checks" is reconciled from the kept records:**
+  78 checks (6 runs × 13), 0 transactions; 54 was an arithmetic error
+  (§ 31.3). No probe was restored or re-run;
+- E1–E15 with their outstanding owner obligations:
+  [§ 31.4](docs/PHASE_13E1.md#314-e1e15-after-the-merge).
+
+The record below is as written before the gate.
 
 See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
 

@@ -13,8 +13,12 @@ was built in an isolated worktree and qualified on disposable emulators
 with synthetic data, then removed completely. **This PR changes
 Markdown files only.**
 
-**Status: PROPOSED** (PR open, not merged). The verdicts below are
-feasibility decisions about a design on debug builds. They are not
+**Status: MERGED** (PR #36, squash merge `cec64f4` on 6 December 2026,
+reviewed head `98838c9`; PR-head CI 47614275461 and post-merge CI
+47622871638 green, both jobs). The Gate 13E1 outcome is recorded in
+§ 31. The report below is the record as written before the gate; its
+decisions are marked PROPOSED where they were proposed. The verdicts
+are feasibility decisions about a design on debug builds. They are not
 production qualification. v1.4.0 is not published; the version stays
 `1.3.0+4`.
 
@@ -1325,6 +1329,7 @@ this commit can't contain its own CI result.
 ## 28. Gate 13E1 owner decisions
 
 Each decision is **PROPOSED**. None is recorded as accepted.
+**(Gate 13E1 record)** The outcome after the merge is in § 31.4.
 
 | # | Decision | Evidence | Risks | Recommendation | Dependencies |
 |---|---|---|---|---|---|
@@ -1813,9 +1818,11 @@ was given access to NextRep's private files. The backup was moved with
 | Old PendingIntents after the restore | all 4 `CANCELED` (the post-restore render replaced the current one) | the same |
 | **New valid token** after normal init | delivered; **exactly 1 commit** (5 → 6) | the same |
 
-**Totals:** 6 valid runs of 6. Old tokens: 0 transactions in 54 checks
-(per run: 4 sends after the clear, 1 app-side check before init, 4
-app-side checks and 4 sends after the restore). New tokens: 1
+**Totals:** 6 valid runs of 6. Old tokens: 0 transactions in **78**
+checks (per run: 4 sends after the clear, 1 app-side check before init,
+4 app-side checks and 4 sends after the restore: 13 per run). **(Gate
+13E1 record)** The report said 54, an arithmetic error: the kept records
+hold 78 checks; see § 31.3. New tokens: 1
 transaction in each of 6 runs.
 
 **Recorded driver defect.** The driver's own `pass` field is `false` in
@@ -1906,7 +1913,7 @@ committed.**
 | Superseded | FS4; data clear | 6 + 6 | 0 | **0** |
 | Cancelled (goal reached, M8) | FS5 | 6 | 0 | **0** |
 | Removed instance | FS6, FS6 `m8delete=off`; data clear | 12 + 6 | 3 (API 31, `m8delete=off`) | **0** |
-| Any pre-clear token, after `pm clear` and after a restore | data clear | 6 (54 checks) | 6 (the current copy, both APIs) | **0** |
+| Any pre-clear token, after `pm clear` and after a restore | data clear | 6 (78 checks; reported as 54, § 31.3) | 6 (the current copy, both APIs) | **0** |
 | A held PendingIntent under `FLAG_UPDATE_CURRENT` | V1 | 6 | 6, carrying the **current** token | **1 per run**, as a new logical command |
 | New token after the data clear | data clear | 6 | 6 | **1 per run** |
 | D1 (`date ≠ generatedOn`), then the same token correctly dated | DG `a-next`, `a-prev` | 12 | — | 0, then **1** |
@@ -2129,3 +2136,104 @@ Done on 6 December 2026, after the last run.
   No other path differs, which `git diff --stat 7ae4b6c -- .
   ':(exclude)*.md'` confirms (empty). No dependency, permission,
   schema, backup-format or version change was made.
+
+## 31. Gate 13E1 outcome (merge record)
+
+Recorded in Phase 13C (branch `phase/13c-v1.4-core-ui-ux`), from the
+owner's Phase 13C authorization and from GitHub. No probe was restored
+or re-run for this record, and no widget production code exists.
+
+### 31.1 Merge and review
+
+| Item | Record |
+|---|---|
+| PR | #36, "Phase 13E1: Android Widget Feasibility and Security Qualification", **merged** 6 December 2026 07:26:19 UTC |
+| Reviewed final head | `98838c96404467ea378bac6454d5af688ee67adc` |
+| Merge commit (`main`) | `cec64f467d062aab849e883f1b14b872bc436ab5` (squash) |
+| PR-head CI | [47614275461](https://github.com/arunachaleswaranms/NextRep/actions/runs/47614275461): "Format, analyze and test" and "Android builds and permission audit" both success |
+| Post-merge CI | [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638) (push, `cec64f4`): both jobs success |
+| Independent technical review | complete (the review, its F1–F3 corrections in § 29, the re-review and the targeted Q4 re-probe in § 30) |
+| Authorization that followed | Phase 13C (core screen UI/UX) only |
+
+### 31.2 Outcome
+
+- **Arc Progress widget: GO for 13E2** (E1).
+- **Quick Hydration widget: GO for 13E3** (E2), for the design as
+  corrected in **[ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md)
+  revision 5**.
+- **Architecture A2:** one cached Flutter engine per process, used by
+  every widget job (E3).
+- **Replay protection S3:** a render token, at most one commit per token
+  (E4).
+- **PendingIntents:** `FLAG_CANCEL_CURRENT`, immutable and explicit,
+  request code = widget id; cancelled on hide and in `onDeleted` (E6).
+- **Components:** every widget provider and the action receiver
+  `exported="false"`, the receiver with no intent filter (E7).
+
+These GO verdicts authorize **building** in 13E2 and 13E3. They qualify
+nothing and authorize no shipping. Neither 13E2 nor 13E3 is authorized
+yet: the owner authorized Phase 13C only.
+
+**Preserved unchanged:**
+
+- the physical OnePlus OxygenOS privacy qualification (lock screen and
+  hub) is **required before interactive logging ships** (E10; stage R,
+  planned for 13H, needs the owner's authorization);
+- every production regression requirement RR1–RR17 (spec § 11.1) and
+  the applicable acceptance criteria (A1–A17 for 13E2, W1–W59 for 13E3);
+- **E14**, the reminder interruption risk (R-W6), to be reassessed at
+  Gate 13I on the release-stage W59 result;
+- **E15**, the force-stop platform differences (R-W11): API 36 cancels
+  NextRep's PendingIntents at force-stop, API 31 doesn't; force-stop is
+  never a barrier or a safety mechanism; W58 mandatory;
+- the **17:48:00 P21 V1 record stays inconclusive and uncounted**
+  (§ 29.4, § 30.9): its token is not established and it is not
+  reclassified;
+- the re-probe limitations of § 30.10 and the earlier limitations of
+  § 25 and § 29.7.
+
+### 31.3 The "54 old-token checks" (reconciled from the kept records)
+
+The re-review flagged a discrepancy in § 30.4's total. It was reconciled
+from the kept JSONL records alone (read only; the probe was not
+restored or re-run):
+
+- **Records:** `~/labs/NextRep-13E1-evidence/reprobe/reprobe-5560.jsonl`
+  (SHA-256 `c27b65a6…7c4e`) and `reprobe-5564.jsonl` (`a80b8084…fc16`),
+  case `DC`, 3 valid runs each.
+- **Per run:** `sendsAfterClear` 4 checks, `appSideBeforeInit` 1,
+  `appSideAfterRestore` 4, `sendsAfterRestore` 4: **13**.
+- **Total:** 6 × 13 = **78 old-token checks, 0 transactions** (summed
+  from each check's own `transactions` field). 6 of the 78 were
+  PendingIntent deliveries, all of the valid current copy after the
+  clear, each refused (`noSnapshot`).
+- **Cause:** an arithmetic error in the report (54 = 6 × 9). The method
+  and the per-run list in § 30.4 were right; only the total was wrong.
+  § 30.4 and § 30.6 now say 78.
+- The run-level `newTokenTransactions` = 2 in every record is the known
+  driver double count (§ 30.4); the new token committed exactly once
+  per run. The verdicts don't change.
+
+### 31.4 E1–E15 after the merge
+
+"Outcome" records what the merge and the owner's authorization settled.
+"Outstanding" is what still needs the owner, and when. Nothing here
+authorizes 13E2, 13E3, physical work, signing or publication.
+
+| # | Decision | Outcome at the merge | Outstanding owner-dependent obligation |
+|---|---|---|---|
+| E1 | Arc Progress feasibility | **GO** for 13E2 | authorize 13E2 at its turn; OxygenOS RO1 / RO5 at stage R (E10) |
+| E2 | Quick Hydration feasibility | **GO** for 13E3, spec revision 5 | authorize 13E3 at its turn; shipping still needs Q1–Q15 at stages I and R, the OxygenOS check (E10), E14 and E15 |
+| E3 | Engine architecture | **A2** | — |
+| E4 | Replay mechanism | **S3** render token, at most one commit per token; the accepted tap semantics (RG) | — |
+| E5 | Uncertain-outcome recovery | outcomes O1–O6 and C1–C7 as specified (spec § 6.6) | proven again at stages I and R (W28–W34, W55–W57) |
+| E6 | PendingIntent strategy | **`FLAG_CANCEL_CURRENT`**, cancel on hide and in `onDeleted` | — |
+| E7 | Export | **`exported="false"`** for every widget component | the CI exported-component allowlist and exact count land with 13E2 |
+| E8 | Snapshot and marker contract | spec revision 5 (any marker blocks; H2; H9 persisted; worker-thread guard; narrow layout) | RR1–RR17 at stages I and R |
+| E9 | Date-boundary conditions A–C | spec revision 5 and § 6.4.1 | A16, A17, W44–W50 at stages I and R |
+| E10 | Physical evidence | stage R only, planned for 13H | **authorize** the OnePlus OxygenOS lock-screen and hub check (required before interactive logging ships), OxygenOS RO1 / RO5, phone Q5 / Q8 / Q15, the OEM battery manager and TalkBack; the signed in-place upgrade in 13I |
+| E11 | Fallback or deferral | not needed while E2 is GO | applies ("Open Water" widget, or v1.5) if the OxygenOS check isn't authorized before 13I or E2's conditions fail later |
+| E12 | Weekly Focus | stays **CONDITIONAL** | decided at Gate 13E3 (scope) |
+| E13 | Begin Phase 13C | **authorized** | Gate 13C (this record's successor) |
+| E14 | Reminder interruption risk (R-W6) | carried as written: W31 and W59 mandatory | **reassess at Gate 13I** on the release-stage W59 result; whether a scheduler change closes the window is the owner's call (13E3 or 13H) |
+| E15 | Force-stop semantics (R-W11) | carried as written: not a barrier or safety mechanism; API 36 cancels at force-stop | W58 mandatory at 13E3; **re-confirm at Gate 13I** |
