@@ -259,9 +259,8 @@ void main() {
     await tester.pumpAndSettle();
     await _onboardAndStart(tester);
 
-    await reveal(tester, find.text('Edit habits'));
-    await tester.tap(find.text('Edit habits'));
-    await tester.pumpAndSettle();
+    // Phase 13C: Edit habits is in Today's More menu.
+    await chooseFromTodayMore(tester, 'Edit habits');
     expect(find.text('Your habits'), findsOneWidget);
     expect(_navBar, findsNothing); // full-screen over the shell
     expect(find.text('8 glasses · Minimum 3 glasses'), findsOneWidget);
@@ -298,9 +297,8 @@ void main() {
     await tester.pumpAndSettle();
     await _onboardAndStart(tester);
 
-    await reveal(tester, find.text('Edit habits'));
-    await tester.tap(find.text('Edit habits'));
-    await tester.pumpAndSettle();
+    // Phase 13C: Edit habits is in Today's More menu.
+    await chooseFromTodayMore(tester, 'Edit habits');
     // Turn Water off and leave before the commit has finished.
     await tester.tap(
       find.descendant(

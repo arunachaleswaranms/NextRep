@@ -17,6 +17,8 @@ import 'updates.dart';
 /// The whole app (real router, real Drift repositories over [db]) opened
 /// at [route], with platform services faked as in the Phase 11E layout
 /// sweep: no notification, Focus Guard or network access. All synthetic.
+/// A test that needs another Focus Guard platform (Phase 13C: Focus Guard
+/// on, or unsupported) passes it as [focusGuard].
 Widget reviewApp(
   AppDatabase db,
   FakeClock clock,
@@ -24,6 +26,7 @@ Widget reviewApp(
   ProgressRepository? progress,
   WinterArcRepository? sessions,
   AchievementRepository? achievements,
+  FocusGuardPlatform? focusGuard,
   List<Override> overrides = const [],
 }) => ProviderScope(
   overrides: [
@@ -34,7 +37,9 @@ Widget reviewApp(
       FakeReminderScheduler(granted: false),
     ),
     focusGuardPlatformProvider.overrideWithValue(
-      FakeFocusGuardPlatform(access: UsageAccess.notGranted)..nudges = false,
+      focusGuard ??
+          (FakeFocusGuardPlatform(access: UsageAccess.notGranted)
+            ..nudges = false),
     ),
     focusGuardSchedulerProvider.overrideWithValue(
       FakeFocusGuardBackgroundScheduler(),

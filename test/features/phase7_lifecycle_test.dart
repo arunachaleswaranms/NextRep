@@ -203,8 +203,10 @@ void main() {
       // Phase 12D: a saved setup opens the hub; the editor is one tap on.
       await continueEditing(tester);
       expect(find.byType(HabitSetupScreen), findsOneWidget);
+      // Phase 13C: Habit Setup's main action is "Review" (it was "Review &
+      // Start"); it is unavailable before the season, as before.
       FilledButton join() => tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Review & Start'),
+        find.widgetWithText(FilledButton, 'Review'),
       );
       expect(join().onPressed, isNull);
       expect(
@@ -329,7 +331,8 @@ void main() {
         ..failPermissionCheck = true;
       await tester.pumpWidget(_app(db, app.clock, scheduler: scheduler));
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip('Reminders'));
+      // Phase 13C: Reminders is in Today's Settings menu.
+      await openFromTodaySettings(tester, 'Reminders');
       expect(find.byType(ReminderSettingsScreen), findsOneWidget);
       expect(find.text('Daily reminder'), findsOneWidget);
       expect(
@@ -348,7 +351,8 @@ void main() {
       final scheduler = FakeReminderScheduler(granted: true);
       await tester.pumpWidget(_app(db, app.clock, scheduler: scheduler));
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip('Reminders'));
+      // Phase 13C: Reminders is in Today's Settings menu.
+      await openFromTodaySettings(tester, 'Reminders');
       scheduler.failSchedule = true;
       await _tap(tester, find.byType(Switch).first);
       expect(
@@ -375,7 +379,8 @@ void main() {
       scheduler.granted = false; // revoked in system settings
       await tester.pumpWidget(_app(db, app.clock, scheduler: scheduler));
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip('Reminders'));
+      // Phase 13C: Reminders is in Today's Settings menu.
+      await openFromTodaySettings(tester, 'Reminders');
       expect(
         find.textContaining(
           'Notifications are turned off for NextRep in '

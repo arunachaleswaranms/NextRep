@@ -203,10 +203,18 @@ void main() {
     await _back(tester);
     await _openTab(tester, 'Today');
 
-    // 11–15. Focus Guard from the Today card: Usage Access (granted in
-    // "system settings"), two apps, a budget, then on.
-    await reveal(tester, find.byType(FocusGuardCard));
-    await _tap(tester, find.byType(FocusGuardCard));
+    // 11–15. Focus Guard from Today's Settings menu (Phase 13C: while it
+    // is off Today shows no card): Usage Access (granted in "system
+    // settings"), two apps, a budget, then on.
+    expect(
+      find.descendant(
+        of: find.byType(FocusGuardCard),
+        matching: find.byType(Text),
+      ),
+      findsNothing,
+    );
+    await clearCelebrations(tester);
+    await openFromTodaySettings(tester, 'Focus Guard');
     expect(find.byType(FocusGuardSettingsScreen), findsOneWidget);
     await _seek(tester, find.text('Allow Usage Access'));
     await _tap(tester, find.text('Allow Usage Access'));
@@ -357,13 +365,18 @@ void main() {
     await clearCelebrations(tester);
     expect(find.text('Day 1 of 92'), findsOneWidget);
     expect(_xpShown(tester), xp);
-    await reveal(tester, find.byType(FocusGuardCard));
+    // Off again: Phase 13C shows no Focus Guard card on Today while it is
+    // off (its invitation moves to the 13D Settings hub).
     expect(
       find.descendant(
         of: find.byType(FocusGuardCard),
-        matching: find.text('Stay aware of time spent in selected apps.'),
+        matching: find.byType(Text),
       ),
-      findsOneWidget,
+      findsNothing,
+    );
+    expect(
+      find.text('Stay aware of time spent in selected apps.'),
+      findsNothing,
     );
     expect(scheduler.pending, isEmpty);
     expect(background.scheduled, isFalse);

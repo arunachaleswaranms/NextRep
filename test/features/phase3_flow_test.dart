@@ -332,9 +332,8 @@ void main() {
     await tester.pumpWidget(_app(seeded.db, clock));
     await tester.pumpAndSettle();
 
-    await reveal(tester, find.text('Edit habits'));
-    await tester.tap(find.text('Edit habits'));
-    await tester.pumpAndSettle();
+    // Phase 13C: Edit habits is in Today's More menu.
+    await chooseFromTodayMore(tester, 'Edit habits');
     expect(
       find.textContaining('Today is the last day of your Winter Arc'),
       findsOneWidget,

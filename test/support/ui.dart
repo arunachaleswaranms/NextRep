@@ -59,16 +59,18 @@ Future<void> tapShown(WidgetTester tester, Finder finder) async {
 }
 
 /// Phase 12D: starts the Arc from Habit Setup the only way the app offers:
-/// Review & Start → Review Setup's Continue to Start → Confirm & Start's
-/// "Confirm & Start Challenge" (or "Confirm & Join Season").
+/// Review → Review Setup's Continue → Confirm & Start's "Confirm & Start
+/// Challenge" (or "Confirm & Join Season"). Phase 13C renamed the first
+/// two (they were "Review & Start" and "Continue to Start"); the path and
+/// its three taps are unchanged.
 Future<void> startFromSetup(WidgetTester tester) async {
-  await tapShown(tester, find.text('Review & Start'));
+  await tapShown(tester, find.text('Review'));
   await confirmFromReview(tester);
 }
 
-/// From Review Setup: Continue to Start, then the confirm button.
+/// From Review Setup: Continue, then the confirm button.
 Future<void> confirmFromReview(WidgetTester tester) async {
-  await tapShown(tester, find.text('Continue to Start'));
+  await tapShown(tester, find.text('Continue'));
   await tapShown(tester, find.textContaining(RegExp(r'^Confirm & ')));
 }
 
@@ -76,3 +78,30 @@ Future<void> confirmFromReview(WidgetTester tester) async {
 /// Continue Editing opens Habit Setup.
 Future<void> continueEditing(WidgetTester tester) =>
     tapShown(tester, find.text('Continue Editing'));
+
+/// Phase 13C: opens an existing settings screen ("Reminders", "Sound &
+/// Feedback", "Focus Guard", "Data & Backup" or "About NextRep") from
+/// Today's interim Settings menu. Today's header had a button for some of
+/// them before; the screens and routes are unchanged.
+Future<void> openFromTodaySettings(WidgetTester tester, String label) async {
+  await clearCelebrations(tester);
+  await tester.ensureVisible(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}
+
+/// Phase 13C: chooses [label] ("Share progress", "Edit habits" or "Pause
+/// Arc") from Today's More menu, where those actions moved from the header
+/// and the habit list.
+Future<void> chooseFromTodayMore(WidgetTester tester, String label) async {
+  await clearCelebrations(tester);
+  await tester.ensureVisible(find.byTooltip('More options'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('More options'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label).last);
+  await tester.pumpAndSettle();
+}

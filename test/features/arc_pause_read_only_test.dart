@@ -151,7 +151,8 @@ void main() {
 
     await tester.tap(_tab('Today'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reminders'));
+    // Phase 13C: Reminders is in Today's Settings menu (paused Today too).
+    await openFromTodaySettings(tester, 'Reminders');
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -52,10 +52,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Phase 13C: from Today's Settings menu (it was a header button).
   Future<void> openFromToday(WidgetTester tester) async {
     await clearCelebrations(tester);
-    await tester.tap(find.byTooltip(SoundCopy.title));
-    await tester.pumpAndSettle();
+    await openFromTodaySettings(tester, SoundCopy.title);
     expect(find.byType(SoundSettingsScreen), findsOneWidget);
   }
 
@@ -428,12 +428,15 @@ void main() {
         soundApp(app, player: player, monotonic: monotonic),
       );
       await tester.pumpAndSettle();
-      // Beside Reminders in the header.
-      final reminders = tester.getCenter(find.byTooltip('Reminders'));
-      final sound = tester.getCenter(find.byTooltip(SoundCopy.title));
-      expect(sound.dy, reminders.dy);
-      expect((sound.dx - reminders.dx).abs(), lessThanOrEqualTo(56));
-      await tester.tap(find.byTooltip(SoundCopy.title));
+      // Phase 13C: beside Reminders in Today's Settings menu, the row
+      // under it (they were neighbouring header buttons).
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      final reminders = tester.getCenter(find.text('Reminders'));
+      final sound = tester.getCenter(find.text(SoundCopy.title));
+      expect(sound.dy, greaterThan(reminders.dy));
+      expect(sound.dy - reminders.dy, lessThanOrEqualTo(56));
+      await tester.tap(find.text(SoundCopy.title));
       await tester.pumpAndSettle();
       await openAndBack(tester, TodayScreen);
 
@@ -459,8 +462,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Pause'), findsNothing);
-      await tester.tap(find.byTooltip(SoundCopy.title));
-      await tester.pumpAndSettle();
+      // Phase 13C: in the paused Today's Settings menu.
+      await openFromTodaySettings(tester, SoundCopy.title);
       await openAndBack(tester, TodayScreen);
       await shutDown(tester);
     });
@@ -551,8 +554,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await clearCelebrations(tester);
-      await tester.tap(find.byTooltip(SoundCopy.title));
-      await tester.pumpAndSettle();
+      // Phase 13C: from Today's Settings menu.
+      await openFromTodaySettings(tester, SoundCopy.title);
       expect(find.byType(SoundSettingsScreen), findsOneWidget);
     }
 

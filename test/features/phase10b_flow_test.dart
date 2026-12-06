@@ -94,15 +94,17 @@ Future<void> _tapShare(
   await tester.pump();
 }
 
+// Phase 13C: Share progress is in Today's More menu (it was a header
+// button); the sheet and previews are unchanged.
 Future<void> _openTodayPreview(WidgetTester tester) async {
-  await _tap(tester, find.byTooltip('Share progress'));
+  await chooseFromTodayMore(tester, 'Share progress');
   expect(find.byType(ShareChoiceSheet), findsOneWidget);
   await _tap(tester, find.text("Today's Progress"));
   expect(find.byType(SharePreviewScreen), findsOneWidget);
 }
 
 Future<void> _openArcPreview(WidgetTester tester) async {
-  await _tap(tester, find.byTooltip('Share progress'));
+  await chooseFromTodayMore(tester, 'Share progress');
   // At large text the sheet scrolls.
   await tester.ensureVisible(find.text('My Arc'));
   await _tap(tester, find.text('My Arc'));
@@ -174,8 +176,9 @@ void main() {
       await launch(tester);
       final before = await dumpOf(db);
 
-      // The entry point never opens the system sheet directly.
-      await _tap(tester, find.byTooltip('Share progress'));
+      // The entry point never opens the system sheet directly (Phase 13C:
+      // it is in Today's More menu).
+      await chooseFromTodayMore(tester, 'Share progress');
       expect(find.text('Share your Arc'), findsOneWidget);
       expect(gateway.requests, isEmpty);
 
@@ -442,11 +445,17 @@ void main() {
       _textScale(tester, 2);
       await launch(tester);
       expect(tester.takeException(), isNull);
-      expect(find.byTooltip('Share progress'), findsOneWidget);
+      // Phase 13C: the entry is More's "Share progress" row.
+      expect(find.byTooltip('More options'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Share progress'), findsOneWidget);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
-      await _tap(tester, find.byTooltip('Share progress'));
+      await _tap(tester, find.text('Share progress'));
       expect(tester.takeException(), isNull);
       // The sheet grows with the text and scrolls; each choice can be
       // reached and tapped.

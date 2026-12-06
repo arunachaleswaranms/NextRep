@@ -104,14 +104,15 @@ void main() {
     expect(find.byType(SavedSetupScreen), findsOneWidget);
     await unchanged('launch into the hub');
 
-    await tapShown(tester, find.text('Review Setup'));
+    // Phase 13C: the hub's one way to Review is Review & Start.
+    await tapShown(tester, find.text('Review & Start'));
     expect(find.byType(ReviewSetupScreen), findsOneWidget);
     await unchanged('open Review Setup');
     await showIn(tester, find.text('Save for Later'));
     await showIn(tester, find.text('Review Setup'));
     await unchanged('scroll Review Setup');
 
-    await tapShown(tester, find.text('Continue to Start'));
+    await tapShown(tester, find.text('Continue'));
     expect(find.byType(ConfirmStartScreen), findsOneWidget);
     await unchanged('open Confirm & Start');
     await tester.pageBack();
@@ -119,12 +120,12 @@ void main() {
     expect(find.byType(ReviewSetupScreen), findsOneWidget);
     await unchanged('Back from Confirm & Start');
 
-    await tapShown(tester, find.text('Continue to Start'));
+    await tapShown(tester, find.text('Continue'));
     await tapShown(tester, find.text('Save for Later'));
     expect(find.byType(SavedSetupScreen), findsOneWidget);
     await unchanged('Save for Later from Confirm & Start');
     await letSnackBarGo();
-    await tapShown(tester, find.text('Review Setup'));
+    await tapShown(tester, find.text('Review & Start'));
     await tapShown(tester, find.text('Save for Later'));
     await unchanged('Save for Later from Review Setup');
     await letSnackBarGo();
@@ -166,8 +167,8 @@ void main() {
     await unchanged('resume on the hub');
 
     // Review and Confirm open across midnight: re-read, nothing written.
-    await tapShown(tester, find.text('Start Challenge'));
-    await tapShown(tester, find.text('Continue to Start'));
+    await tapShown(tester, find.text('Review & Start'));
+    await tapShown(tester, find.text('Continue'));
     app.clock.advance(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();

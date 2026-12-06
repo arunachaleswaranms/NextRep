@@ -11,14 +11,30 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// [textContrast] can be turned off only where a test documents why (e.g.
 /// text drawn over the animated scene, which the guideline can't sample).
+///
+/// [reason] names what was checked when a guideline fails (Phase 13C: a
+/// sweep checks many screens in one test).
 Future<void> expectA11yGuidelines(
   WidgetTester tester, {
   bool textContrast = true,
+  String? reason,
 }) async {
-  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  await expectLater(
+    tester,
+    meetsGuideline(androidTapTargetGuideline),
+    reason: reason,
+  );
+  await expectLater(
+    tester,
+    meetsGuideline(labeledTapTargetGuideline),
+    reason: reason,
+  );
   if (textContrast) {
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(
+      tester,
+      meetsGuideline(textContrastGuideline),
+      reason: reason,
+    );
   }
 }
 

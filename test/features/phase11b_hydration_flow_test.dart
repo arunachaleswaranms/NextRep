@@ -77,7 +77,8 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 
 Future<void> _openReminders(WidgetTester tester) async {
   await clearCelebrations(tester);
-  await _tap(tester, find.byTooltip('Reminders'));
+  // Phase 13C: Reminders is in Today's Settings menu.
+  await openFromTodaySettings(tester, 'Reminders');
   expect(find.byType(ReminderSettingsScreen), findsOneWidget);
 }
 

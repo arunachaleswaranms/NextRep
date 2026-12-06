@@ -397,7 +397,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await clearCelebrations(tester);
-    await tester.tap(find.byTooltip('Reminders'));
+    // Phase 13C: Reminders is in Today's Settings menu.
+    await openFromTodaySettings(tester, 'Reminders');
     await tester.pumpAndSettle();
     expect(find.byType(ReminderSettingsScreen), findsOneWidget);
     // Daily, evening reflection, then Hydration Coach (Phase 11B), below.

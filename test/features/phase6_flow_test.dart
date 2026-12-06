@@ -134,8 +134,9 @@ void main() {
       await _tap(tester, find.text('Rolling 92-Day Arc'));
       expect(find.byType(HabitSetupScreen), findsOneWidget);
       expect(find.text('Rolling 92-Day'), findsOneWidget);
-      // Phase 12D: setup starts nothing; Review & Start leads to Confirm.
-      expect(_startButton(tester, 'Review & Start').onPressed, isNotNull);
+      // Phase 12D: setup starts nothing; Review (Phase 13C; it was
+      // "Review & Start") leads to Review Setup and Confirm.
+      expect(_startButton(tester, 'Review').onPressed, isNotNull);
       await _shutDown(tester);
     });
 
@@ -154,11 +155,13 @@ void main() {
       await _tap(tester, find.text('Seasonal Winter Arc'));
       expect(find.byType(HabitSetupScreen), findsOneWidget);
       expect(find.text('Seasonal · 1 Oct – 31 Dec 2026'), findsOneWidget);
+      // Phase 13C removed E8, the header's own season line (class A: the
+      // reason under Review and the hub's E15 say it).
       expect(
         find.text('Preseason. The season starts October 1.'),
-        findsOneWidget,
+        findsNothing,
       );
-      final start = _startButton(tester, 'Review & Start');
+      final start = _startButton(tester, 'Review');
       expect(start.onPressed, isNull);
       expect(
         find.text('Season starts October 1. Your setup is saved until then.'),
@@ -178,11 +181,16 @@ void main() {
       await _tap(tester, find.text("Let's Begin"));
       expect(find.text('In season · 2026'), findsOneWidget);
       await _tap(tester, find.text('Seasonal Winter Arc'));
+      // Phase 13C removed E8 from Habit Setup (class A); Confirm & Start
+      // still says the join day (E18) before anything starts.
       expect(
         find.textContaining('The season is on Day 15 of 92'),
-        findsOneWidget,
+        findsNothing,
       );
-      await startFromSetup(tester);
+      await tapShown(tester, find.text('Review'));
+      await tapShown(tester, find.text('Continue'));
+      expect(find.text('You join today on Day 15 of 92.'), findsOneWidget);
+      await tapShown(tester, find.text('Confirm & Join Season'));
       expect(find.byType(TodayScreen), findsOneWidget);
       expect(find.text('Day 15 of 92'), findsOneWidget);
       expect(find.text('Day 1 of 92'), findsNothing);
@@ -229,8 +237,13 @@ void main() {
     ).winterArc.startNewArc(NewArcBaseline.fresh, kind: ArcKind.seasonalWinter);
     await tester.pumpWidget(_app(db, clock));
     await tester.pumpAndSettle();
-    // Phase 12D: a saved setup opens the hub.
-    expect(_startButton(tester, 'Start Challenge').onPressed, isNull);
+    // Phase 12D: a saved setup opens the hub. Phase 13C: its one Review &
+    // Start opens the review; why it can't start yet is said under it.
+    expect(_startButton(tester, 'Review & Start').onPressed, isNotNull);
+    expect(
+      find.text('Season starts October 1. Your setup is saved until then.'),
+      findsOneWidget,
+    );
 
     clock.current = DateTime(2026, 10, 1, 7);
     for (final state in [
@@ -244,7 +257,11 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
-    expect(_startButton(tester, 'Start Challenge').onPressed, isNotNull);
+    expect(_startButton(tester, 'Review & Start').onPressed, isNotNull);
+    expect(
+      find.text('Season starts October 1. Your setup is saved until then.'),
+      findsNothing,
+    );
     expect(find.textContaining('The season starts today'), findsOneWidget);
     await _shutDown(tester);
   });
@@ -312,9 +329,10 @@ void main() {
       await _revealInSheet(tester, find.text('Journal'));
       expect(find.text('Journal'), findsOneWidget);
       expect(find.text('Done / not done · Daily'), findsWidgets);
+      // Phase 13C: Create your own is above the templates now.
       await tester.scrollUntilVisible(
         find.text('Create your own'),
-        150,
+        -150,
         scrollable: find.byType(Scrollable).last,
       );
       expect(find.text('Create your own'), findsOneWidget);
@@ -331,6 +349,15 @@ void main() {
       final options = find.byTooltip('Options for Sleep Before Target');
       await _tapVisible(tester, options);
       await _tap(tester, find.text('Remove'));
+      // Phase 13C: removing a setup habit asks first.
+      expect(find.text('Remove Sleep Before Target?'), findsOneWidget);
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Remove'),
+        ),
+      );
       expect(_setupTile('Sleep Before Target'), findsNothing);
       expect(find.text('Sleep Before Target removed'), findsOneWidget);
 
@@ -585,6 +612,8 @@ void main() {
       await continueEditing(tester);
       expect(find.byType(HabitSetupScreen), findsOneWidget);
       await _tapVisible(tester, find.text('Add Habit'));
+      // Phase 13C: Create your own comes first; the templates follow.
+      await _revealInSheet(tester, find.text('TEMPLATES'));
       expect(find.text('TEMPLATES'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _shutDown(tester);

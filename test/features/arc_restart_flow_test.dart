@@ -113,9 +113,8 @@ Future<void> _openRestartFromHabits(
 }) async {
   await clearCelebrations(tester);
   if (find.byType(HabitsScreen).evaluate().isEmpty) {
-    await reveal(tester, find.text('Edit habits'));
-    await tester.tap(find.text('Edit habits'));
-    await tester.pumpAndSettle();
+    // Phase 13C: Edit habits is in Today's More menu.
+    await chooseFromTodayMore(tester, 'Edit habits');
   }
   await tester.drag(find.byType(ListView), const Offset(0, -4000));
   await tester.pumpAndSettle();
