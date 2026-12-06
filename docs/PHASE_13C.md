@@ -10,8 +10,9 @@ criteria. It changes presentation, copy and navigation between existing
 routes only. No rule, stored value, route path, tracking call,
 dependency, permission, native component or version changes.
 
-**Status: IN PROGRESS** (branch `phase/13c-v1.4-core-ui-ux`; no PR yet).
-Sections 4–26 are written as the work lands.
+**Status: PROPOSED** (branch `phase/13c-v1.4-core-ui-ux`; PR open, not merged).
+Gate 13C is pending: C13 (copy sign-off) and every Gate 13C decision
+(C-G1–C-G11) are PENDING OWNER. v1.4.0 is not released.
 
 ## 1. Verified baseline
 
@@ -104,3 +105,803 @@ spec's status:
 
 No widget probe was restored or re-run, and no widget production code
 is part of this phase.
+
+## 4. Design direction
+
+The core screens adopt the Phase 13B system ([PHASE_13B.md](PHASE_13B.md))
+rather than new styling: `WinterCard`, `SectionHeader`, `EmptyStateView`,
+`WinterActionButton` / `PrimaryButton`, `destructiveConfirmDialog`,
+`showWinterSnack`, `WinterProgressBar`, the Winter text styles and the
+spacing, radius and size tokens. Two small shared pieces are added:
+
+- `winterMenuItem` (`lib/shared/widgets/winter_menu.dart`): a popup-menu
+  row, at least 48 dp, icon + label, destructive rows in the danger
+  colour, and the `WinterFocus` ring on keyboard focus (R1);
+- `WinterEnclosingFocusRing` (`lib/shared/widgets/winter_focus_ring.dart`):
+  the ring for content inside a control that owns its own focus node
+  (menu rows, navigation tabs, segmented-button segments).
+
+The direction is the spec's (§ 6, § 7): fewer simultaneous actions, the
+habit list first on Today, one explanation per screen, the scene as a
+backdrop to the numbers rather than competing with them. No colour is
+added to the palette; no dependency is added; text scaling is never
+clamped.
+
+## 5. Today redesign
+
+`lib/features/today/today_screen.dart`, `widgets/today_hero.dart`,
+`widgets/this_week_line.dart` (new), `widgets/minimum_day.dart`.
+
+**Header (C1).** Five actions (Achievements, Share progress, Reminders,
+Sound & Feedback, Edit habits) become three, each with a tooltip, a
+label and a 48 dp target:
+
+1. **Achievements**: the trophy keeps its earned count ("13/32"); it is
+   read as "Achievements, 13 of 32 unlocked";
+2. **Settings**: the interim Settings menu (§ 13);
+3. **More options**: Share progress, Edit habits, and Pause Arc only while
+   `ArcPauseRules` offers a pause (the same eligibility and the same
+   sheet as before).
+
+The header is an `OverflowBar` (title, then the actions in a `Wrap`), so
+at 2× text the actions move under the title instead of squeezing it.
+Every destination is the route it was before.
+
+**Hero.** Content and calculations are unchanged (day, total days, date,
+completion ring, XP, level, Perfect streak, next milestone, Minimum Day
+and Arc states). Spoken labels no longer contain the 🔥 emoji: the
+Perfect streak line is read as "Perfect streak 3, best 5, 12 total"; the
+emoji stays visible.
+
+**This week (C9).** Below the hero, a read-only line such as
+"Week 3 · 2 of 4 full days" opens `/journey/review` for the week in
+progress. Every number comes from the Weekly Review read model
+(`weeklyReviewSourceProvider`: `defaultWeek`, `countedDays`, `fullDays`);
+there is no second week calculation. It is one screen-reader node, a
+button whose label is the line and whose tap opens the review (a test
+performs that tap through semantics, as TalkBack or Switch Access
+would). Today is never counted ("Week 1 · Today
+counts once it ends" on Day 1); "1 of 1 full day" is singular. Tested
+cases: Day 1, mid-week, a week's first day, the last (13th) week, a
+seasonal late join, and a scheduled pause (shown) versus a paused date
+(the line is absent, as the paused Today has no week in progress). The
+line is not Weekly Focus; no placeholder is drawn for 13G.
+
+**Order (C2).** Habits → "Having a rough day?" → the Focus Guard meter.
+The permanent Focus Guard promotional card (E26 promo) is gone from
+Today. The card now renders only while Focus Guard is on: its meter, or
+the Usage Access / no-apps / notifications-off status that needs
+attention. While it is off, Focus Guard is reached through the Settings
+menu (and, as before, Arc History's shield). Where Focus Guard is
+unsupported the menu row is hidden, as in Arc History.
+
+**Minimum Day.** E23's repeated second sentence ("Consistency beats
+intensity.") is removed; "Keep moving, even if today is smaller."
+stays. The entry label "Having a rough day?", the consent text (E22),
+the return-to-full-targets disclosure (E24) and every lifecycle action
+are unchanged.
+
+**Paused Today.** The header is Achievements and Settings only (nothing
+on a paused date tracks, shares or edits). The paused card, Resume,
+"Restart with this setup", the read-only behaviour and the Focus Guard
+card are unchanged; no tracking control is shown.
+
+## 6. Habit-card redesign
+
+`lib/features/today/widgets/habit_progress_tile.dart`,
+`lib/shared/formatting/habit_labels.dart`.
+
+- **Spoken labels start with the habit name (C5):** "Water Intake, 1 of 8
+  glasses, 3 day streak"; "Workout, 0 of 30 minutes"; "No Junk Food, not
+  done yet"; a Minimum Day adds "Minimum Day target". No emoji is
+  spoken. The card is one semantics node with the value in its label;
+  its progress bar is excluded (the value is already in the label).
+- **Stacking above 1.3× (C5):** at large text the − / + controls (or
+  the check) move to their own line under the name and value, instead
+  of sharing one row with them. Touch targets stay 48 dp; text scaling
+  is not clamped.
+- **Binary habits:** the one-tap check is unchanged, with checked
+  semantics. **Numeric habits:** separate, labelled decrement and
+  increment buttons ("Decrease Water Intake", "Add to Water Intake"),
+  disabled at the limits exactly as before. **Clock-time habits:** the
+  picker, window, morning check-in line and target comparison are
+  untouched (`time_before_tile.dart` is not changed).
+- **Tracking (C11):** see § 19; every control reaches the same
+  `HabitAction` through the same `_perform`.
+
+## 7. Setup funnel improvements
+
+`lib/features/new_arc/new_arc_screen.dart`,
+`lib/features/habit_setup/{habit_setup_screen,saved_setup_screen,setup_labels}.dart`,
+`widgets/add_habit_sheet.dart`.
+
+| Screen | Change | Preserved |
+|---|---|---|
+| New Arc | E3's second sentence and E7 removed; the returning user's step heading is "Start from" (was "Choose your habits") | Rolling / Seasonal choice, late-join (E5) and reuse (E6) consequences, the privacy line |
+| Habit Setup | E8 (begin / season line) and E9 removed; primary action **Review** (was "Review & Start"); "Create your own" above the template list in Add a habit | E10 reorder hint (13D help), the 8-habit feedback (E11), move up / down actions, Save for Later, Cancel setup, persistence |
+| Saved setup hub | the two actions that both opened Review Setup ("Start Challenge", "Review Setup") become one: **Review & Start**; Continue Editing stays | E15 / E15b, the settings links, Arc History access; a blocked reason is said once (the season line already says when the season starts) |
+| Review Setup | primary action **Continue** (was "Continue to Start") | read-only review, Edit Setup, Save for Later, E16 reminder timing |
+| Confirm & Start | unchanged | the only action that starts an Arc; E17 / E18 consent |
+
+First launch to Today still takes the same five taps (Let's Begin →
+Rolling → Review → Continue → Confirm & Start Challenge), asserted by
+`phase13c_core_screens_test.dart` (C3) and `setup_control_flow_test.dart`.
+Nothing starts as a navigation side effect: reviewing leaves the session
+in `setup`.
+
+**New Arc and ChoiceCard.** The New Arc options are not migrated to the
+13B `ChoiceCard`: its private `_Choice` carries a status chip, an
+unavailable state, a reuse preview and a busy state that `ChoiceCard`
+does not have. Migrating would change its semantics; it keeps the 13B
+tokens instead (deviation, § 24).
+
+## 8. Setup removal confirmation
+
+Removing a habit in Habit Setup (its options menu → Remove) now asks
+**"Remove Water Intake?"** with **Cancel** and **Remove** (the shared
+`destructiveConfirmDialog`, danger-styled confirm). Cancel, Back and
+Escape change nothing; Remove calls the existing
+`HabitSetupController.delete` once, then shows "Water Intake removed".
+The remaining order is preserved; the busy state still disables the
+menu. No Undo-based removal (C8: confirmation, as recommended). The
+dialog passes the accessibility guidelines and is reachable by keyboard.
+
+## 9. Journey and Calendar changes
+
+`lib/features/journey/journey_screen.dart`, `widgets/journey_marker.dart`,
+`widgets/journey_day_style.dart`, `widgets/journey_path.dart`,
+`widgets/arc_calendar_view.dart`, `widgets/calendar_day_cell.dart`.
+
+- **Session-local Path / Calendar (C9, C-G6):** a Riverpod
+  `journeyViewProvider` (memory only) holds the Journey tab's choice. It
+  survives tab switches, pushed routes (a review, a day sheet) and
+  returning to Journey; a new app session starts on the Path. Nothing is
+  stored, backed up or read from storage. A past Arc's Journey (from
+  Arc History) keeps its own choice while it is open, as in v1.3: it
+  opens on the Path and never changes the tab's choice (tested).
+- **Segments (R4):** each segment rings itself on keyboard focus; the
+  control's outline keeps Material's colours (the theme's ring would
+  otherwise surround both segments). The icon and label are laid out as
+  Material lays out an icon segment (its scaled padding and icon gap),
+  and the ring is painted in the segment's side padding without taking
+  space, so the segments keep v1.3's size. A first version gave the ring
+  its own padding; on the emulator at 360 dp and 2× text that broke
+  "Calendar" mid-word ("Calenda / r"). It was fixed, and a test now
+  compares each label's room with v1.3's segments at 1× and 2× text.
+  Selection semantics and keyboard activation are unchanged.
+- **Markers (R2, R5):** a ring around the whole target on keyboard focus;
+  neutral days (upcoming, not reached, not joined) get a meaningful edge
+  (§ 15). Day classification is unchanged; the Legend and the late-join
+  line (E38) stay until 13D.
+- **Path labels at large text:** a day label and its milestone each wrap
+  to two lines and the day rows grow with the text scale; with large
+  text the label uses the screen margin instead of the scene's wider
+  one. At 360 dp and 2× text "TODAY · Day 19" was cut short on one line
+  (baseline screenshot `before/53-journey-2x.png`).
+- **Calendar:** only keyboard focus and typography corrections (R2 on the
+  day cells and week headings). The 92-day / 13-week behaviour, the
+  large-text layout, day detail and the state labels are unchanged.
+
+## 10. Weekly Review and Insights
+
+**Weekly Review** (`lib/features/review/weekly_review_screen.dart`)
+already had § 15's structure after 13B: headings marked as headers, the
+shared `EmptyStateView` for an unavailable week, and Previous / Next as
+outlined buttons at the theme's 48 dp that wrap at large text. 13C adds
+a ring on each day cell (R2) and the entry from Today's This week line;
+nothing else changes. The finished-day calculations, E41 (until 13D) and
+E41b are unchanged; it stays read-only (no XP or achievement write).
+
+**Insights** (`lib/features/insights/insights_screen.dart`): the shared
+`EmptyStateView` before any Arc, `SectionHeader` headings, content
+centred at the 13B content width. With large text the stat tiles stack
+one per row, a highlight's value moves under the habit's name, and a
+mood's bar moves under its label and count, so nothing is squeezed or
+cut short at 2×. The definitions (E42, E43) stay until 13D; **E44 stays
+visible**. No new metric, interpretation or network access.
+
+## 11. Journal, History and Achievements
+
+- **Journal:** E45 removed; `SectionHeader` headings; mood choices ring on
+  keyboard focus (R2), keep their labels and selection semantics, and
+  their labels wrap instead of being cut short; the two reflection
+  fields' labels wrap at large text (they were cut short at 360 dp, 2×).
+  Editing, saving, the read-only state, live-region feedback and the
+  Reminders shortcut are unchanged.
+- **History:** E48's intro removed; the empty state (K) stays;
+  `SectionHeader`; its settings entry points, Insights access, ordering
+  and navigation are unchanged.
+- **Achievements:** unchanged apart from the trophy's spoken count
+  (§ 5). All 32 achievements, their states, E47 and sharing are
+  untouched.
+
+## 12. Summary and Share
+
+- **Summary (C10):** a clear **Insights** action (before, Insights was
+  reached only from Arc History), with Start New Arc and the other
+  actions on the shared `WinterActionButton` sizes (DS2). The Arc options menu (Delete Arc) uses
+  `winterMenuItem` (R1). Finished-Arc data, restart and deletion, the
+  historical reflection access and every warning are unchanged.
+- **Share:** Today's Share action is in More. The choice sheet's cards
+  and the preview's privacy switches ring on keyboard focus (R1). The
+  preview-before-sharing, privacy controls, E50, E51 and the exported
+  image are unchanged; `ChoiceCard` is not adopted (it would change the
+  cards' semantics).
+
+## 13. Interim Settings access
+
+The gear opens a compact menu of the existing settings screens on their
+existing routes: Reminders (`/settings/reminders`), Sound & Feedback
+(`/settings/sound`), Focus Guard (`/settings/focus-guard`, hidden where
+unsupported), Data & Backup (`/settings/data`) and About NextRep
+(`/settings/about`). It adds no route, no redirect and no hub. Every
+other entry point (Journal's Reminders shortcut, Arc History's icons,
+the hub's and Summary's links) is kept. A smaller transition was
+considered: keeping the Reminders and Sound icons in the header. It
+would have kept five header actions and failed C1. **13D replaces the
+menu with the `/settings` hub** and then consolidates the entry points.
+
+## 14. Copy inventory and owner sign-off table
+
+### 14.1 Class-A items assigned to 13C (spec § 5.2)
+
+| ID | Original copy | Class | 13C action | Reason | Tests |
+|---|---|---|---|---|---|
+| E3 | "Pick how your Winter Arc runs. **You can change your habits before you start.**" | A (2nd sentence) | 2nd sentence removed | repeats E4 / the setup step | `phase13c_core_screens_test.dart` (C3 New Arc) |
+| E7 | "You can add, change or remove habits before you start." | A | removed | repeats E3 and the setup screen | the same |
+| E8 | "Your 92-day Arc begins when you confirm the start." and the seasonal day lines ("Preseason. The season starts October 1.", "The season is on Day N…", "The season starts today…", "This season has ended.") | A | removed from Habit Setup | E15 (hub) and E17 / E18 (Confirm & Start) say it at the decision | `phase13c_core_screens_test.dart` (C4, rolling line); `phase6_flow_test.dart` (seasonal lines, now asserted absent; reason in the file) |
+| E9 | "Pick the small daily actions you will show up for." | A | removed | restates the heading "Choose your habits" | `phase13c_core_screens_test.dart` (C4) |
+| E23 | "Keep moving, even if today is smaller. **Consistency beats intensity.**" | A (2nd sentence) | 2nd sentence removed | repeats E21 | `phase13c_core_screens_test.dart` (C4); `phase2_flow_test.dart:232` still finds the first sentence, unchanged |
+| E26 (promo) | Today's "Focus Guard · Stay aware of time spent in selected apps." card | A on Today | removed from Today; the meter and status states stay | the promo moves to the 13D hub; Focus Guard is reached through the Settings menu meanwhile | `phase11c_focus_guard_flow_test.dart`, `phase11e_combined_flow_test.dart` (reasons in the files) |
+| E32 | "Clock-time habits keep the same target on a Minimum Day." (edit sheet) | A (repeat of E14's 2nd sentence) | **kept** (conflict) | in the active-habit edit sheet it is the only place the fact appears; E14's copy lives in the setup form. Removing it would make the information unavailable before 13D's "About editing habits". Conflict recorded for C-G7 | — |
+| E45 | "A minute to look back on the day. Skipping a night is fine." | A | removed | restates the screen | `phase13c_core_screens_test.dart` (C4) |
+| E48 | "Every climb you have made, newest first." | A (intro) | removed; the empty state (K) stays | restates the heading | the same |
+
+E10, E13, E14 (2nd sentence), E31, E38 (2nd sentence), E41, E42, E43,
+E47 and E63 are class B and **stay visible until 13D** moves them into
+help. No class-C item is removed, moved or hidden.
+
+**C4 scope.** C4 is met for the class-A items assigned to 13C (above),
+with E32 kept as a recorded conflict. **Not done here, assigned to
+13D:** E62's card line ("Shared by all chosen apps."), E75's first line
+("Updates are published on the official NextRep GitHub Releases
+page."), the About "SETTINGS" card and the two duplicated titles. 13C
+does not claim that every application-wide removal is complete.
+
+### 14.2 New and changed copy for owner sign-off (C13)
+
+| Where | Before | After |
+|---|---|---|
+| Today header | Achievements · Share progress · Reminders · Sound & Feedback · Edit habits | Achievements (read "Achievements, N of 32 unlocked") · **Settings** · **More options** |
+| More menu | — | Share progress · Edit habits · Pause Arc (when offered) |
+| Settings menu | — | Reminders · Sound & Feedback · Focus Guard · Data & Backup · About NextRep |
+| This week line | — | "Week 3 · 2 of 4 full days" ("1 of 1 full day"); "Week 1 · Today counts once it ends"; hint "open this week's review" |
+| Habit card (spoken) | value first, emoji included | "Water Intake, 1 of 8 glasses, 3 day streak"; "Workout, 0 of 30 minutes"; "No Junk Food, not done yet"; "…, Minimum Day target" |
+| Hero / celebration (spoken) | "🔥 Perfect streak 3 · …" | "Perfect streak 3, best 5, 12 total"; "Perfect streak: 3" (emoji still shown) |
+| New Arc (returning) | step heading "Choose your habits" | "Start from" |
+| Habit Setup primary | "Review & Start" | "Review" |
+| Saved setup hub | "Start Challenge" and "Review Setup" (both opened Review Setup) | one "Review & Start"; "Continue Editing" |
+| Review Setup primary | "Continue to Start" | "Continue" |
+| Setup removal | removed at once | dialog "Remove Water Intake?" · Cancel · Remove |
+| Summary | — | "Insights" action |
+
+**C13: PENDING OWNER.** The owner has not reviewed this copy; nothing
+here is marked approved.
+
+## 15. R1–R5 accessibility evidence
+
+Measured by `test/app/phase13c_focus_test.dart` on rendered pixels of
+the whole app (menus and sheets included) at 3×: each control is drawn
+unfocused, then focused with a keyboard in use
+(`FocusHighlightStrategy.alwaysTraditional`), and the pixels that focus
+changes by at least 80 in a channel inside the control (inflated by
+3 dp) are counted. Material's own focus tint changes a pixel by about 30;
+a 2 dp `textPrimary` ring changes several hundred pixels even round a
+small target. Pass: **≥ 150** changed pixels on the focused control;
+for R3 and R4, **< 50** on each neighbour. Every case also requires that
+focus moves nothing: each text on screen keeps its exact laid-out
+rectangle. That check was added after the code review found rings that
+grew list tiles by 4 dp and shifted the mood tiles by 1 dp; it failed on
+those four controls before the fix and passes on all of them now.
+
+| # | Controls | Implementation | Evidence | Result |
+|---|---|---|---|---|
+| R1 | Today More rows, Today Settings rows, Habit Setup options rows (Remove), Summary Arc options (Delete Arc), Restart keep / delete radio tiles, Share choice tiles, Share preview privacy switches, the goal-time tiles of the habit edit sheet and the habit form | `winterMenuItem` for menu rows; for list tiles, `WinterFocusRing` with the ring painted by `WinterRingOverlay`, which takes no space (a ListTile's `shape` would be laid out as padding and grow the row by 4 dp) | 9 cases in `phase13c_focus_test.dart` | **PASS (13C part)** |
+| R1 (13D) | Settings-screen list tiles: Reminders, Hydration Coach, Focus Guard, Sound & Feedback, Data & Backup, About | not changed: 13D moves them to the 13B settings rows, which ring | the gap stays pinned by `test/app/control_contrast_test.dart` | **OPEN, assigned to 13D** |
+| R2 | Journal mood choices, Journey markers, Calendar day cells (and week headings), the celebration card, Weekly Review day cells, the habit form's icon cells | `WinterFocusRing`, drawn in a `DecoratedBox`, a `Material` shape or `WinterRingOverlay` (the mood tile keeps its v1.3 edge, with the ring over it) | 6 cases, the celebration card measured while it is shown | **PASS** |
+| R3 | The four tabs (Today, Journey, Journal, History) | each destination's icon sits in a box the size of the Material 3 indicator, ringed while its tab has focus; the box is the same size focused or not | each tab ≥ 150, the other three < 50 | **PASS** |
+| R4 | Path / Calendar | each segment's content rings itself; the outline keeps Material's colours (the theme's focus side would ring both segments); the ring is painted in the segment's padding and takes no space, so neither segment moves or changes size | the focused segment ≥ 150, the other < 50, the selection unchanged, both directions; label room equal to v1.3's at 1× and 2× | **PASS** |
+| R5 | Neutral Journey markers (upcoming, not reached, not joined) | edge `controlOutline` (#63769E) at full opacity on a near-opaque dark disc (`skyTop` at 0.85); the number in `textSecondary`; still distinct by size, fill and dash as well as words | measured on the drawn scene: Day 5 edge 4.35:1 against its disc and 3.68:1 against the scene; Day 6 4.29:1 and 3.68:1 | **PASS** |
+
+**R5 detail.** Before 13C the neutral markers used the decorative
+`outline` and were dimmed as a whole: 1.00–1.67:1 against the sky. The
+meaningful boundary is the edge against the marker's own disc, which
+the marker draws itself, so it holds on any part of the scene (≥ 4.29:1
+measured). Against the bare scene the edge measured 3.68:1 where the
+test's markers sit. Computed against the sky's lightest colour
+(`skyHorizon` #1C365E, near the horizon) it would be **2.68:1**. There
+the disc, not the scene, borders the edge, so the edge-against-disc
+figure is the one that applies. Decorative borders were not brightened.
+
+**Keyboard on the device: rings not observed (harness limit).** On the
+emulator, Tab sent with `adb shell input keyevent` moves focus (the
+Journey path scrolls to follow it), but no ring is drawn. The cause is
+in Flutter, not the app: `FocusManager` ignores key events from
+Android's virtual keyboard device (`deviceId` −1), which is what `adb
+input` sends, when it decides whether a keyboard is in use
+(`focus_manager.dart`, `_isKeyMessageFromAndroidIME`). So the app stays
+in touch highlight mode. Key events sent through the emulator console
+showed no ring either; the AVD has no hardware keyboard (`hw.keyboard=no`)
+and their delivery could not be confirmed. A physical keyboard has a real
+device id and would switch the mode, but none was used. **Device
+keyboard rings: NOT RUN.** The rings are proven on rendered pixels in
+the widget tests above. Escape sent through `adb` does reach the app:
+it closed the removal dialog on the device (§ 16.2). Physical TalkBack
+is **NOT RUN** (not authorized for this phase).
+
+## 16. Layout and visual qualification
+
+### 16.1 Automated sweep
+
+`test/integration/phase13c_layout_test.dart` opens every screen, menu,
+sheet and dialog the phase changed (19 scenes: Today, its More and
+Settings menus, a Minimum Day, a paused Today, the saved-setup hub,
+Habit Setup, the removal dialog, Add Habit, New Arc's Start from, the
+habit edit sheet, Journey's Path and Calendar, Weekly Review, Insights,
+Journal, History, Achievements and Summary) on the seven layouts of the
+shared matrix (`test/support/layouts.dart`): 360 × 800 at 1× and 2×,
+320 × 568 at 1.5×, 568 × 320 and 800 × 360 at 1.3×, 1280 × 800, and
+360 × 640 at 1.3× with reduced motion. **133 cases.** Each page is
+scrolled from top to bottom. At every stop:
+
+- no layout exception (overflow included);
+- no text cut short (`didExceedMaxLines` on every visible paragraph);
+- nothing scrolls sideways;
+- every visible button and icon button is at least 48 × 48 dp and on
+  screen.
+
+Then three guideline passes at 360 × 800 (1×, 2×, and 1× with the
+high-contrast palette): Flutter's tap-target, labelled-tap-target and
+text-contrast guidelines on every scene.
+
+Two things are left out of the clip check, each with its reason in the
+test:
+
+- **App-bar titles.** Material's `AppBar` caps its title's text scale
+  (the Phase 12H precedent).
+- **The Journey path's two-line labels.** A day's label and its
+  milestone are capped at two lines because the rows have fixed heights.
+  The widget-test font draws every glyph as a square, far wider than
+  Roboto, so it needs more lines. On the device at 360 dp and 2× text
+  every label fits (§ 16.2).
+
+What the sweep found and 13C fixed (all reproduced at 360 dp and 2×
+text):
+
+- "Shield strong" (Focus Guard meter) and the mood labels "Rough" /
+  "Excellent" were cut short on one line. They now wrap.
+- The reflection fields' labels ("One win today", "One thing to
+  improve") were cut short. They now wrap.
+- "TODAY · Day 19" was cut short on the Journey path; it was also
+  visible on the device in the baseline (`before/53-journey-2x.png`).
+  Now two lines and a taller row.
+- Insights overflowed by 30 px and 4 px (mood counts, highlights). Both
+  now stack at large text.
+
+A clip check can't see a word broken by wrapping. The device found one,
+"Calenda / r" (§ 16.2), and a dedicated test now covers it.
+
+### 16.2 Emulator checks
+
+Disposable AVD `NextRep13C_API36` (API 36), 360 × 800 dp at 480 dpi,
+gesture navigation unless noted, synthetic data, the final 13C build
+(§ 17). Every image was reviewed; file names are in § 17.
+
+| Check | Images | Observed |
+|---|---|---|
+| Today, 1× | `01`–`05` | three header actions; More and Settings open over Today; This week under the hero; habits, then "Having a rough day?"; no Focus Guard card while Focus Guard is off |
+| Today, 2× | `50`–`52` | header, hero, This week (on two lines) and the stacked − / + controls; nothing cut short |
+| Journey, 2× | `53`–`53g` | **"Calendar" on one line** (fixed; see below). Every day label and milestone fits in at most two lines across Days 12–21, "TODAY · Day 19" on one line, "Forest Camp" in full. The chapter card's one-line heading is cut short ("CHAPTER 2 · …"), unchanged since v1.3 (below) |
+| Journal and Insights, 2× | `54*`, `57*` | mood labels and reflection labels in full; Insights stacks its counts and highlights |
+| Setup, 2× | `100*`–`105*` | the hub, Habit Setup, the removal dialog (its actions stack), Review Setup, Confirm & Start (its button text wraps to two lines inside the button) and New Arc; nothing cut short |
+| Landscape | `55`, `56`, `106`–`108` | Today, Journey, the hub, Habit Setup and Review Setup inside the safe area; nothing under the system bars |
+| 3-button navigation | `95*`, `109*`, `110` | content and bottom actions sit above the 3-button bar; More and Settings open in full; the edit sheet clears the bar |
+| High-contrast text (Android setting) | `94`, `94b` | Today and Journey readable; nothing cut short |
+| Escape | `112-remove-dialog-before-escape`, `112b-after-escape` | Escape (sent with `adb`) closes the removal dialog, keeping the habit |
+| Keyboard rings | — | **NOT RUN** on the device: adb-injected keys don't switch Flutter to keyboard highlight mode (§ 15) |
+
+**Found on the device and fixed in 13C.** At 360 dp and 2× text the
+Journey segment broke "Calendar" mid-word ("Calenda / r"; the build
+before the fix is in `superseded/after-pre-review/53-journey-2x.png`).
+The per-segment focus ring had been given its own padding, 32 dp wider
+than v1.3's segment at 2×. The segment now lays out as in v1.3, with the
+ring painted in its padding (§ 9). A widget test now compares the label's
+room with v1.3's segments.
+
+**Seen on the device, unchanged since v1.3, not fixed here.** Both are
+recorded in § 24 and handed to 13D in § 25:
+- **Setup tiles.** A long one-word habit name breaks mid-word in a Habit
+  Setup tile at 1× text: "Meditatio / n" (`after/73b`, `after/109b`).
+  The baseline breaks it the same way (`before/73b`). 13C changed only
+  the tile's options menu.
+- **Chapter card.** Its heading ("CHAPTER 2 · DAYS 15–30") is one line
+  with an ellipsis, so at 2× text it reads "CHAPTER 2 · …" (`after/53d`).
+  The code and the card's width are unchanged (`before/53d`). The screen
+  reader still hears the whole heading.
+
+Screenshots don't prove animation timing or TalkBack behaviour.
+
+## 17. Before-and-after screenshot evidence paths
+
+Kept outside the repository, under `~/nextrep-qualification/phase13c/`:
+
+| Path | Contents |
+|---|---|
+| `before/` | the baseline (`cec64f4` code, qualification build `before-qual-profile.apk`, SHA-256 `b84576c6fa7a61e2c98ccf2dfbc549b90b1e20c7cae1254aa9a5d11a962b6d07`) |
+| `after/` | the final 13C tree (qualification build `after-qual-profile.apk`, SHA-256 `ce5a17aafbf14651d5292bf6e2e445020785d81d5cca28fcb24ace84035db663`); every image was taken on this build, after the code-review fixes |
+| `contact-sheets/` | before / after pairs per screen (`01`–`15`), and the after-only checks (`20`–`23`) |
+| `keyboard-harness/` | Tab sequences sent with `adb` and the emulator console; focus moved but no ring was drawn (§ 15). Not evidence of rings |
+| `before-invalid/` | baseline images from the pass in which the emulator's `system_server` crashed; not evidence, kept for the record |
+| `superseded/after-pre-review/` | after images from a build before the review fixes; not evidence |
+
+Both are profile builds (before: the `cec64f4` code; after: the final
+13C tree) with the same temporary entrypoint (never committed) that seeds deterministic
+synthetic data through the app's own services, with a fixed clock
+(Thursday 19 November 2026, 10:30, Day 19 of a Rolling Arc). Synthetic
+habits are Workout, Water Intake, Learning / Skills, No Junk Food and
+Sleep Before Target (English Practice and Meditation off), plus
+synthetic reflections. Every image is a 1080 × 2400 (portrait) or
+2400 × 1080 (landscape) `screencap` of the disposable AVD
+`NextRep13C_API36` at 480 dpi (360 × 800 dp). The images contain no
+personal information: the only text is the synthetic data, the app and
+the emulator's status bar.
+
+Same name, same fixture, same viewport in `before/` and `after/`:
+
+| Screen | Files |
+|---|---|
+| Today, normal Arc | `01-today-top`, `02-today-mid`, `03-today-bottom` |
+| Today, More menu | `04-today-more-menu` (after also `05-today-settings-menu`) |
+| Habits and habit editing (numeric stepper) | `10-habits-list`, `11-habit-edit-sheet` |
+| Journey Path, Calendar | `20-journey-path`, `21-journey-calendar` |
+| Weekly Review | `22-weekly-review-top`, `23-weekly-review-bottom` |
+| Insights | `30-insights-top`, `31-insights-bottom` |
+| Journal | `32-journal-top`, `33-journal-bottom` |
+| Achievements, History | `34-achievements`, `35-history` |
+| Share choice, Share preview | `40-share-choice`, `41-share-preview` |
+| Today, 2× text | `50-today-2x-top`, `51-today-2x-mid`, `52-today-2x-bottom` |
+| Journey, 2× text | `53-journey-2x`; `53d-journey-2x-trail-3` (the chapter card); after also `53b`–`53g` (the trail scrolled both ways) |
+| Landscape | `55-today-landscape`, `56-journey-landscape` |
+| Today, Minimum Day | `60`, `61`, `62-today-minimum-*` |
+| Today, daily habits completed (clock-time tile included) | `63-today-completed-top`, `64-today-completed-mid` |
+| Today, paused Arc | `65-today-paused-top`, `66-today-paused-bottom` (after also `67-paused-settings-menu`) |
+| Saved setup hub | `70-saved-setup-hub-top`, `71-saved-setup-hub-bottom` |
+| Habit Setup | `72-habit-setup-top`, `73-habit-setup-bottom`, `73b-habit-setup-end`, `74-setup-options-menu` |
+| Setup removal | before `75-setup-after-remove` (removed at once); after `75-setup-remove-dialog`, `75b-setup-after-remove` |
+| Add a habit | `76-add-habit-sheet` |
+| Review Setup, Confirm & Start | `77-review-setup-top`, `78-review-setup-bottom`, `79-confirm-start` |
+| Summary | `80-summary-top`, `81-summary-mid`, `82-summary-bottom` |
+| New Arc (returning; Start from) | `83-new-arc-returning`, `84-new-arc-start-from` |
+| Arc History (standalone), onboarding, New Arc (first) | `85-arc-history-standalone`, `90-onboarding`, `91-new-arc-first` |
+
+After-only device checks (§ 16.2):
+- `54*` Journal at 2×, `57*` Insights at 2×;
+- `94*` high-contrast text;
+- `95*` (Today, its menus, the edit sheet), `109*` and `110*` with 3-button navigation;
+- `100*`–`105*` setup at 2×, `106*`–`108*` setup in landscape;
+- `112-remove-dialog-before-escape` and `112b-after-escape`: Escape closes the dialog.
+
+Baseline `10`, `35`, `55`, `56`, `61`, `62` and `73` were re-taken
+because the first pass caught a loading state, an unrotated screen or an
+unscrolled list.
+
+## 18. Navigation regression evidence
+
+The routing architecture is unchanged: `go_router`, the
+`StatefulShellRoute` with four tabs, every route path, redirect and
+notification destination (`lib/app/` is not modified; no route is
+added). Predictive back is not enabled. The navigation that changes is
+the brief's allowed list:
+
+| Change | Destination (existing route) | Evidence |
+|---|---|---|
+| Share progress → More | the share sheet → `/share/preview` | `phase13c_core_screens_test.dart` (C1 More rows), `phase10b_flow_test.dart` |
+| Edit habits → More | `/today/habits` | C1; `phase2_flow_test.dart`, `phase3_flow_test.dart`, `arc_restart_flow_test.dart`, `arc_pause_flow_test.dart` |
+| Pause Arc → More (only when offered) | the pause sheet | C1 (Day 92: absent; offered: present; Escape dismisses); `arc_pause_flow_test.dart` |
+| Reminders, Sound & Feedback → Settings menu | `/settings/reminders`, `/settings/sound` | C1 (all five menu routes); `phase4_flow_test.dart`, `phase7_lifecycle_test.dart`, `sound_settings_test.dart`, `completion_sound_stale_test.dart`, `phase11b_hydration_flow_test.dart` |
+| Focus Guard (card off) → Settings menu | `/settings/focus-guard` | C1, C2; `phase11c_focus_guard_flow_test.dart`, `phase11e_combined_flow_test.dart` |
+| Current Weekly Review from Today | `/journey/review` (root navigator), back to the Today tab | C9 (open, back, read-only) |
+| Insights from Summary | `/insights` | C10 |
+| Session-local Path / Calendar | in memory | C9 (tabs, pushed routes, new session) |
+| Hub: one Review & Start | `/setup/review` | C3; `setup_control_flow_test.dart`, `setup_read_only_test.dart`, `phase6_flow_test.dart` |
+
+The brief's regression paths, all in the full suite (§ 22), all passing:
+
+| Path | Tests |
+|---|---|
+| Active Arc | `phase13c_core_screens_test.dart`, `phase2_flow_test.dart`, `phase3_flow_test.dart` |
+| Paused Arc | `arc_pause_flow_test.dart`, `arc_pause_read_only_test.dart`, C1 (paused header) |
+| Saved setup | `setup_control_flow_test.dart`, `setup_read_only_test.dart`, C3 |
+| Finished home Arc | `phase5_flow_test.dart`, `phase7_lifecycle_test.dart`, C10 |
+| Historical Arc | `journey_ended_arc_test.dart`, `weekly_review_read_only_test.dart`, `arc_calendar_test.dart` |
+| Returning from a pushed screen; Back | C9 (Today → review → back; `handlePopRoute`), `setup_control_flow_test.dart`, `arc_pause_flow_test.dart`, `arc_restart_flow_test.dart` |
+| Notification-driven entry | `app_routes_test.dart`, `phase11e_notifications_test.dart`, `phase11e_lifecycle_test.dart`, `phase4_flow_test.dart`, `phase11b_hydration_flow_test.dart` |
+| Restore-related navigation | `phase5_flow_test.dart`, `phase7_lifecycle_test.dart` |
+| Cancel Setup | `phase5_flow_test.dart`, `setup_control_flow_test.dart` |
+| Restart and Delete Arc | `arc_restart_flow_test.dart`, `phase12h_destructive_semantics_test.dart`, `phase5_flow_test.dart` |
+
+No dead-end route or action is added: every menu row and link opens an
+existing screen with its own back navigation.
+
+## 19. Tracking call-site comparison
+
+C11 is a hard boundary. Source review of every Today tracking call site,
+`HEAD` (`30fb0ca`, the baseline's code) against the 13C tree:
+
+| Call site | Before | After | Verdict |
+|---|---|---|---|
+| `_TodayScreenState._perform` / `_undo` (`today_screen.dart`) | lines 89–170 | lines 92–173 | **byte-identical** (`diff` of the two ranges is empty) |
+| `_showSnack` (Undo SnackBar) | duration 4 s, action "Undo", persist at Flutter's default | the same | identical apart from a corrected comment (it claimed a 4 s window; see § 24, C-G8) |
+| Binary check (`habit_progress_tile.dart`) | `onAction(completed ? undoCompletion : complete)` | the same | identical action and condition |
+| Numeric − / + | `onAction(decrement)` / `onAction(increment)`, enabled by the same limits | the same | identical |
+| Card tap (binary) | `onAction(completed ? undoCompletion : complete)` when enabled | the same | identical |
+| Clock-time tile | `_perform(setTime, time:)` / `_perform(clearTime)` | the same (`time_before_tile.dart` unchanged) | identical |
+| Minimum Day entry / return | `_openMinimumDay`, `_returnToFullTargets` with their Undo | the same | identical |
+
+`lib/domain/`, `lib/data/` and `lib/core/` are not modified; no domain
+or repository test changes. `phase13c_core_screens_test.dart` (C11)
+drives + / − and the check on Today and reads the stored progress
+through the repository, then uses Undo.
+
+## 20. C1–C13 acceptance matrix
+
+Criteria as worded in [UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md) § 11.
+Test names are from `test/features/phase13c_core_screens_test.dart`
+unless another file is named. Device images are under
+`~/nextrep-qualification/phase13c/after/` (§ 17).
+
+| # | Criterion | Result | Evidence | Limitations |
+|---|---|---|---|---|
+| C1 | Today's header shows at most three actions at 360 dp 1× and no overflow at 2×; Share, Edit habits and Pause (when offered) are in More; every action has a tooltip and label | **PASS** | "an active Arc: three actions…", "More: Share progress, Edit habits and Pause Arc open what…", "More offers Pause Arc only when it is offered…", "Settings lists the existing settings screens in order…", "where Focus Guard is unsupported…", "paused Today: Achievements and Settings only…"; the 13C sweep's `today`, `todayMoreMenu`, `todaySettingsMenu` scenes at 2× (§ 16); device `01`, `04`, `05`, `50`, `95c`, `95e` | the paused Today has two actions (nothing to share or edit there) |
+| C2 | Today's order is habits → "Having a rough day?" → Focus Guard meter; the promo card is absent from Today; the meter and access-off states still appear | **PASS** | C2 group: "Focus Guard off: no promo card…" and "Focus Guard on (…)" for the meter and each status state; `phase11c_focus_guard_flow_test.dart`, `phase11e_combined_flow_test.dart`; device `01`–`03` | — |
+| C3 | Only Confirm & Start starts an Arc; the hub has exactly one action leading to Review; first launch to Today still takes the same 5 taps with E17 / E18 visible | **PASS** | C3 group: "the saved-setup hub has one way to Review (Review & Start)…", "Habit Setup → Review → Continue → Confirm & Start: only the last starts…", "first launch to Today takes the same five taps…"; `setup_control_flow_test.dart`, `setup_read_only_test.dart`, `phase6_flow_test.dart`; device `70`–`79` | — |
+| C4 | Each class-A sentence of § 5.2 is gone; each remaining explanation appears once per screen | **PASS (13C scope)**, one exception recorded | § 14.1; C4 group (E8, E9, E23, E45, E48 gone; class-C lines kept); C3 New Arc test (E3, E7); E26 promo in the C2 tests | **E32 is kept** as a recorded conflict (C-G7). **Not 13C's:** E62's card line, E75's first line, the About "SETTINGS" card and two duplicated titles are 13D's. C4 as a whole is met only after 13D |
+| C5 | Numeric tiles stack above 1.3× text; spoken labels start with the habit name ("Water, 3 of 8 glasses…"); no emoji is spoken | **PASS** | C5 group: "each card is read as one label that starts with the name…", "above 1.3× text a numeric card stacks its controls…"; emoji exclusion on the hero and celebration; device `50`–`52` | — |
+| C6 | The habit edit sheet's stepper is one semantics node ("Daily goal, 8 glasses"), like the setup form's | **PASS** | "C6: the edit sheet's goal stepper is one node…"; device `11`, `95d` | — |
+| C7 | The four spinners of § 2.28 are labelled | **PASS** | labelled in 13B; `test/app/design_system_source_test.dart` "DS6: every progress indicator is labelled for screen readers" still passes on the 13C tree (it scans all of `lib/`); 13C adds no spinner | — |
+| C8 | Removing a habit in setup asks for confirmation (or offers Undo, if 13C proves the restore) | **PASS** (confirmation) | C8 group: "Cancel (or Back) keeps it; Remove removes only it, once…", "the dialog is labelled and its actions are 48 dp"; focus case in `phase13c_focus_test.dart`; device `75`, `75b`, `102`, `112`, `112b` (Escape) | Undo was not chosen (no restore proof needed) |
+| C9 | Today's "This week" line opens the current week's review; Journey remembers Path / Calendar until the app is closed | **PASS** | C9 "This week" group (Day 1, settled days only, singular, new week, last week, late Seasonal join, scheduled versus active pause; activation through semantics); C9 Journey group (tabs, pushed screens, new session; past Arcs keep their own choice) | — |
+| C10 | Summary links to Insights; its buttons follow DS2 | **PASS** | "C10: Summary links to Insights; its buttons are 48 or 56 dp"; device `80`–`82` | — |
+| C11 | **No rule, stored value or tracking call changes**: domain and repository tests unchanged; Today's actions reach `HabitTrackingService` exactly as before (call-site review in the PR) | **PASS** | § 19; "C11: + / − and the check reach the tracking service as before; Undo still reverts"; no file under `test/domain`, `test/data` or `test/core` changed; `lib/domain`, `lib/data`, `lib/core`, `lib/app` unchanged against `origin/main` (§ 23) | — |
+| C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape) | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels), each confirmed on the device |
+| C13 | The owner signs off the copy | **PENDING OWNER** | § 14.2 lists every new and changed string | not reviewed by the owner; not marked passed |
+
+## 21. DS and X regression results
+
+The 13B design-system tests run unchanged in the full suite (§ 22).
+
+| # | Result | Evidence |
+|---|---|---|
+| DS1 | **PASS** | `design_system_theme_test.dart` DS1 (every on-pair ≥ 4.5:1, standard and high contrast); 13C changes no colour token |
+| DS2 | **PASS** | `design_system_source_test.dart` DS2 (no button sizes itself outside the theme); Summary's buttons 48 / 56 dp (C10) |
+| DS3 | **PASS** | `design_system_source_test.dart` DS3. It caught the first version of the Journey segment padding (`fromSTEB(12, 8, 16, 8)`, `horizontal: 4`), which now uses `WinterSpacing` tokens |
+| DS4 | **PASS** | `design_system_components_test.dart` unchanged and passing; 13C uses the components on the core screens |
+| DS5 | **PASS** | the 13B swaps remain; their screens' tests pass |
+| DS6 | **PASS** | `design_system_source_test.dart` DS6: 0 unlabelled progress indicators in `lib/` |
+| DS7 | **PASS** | `contextual_help_test.dart` unchanged and passing; 13C adds no help button |
+| DS8 | **PASS** | the 13C sweep uses `test/support/layouts.dart` and `expectA11yGuidelines` (now with a `reason`, an additive parameter) |
+| DS9 | **PASS** | `design_system_theme_test.dart` "DS2 and DS9" unchanged and passing |
+| DS10 | **N/A as worded; regression part PASS** | DS10 required 13B to change no behaviour, copy or navigation; 13C changes copy and navigation by design. Its regression part holds: the full suite passes, every edited historical test is listed with its reason (§ 22), and none was edited for a private-widget rename |
+
+| # | Result | Evidence and limits |
+|---|---|---|
+| X1 | **PASS** | tap-target and label guidelines on every 13C scene at 1×, 2× and high contrast (§ 16); every visible button ≥ 48 dp in all 133 sweep cases |
+| X2 | **PASS** | text-contrast guideline in the same passes; R5 (§ 15); DS1 |
+| X3 | **PASS** | the 7-layout sweep, with the § 16 exclusions confirmed on the device |
+| X4 | **PASS** | every 13C scene settles under reduced motion (`pumpAndSettle` returns only when no frame is scheduled); the 12E2 / 12F reduced-motion tests pass. Framework transitions (menus, routes) are outside it, as recorded since 13B |
+| X5 | **PASS (automated)**; device **NOT RUN** | semantics tests: name-first habit labels, no spoken emoji, the This week node, the mood choices' selected state, the trophy count. TalkBack swipe order on a device is not run (physical TalkBack not authorized) |
+| X6 | **PASS** | DS6 |
+| X7 | **PASS (automated)**; device rings **NOT RUN** | R1–R4 focus cases (§ 15), each also proving that focus moves nothing; Escape closes the More and Settings menus (C1) and the removal dialog (C8; on the device, `112b`). On the emulator, adb-injected Tab moves focus, but Flutter does not show focus highlights for Android virtual-keyboard events, so no ring was observed (§ 15) |
+| X8 | **PASS** | emulator, gesture and 3-button navigation, portrait and landscape: `55`, `56`, `95*`, `106`–`110` |
+| X9 | **PASS** | the sweep's high-contrast guideline pass; device `94`, `94b` with high-contrast text on |
+| X10 | **N/A** | 13C adds no help; class-C lines are unchanged and still visible (C4 tests) |
+
+## 22. Full automated test results
+
+Run on the final tree with a local script, kept outside the repository,
+that runs the CI steps in order. Results:
+
+| Step | Result |
+|---|---|
+| `flutter pub get` | exit 0; `pubspec.yaml` and `pubspec.lock` unchanged |
+| `dart format --set-exit-if-changed .` | 448 files, 0 changed |
+| `flutter analyze` | **No issues found** |
+| Completion sounds `--check` | exit 0 (6 files, unchanged) |
+| `flutter test` (whole suite) | **2,892 passed, 0 failed, 0 skipped** (baseline `cec64f4`: 2,702; the 190 added are the three 13C files) |
+| Design-system, layout, accessibility, domain, migration and backup, Focus Guard, Hydration Coach, setup, pause, restart, deletion, sharing and sound tests | inside the suite above, all passing |
+| `flutter build apk --debug` | built |
+| `flutter build apk --release` (CI fallback signing) | built, 68.4 MB |
+| JVM (`:app:testDebugUnitTest`) | **87 passed**, 0 failed, 0 errors, 0 skipped |
+| Permission and component audit (release APK) | exactly the 7 expected permissions; 19 components (1 activity, 3 providers, 12 receivers, 3 services); nothing forbidden; Focus Guard provider not exported |
+| R8 | WorkManager's `WorkDatabase_Impl`, `FocusGuardWorker` and `FocusGuardCheckProvider` constructors kept; the 6 sound assets present, all stored uncompressed (as before) |
+| Badging | `com.nextrep.nextrep`, versionCode 4, versionName 1.3.0 |
+| Invariants | schema 7; backup format 4; `version: 1.3.0+4`; `git diff --stat origin/main -- pubspec.yaml pubspec.lock android ios lib/app lib/domain lib/data lib/core` empty |
+| `flutter build ios --simulator --debug` | built (`Runner.app`) |
+
+**New Phase 13C tests** (all passing):
+
+| File | Tests | Covers |
+|---|---|---|
+| `test/features/phase13c_core_screens_test.dart` | 36 | C1–C11 behaviour, copy and navigation (§ 20) |
+| `test/app/phase13c_focus_test.dart` | 18 | R1–R5 on rendered pixels; focus moves nothing (§ 15) |
+| `test/integration/phase13c_layout_test.dart` | 136 | 19 scenes × 7 layouts, plus three guideline passes (§ 16) |
+
+**Historical tests changed, and why.** No expectation was weakened, no
+coverage removed, no timeout raised. Each change follows a copy or
+navigation change this phase specifies (spec § 6), and each carries its
+reason in the file.
+The copy is still subject to the owner's sign-off (C13, PENDING OWNER);
+if the owner changes a string, the matching expectation changes with it.
+
+| File | Change | Reason |
+|---|---|---|
+| `test/support/ui.dart` | `startFromSetup` taps "Review" and "Continue"; new helpers `openFromTodaySettings`, `chooseFromTodayMore` | setup labels renamed (§ 7); Reminders, Sound & Feedback, Focus Guard, Data & Backup and About moved into the Settings menu, Share progress, Edit habits and Pause into More (§ 5, § 13). The path and its three taps are unchanged |
+| `test/support/a11y.dart` | `expectA11yGuidelines` takes an optional `reason` | additive, so a sweep names the failing scene; every existing call is unchanged |
+| `test/support/review_app.dart` | optional `focusGuard` platform | additive, for the C2 Focus Guard states and the unsupported case |
+| `arc_pause_flow_test.dart` | More is present while paused-later, without Pause Arc; Edit habits through More; the Focus Guard card renders nothing while off, Focus Guard is in Settings | F4 now asserts Pause Arc's absence in More instead of More's absence (More also holds Share and Edit habits); E26 promo removed from Today |
+| `arc_pause_read_only_test.dart`, `phase4_flow_test.dart`, `phase7_lifecycle_test.dart` (3), `phase11b_hydration_flow_test.dart` | Reminders opened from the Settings menu | the header's Reminders button moved to the Settings menu |
+| `completion_sound_stale_test.dart` | Reminders and Sound & Feedback from the Settings menu; the stale-sound push is still the tap on Reminders, with no frame pumped | same move; the test still pushes the route in the same frame as before |
+| `sound_settings_test.dart` | opened from the Settings menu; "beside Reminders" is now the row under it (≤ 56 dp) instead of the next header button | Sound & Feedback moved with Reminders into the Settings menu |
+| `arc_restart_flow_test.dart`, `phase2_flow_test.dart` (2), `phase3_flow_test.dart` | Edit habits through More | Edit habits moved from the habit list's header into More |
+| `phase10b_flow_test.dart` | Share progress through More; the tap-target and label guidelines checked on the header with More | Share progress moved from the header into More; the sheet and previews are unchanged |
+| `phase11c_focus_guard_flow_test.dart` | "off by default" expects no card content on Today; Focus Guard settings opened from the Settings menu while it is off | E26 promo removed from Today (class A); while on, the card still opens the settings and its states are unchanged |
+| `phase11e_combined_flow_test.dart` | Focus Guard reached through the Settings menu; off again, Today shows no card content | same |
+| `phase6_flow_test.dart` | "Review" instead of "Review & Start" in Habit Setup; E8's seasonal day lines absent from Habit Setup, E18 still shown on Confirm & Start; the hub's one "Review & Start" opens the review before the season with the reason under it; "Create your own" is above the templates (scroll direction); removal confirms first | setup labels (§ 7), E8 removed (class A), one Review path (C3), Add Habit order (§ 7), removal confirmation (C8) |
+| `setup_control_flow_test.dart`, `setup_read_only_test.dart` | "Review & Start" and "Continue" replace "Start Challenge", "Review Setup" and "Continue to Start"; unavailable-start reasons asserted on the new buttons | one Review path from the hub (C3) and the renamed labels |
+| `test/integration/setup_layout_test.dart` | expects "Review" | Habit Setup's primary label |
+| `test/integration/phase12h_layout_test.dart` | three header actions (Settings, More) instead of Sound & Feedback's button | the Today header (C1) |
+
+The four historical iOS integration smokes (`integration_test/phase3_smoke_test.dart`–`phase6_smoke_test.dart`)
+are stale on `main` too and were not repaired (assigned to 13H).
+
+## 23. Security and scope audit
+
+| Check | Result | How |
+|---|---|---|
+| Trusted signing checkout | untouched | all work in `~/labs/NextRep-13C`, which has no `android/key.properties`; nothing read from or written to `~/labs/NextRep` |
+| Signing | unchanged | the release APK is built with the CI fallback (debug) signing; no keystore, password or signing config read or changed |
+| Version | `1.3.0+4` | `pubspec.yaml` unchanged |
+| Database | schema **v7** | `lib/core` unchanged against `origin/main` |
+| Backup | writer format **4**, readers 1–4 | `lib/domain`, `lib/data` unchanged |
+| Achievements | **32** | `lib/domain` unchanged |
+| Dependencies | none added; lockfile unchanged | `flutter pub get` leaves `pubspec.lock` and `pubspec.yaml` unchanged; the only imports added in `lib/` are of packages already used (`flutter`, `flutter_riverpod`, `go_router`) |
+| Routes | none added | `lib/app/router` unchanged; the menus push existing routes |
+| Domain and repository rules | unchanged | `git diff origin/main -- lib/domain lib/data lib/core lib/app` is empty; § 19 for Today's tracking calls |
+| Android permissions | exactly the 7 expected | `aapt2 dump permissions` on the release APK against the expected list |
+| Android components | 19: 1 activity, 3 providers, 12 receivers, 3 services | `aapt2 dump xmltree`; no accessibility, VPN, notification-listener or foreground service, WebView or widget component; Focus Guard's provider present and not exported |
+| R8 | keep rules hold (WorkManager database, Focus Guard worker and provider constructors present) | `apkanalyzer` on the release APK |
+| Native code, `android/`, `ios/` | unchanged | `git diff origin/main -- android ios` is empty |
+| Network | no new network activity | no network code, package or permission added; the menus, the This week line and the redesigned screens read local state only |
+| Stored data | nothing new stored or backed up | the Journey choice is memory only (C9); no preference or table added |
+| Qualification entrypoint | never committed | `lib/main_qual.dart` was copied in for each profile build and deleted right after; absent from every commit (checked before the PR) |
+| Screenshots and evidence | synthetic, outside the repository | `~/nextrep-qualification/phase13c/`; disposable AVD `NextRep13C_API36` with synthetic data; no personal backup, journal or usage history used |
+| Devices | disposable emulator only | the owner's phone and personal emulators were not used |
+| Widget work | none | no widget probe restored or rerun; no widget code |
+| Published v1.3.0 | unchanged | `gh release view v1.3.0`: published 30 Nov 2026, not a draft; `NextRep-v1.3.0-android.apk` 68,142,073 bytes, SHA-256 `a7067597…7ec7f`, as recorded in 13E1; `refs/tags/v1.3.0` is still `e2a2442`, peeling to `bba684b` |
+| Out of scope, not done | confirmed | no Settings hub or `/settings` route, no Focus Guard or Hydration redesign, no help migration, no Weekly Focus, no new tracking action, no reminder or scheduler change, no XP / streak / achievement / Perfect Day rule change, no predictive back |
+
+## 24. Explicit limitations and deviations
+
+1. **Completion Undo persists (C-G8).** The Undo SnackBar is given a 4 s
+   duration, but it has an action, so Flutter's default `persist` keeps
+   it until it is used, dismissed, replaced or the tab changes. This is
+   unchanged from v1.3. The code comment that called it a "4 s window"
+   is corrected, and a test pins the real behaviour (the Undo is still
+   offered after 6 s). **No four-second automatic dismissal exists.**
+2. **E32 kept.** Classified A, but in the active-habit edit sheet it is
+   the only statement of the fact; removing it before 13D's help sheet
+   would make the information unavailable (§ 14.1).
+3. **No ChoiceCard on New Arc or Share.** Both keep their own cards: New
+   Arc's has a status chip, an unavailable state, a reuse preview and a
+   busy state; Share's privacy and selection semantics must stay
+   identical. Both use the 13B tokens and ring on focus.
+4. **Achievements unchanged** apart from the trophy's spoken count: the
+   screen already used the 13B components after 13B; no card change was
+   needed.
+5. **Weekly Review** changes only by R2 and the Today entry (§ 10).
+6. **R1 is partly 13D:** the settings screens' list tiles (§ 15).
+7. **R5 against the bare scene:** 3.68:1 measured; 2.68:1 computed against
+   `skyHorizon` alone, where the marker's own disc borders the edge
+   (§ 15).
+8. **Journey path labels are capped at two lines.** The rows have fixed
+   heights, so a label and its milestone each wrap to at most two lines.
+   On the emulator at 360 dp and 2× text every label fits (§ 16). The
+   square widget-test font needs more lines, so the 13C layout sweep
+   leaves only those two-line labels out of its clip check, with that
+   reason in the test. The 12H sweep set the same precedent for app-bar
+   titles.
+9. **Focus Guard while off** is reached through the Settings menu and
+   Arc History. Today no longer advertises it; the promotional content
+   moves to the 13D hub.
+10. **The interim Settings menu is temporary** (§ 13): 13D replaces it.
+11. **Not run:** physical TalkBack (not authorized); the four historical
+    iOS integration smokes stay stale (not repaired in this phase, as
+    instructed). Screenshots do not prove animation timing or TalkBack
+    behaviour.
+12. **Emulator stability.** During the baseline capture the disposable
+    emulator's `system_server` crashed under host load. Its images from
+    that point were discarded (kept apart under
+    `before-invalid/`) and re-captured after a restart (§ 17).
+13. **This week reloads with the Arc.** The line reads the Weekly Review
+    model, which reloads whenever the Arc changes, so each + / − / check
+    on Today also re-reads the Arc's history (at most 92 days, in
+    process). The Journey tab's model already does the same while that
+    tab is open. A cheaper read would need a new provider; it is not
+    worth the risk in this phase.
+14. **13B's settings rows have the same ring defect.** `SettingsRow`
+    and its switch variant (`lib/shared/widgets/settings_rows.dart`) pass
+    the ring as the tile's `shape`, which grows the row by 4 dp when it
+    gains focus. No screen uses them yet; 13D adopts them, so the fix
+    (`WinterRingOverlay`) is handed to 13D (§ 25).
+15. **Pre-existing: a long one-word habit name breaks mid-word in a
+    Habit Setup tile** at 360 dp, even at 1× ("Meditatio / n"). The
+    tile's row is unchanged since v1.3: drag handle, icon, name, options
+    and switch share the width. The baseline shows the same. A fix
+    changes the tile's layout, so it is handed on (§ 25) rather than
+    made unreviewed here.
+16. **Pre-existing: the Journey chapter card's heading is one line with
+    an ellipsis**, so at 2× text "CHAPTER 2 · DAYS 15–30" reads "CHAPTER
+    2 · …". The code is unchanged since v1.3. The screen reader hears the
+    whole heading, and the card's title and count are in full. The 13C
+    sweep doesn't reach that card (the path's rows build lazily), so
+    only the device shows it. Handed on (§ 25).
+17. **Device keyboard rings: NOT RUN.** adb-injected keys don't switch
+    Flutter to keyboard highlight mode, and no physical keyboard was
+    used (§ 15). The rings are verified on rendered pixels in widget
+    tests.
+
+## 25. Phase 13D handoff
+
+- Replace the interim Settings menu with the `/settings` hub, then
+  consolidate the settings entry points kept in 13C (Journal's Reminders
+  shortcut, Arc History's icons, the saved-setup hub's links, Summary's
+  About link).
+- Move the Focus Guard promotional content into the hub; remove Focus
+  Guard's "How it works" card (E63) per spec § 5.4.
+- The class-B help migrations: E10, E13, E14 (2nd sentence), E31, E38
+  (2nd sentence), E41, E42, E43, E47, E63.
+- Resolve E32 inside "About editing habits".
+- The remaining class-A items: E62's card line, E75's first line, the
+  About "SETTINGS" card and the two duplicated titles.
+- R1 for the settings screens' list tiles (`control_contrast_test.dart`
+  pins the gap).
+- Habit Setup tile: give a long one-word name room to wrap at word
+  boundaries at 360 dp (pre-existing; § 24 item 15).
+- Journey chapter card: let its heading wrap at large text, with the
+  card's row height growing to fit (pre-existing; § 24 item 16).
+- Before adopting 13B's `SettingsRow` family, draw its ring with
+  `WinterRingOverlay` instead of the tile's `shape` (which grows the row
+  by 4 dp on focus), and add its rows to a "focus moves nothing" check
+  like `phase13c_focus_test.dart`'s.
+- The Focus Guard and Hydration Coach settings redesigns (spec § 7.4,
+  § 7.6).
+- C-G8, if the owner chooses a true four-second timeout: a separate,
+  tested change.
+
+## 26. Gate 13C owner decisions
+
+None of these is approved; each awaits the owner.
+
+| # | Decision | Implementation | Evidence | Risk | Recommendation | Status |
+|---|---|---|---|---|---|---|
+| C-G1 | Overall core-screen visual direction | 13B components on every core screen; habits first; fewer simultaneous actions (§ 4) | before / after contact sheets (§ 17) | low: presentation only; C11 holds | approve | PENDING OWNER |
+| C-G2 | Today header and More menu | three actions; More = Share, Edit habits, Pause when offered (§ 5) | C1 tests; `after/04`, `after/05`, `after/50–52` | low: every destination unchanged; one more tap for Share and Edit habits | approve | PENDING OWNER |
+| C-G3 | Habit card layout and typography | name-first labels, stacked controls above 1.3×, emoji not spoken (§ 6) | C5 tests; `after/01–03`, `after/50–52` | low: actions identical (§ 19) | approve | PENDING OWNER |
+| C-G4 | Setup labels and removal confirmation | Review / Review & Start / Continue; "Remove {habit}?" (§ 7, § 8) | C3, C8 tests; `after/70–79` | low: Confirm & Start is still the only start; five taps | approve | PENDING OWNER |
+| C-G5 | Weekly Review shortcut | Today's This week line opens the current week's review (§ 5) | C9 tests | low: read-only, one read model | approve | PENDING OWNER |
+| C-G6 | Journey session-local selection | in-memory provider; resets on a new app session (§ 9) | C9 tests | none: nothing stored | approve | PENDING OWNER |
+| C-G7 | Core-screen copy removals | E3 (2nd), E7, E8, E9, E23 (2nd), E26 promo, E45, E48 removed; E32 kept as a conflict (§ 14) | C4 tests; copy table | low: no class-C item touched | approve the removals; decide E32 in 13D | PENDING OWNER |
+| C-G8 | Completion Undo: persist, or a true 4 s timeout | unchanged: it persists until used, dismissed, replaced or the tab changes (§ 24) | the C11 test pins it (still offered after 6 s) | persisting: a stale Undo can stay up; a timeout: an Undo can vanish before a slow user reaches it (an accessibility cost) | keep persistent Undo for v1.4; revisit only with a timeout long enough for accessibility | PENDING OWNER |
+| C-G9 | Accessibility closure and 13D obligations | R1 (13C part)–R5 closed; R1's settings tiles to 13D (§ 15) | `phase13c_focus_test.dart`, the layout sweep, the device checks (§ 16) | medium until 13D closes R1 | accept 13C's part; carry R1 (settings) to 13D | PENDING OWNER |
+| C-G10 | Interim Settings navigation and its replacement | a gear menu of the existing routes, no new route (§ 13) | C1 tests; `after/05` | low: temporary; every old entry point kept | approve until 13D's hub | PENDING OWNER |
+| C-G11 | Authorization to proceed to Phase 13D | — | this record, the PR and its CI | — | proceed after the owner reviews C13 and the decisions above | PENDING OWNER |

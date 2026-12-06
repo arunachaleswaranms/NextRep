@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-06 (Phase 13E1 merged; Phase 13C in progress). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-06 (Phase 13E1 merged; Phase 13C proposed, PR open). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -25,9 +25,10 @@ CI 47622871638 green, both jobs) after its independent review, re-review
 and the targeted Q4 re-probe: Arc Progress **GO** for 13E2, Quick
 Hydration **GO** for 13E3 on spec revision 5. These are feasibility
 verdicts, not qualification. The owner then authorized **Phase 13C**
-(core screen UI/UX redesign) only; **Phase 13C is in progress** on
-`phase/13c-v1.4-core-ui-ux`. No other v1.4 phase is authorized. v1.4.0
-is not published._
+(core screen UI/UX redesign) only. **Phase 13C is proposed** (branch
+`phase/13c-v1.4-core-ui-ux`, PR open, not merged), awaiting Gate 13C:
+copy sign-off (C13) and decisions C-G1–C-G11 are pending the owner. No
+other v1.4 phase is authorized. v1.4.0 is not published._
 
 | | |
 |---|---|
@@ -108,16 +109,39 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   post-merge CI
   [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
   green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
-  not yet open.
+  open, not merged (Gate 13C pending).
 
-## Phase 13C (v1.4.0 core screen UI/UX redesign, in progress)
+## Phase 13C (v1.4.0 core screen UI/UX redesign, proposed)
 
 See [docs/PHASE_13C.md](docs/PHASE_13C.md). Authorized by the owner after
 Gate 13E1. Baseline `main` `cec64f4` (post-merge CI 47622871638 green,
 both jobs); branch `phase/13c-v1.4-core-ui-ux` (worktree
 `~/labs/NextRep-13C`, no signing material; the trusted checkout is
-untouched). Disposable emulator with synthetic data only. **Status: IN
-PROGRESS** (no PR yet).
+untouched). Disposable emulator with synthetic data only. **Status:
+PROPOSED** (PR open, not merged).
+
+- **Changed:** the 13B design system on Today (three header actions,
+  More and an interim Settings menu, a This week line, habits first, no
+  Focus Guard promo), the habit cards (name-first spoken labels, no
+  spoken emoji, stacked controls above 1.3×), the setup funnel (one
+  Review path; Confirm & Start still the only start; removal confirms),
+  Journey (session-local Path / Calendar; per-segment focus), Weekly
+  Review, Insights, Journal, History, Achievements, Summary (Insights
+  link) and Share. Presentation, copy and navigation between existing
+  routes only.
+- **Unchanged:** rules, stored values, routes, Today's tracking calls,
+  dependencies, permissions (7), components (19), signing, version
+  `1.3.0+4`, schema v7, backup format 4 (readers 1–4), 32 achievements.
+- **Results:** C1–C12 PASS (C4 for 13C's scope, E32 kept as a recorded
+  conflict); **C13 PENDING OWNER**. R1 (13C part) and R2–R5 PASS; R1
+  for the settings-screen tiles is 13D's. 2,892 Flutter tests and 87 JVM
+  tests pass; analyze clean; debug, release and iOS simulator builds.
+  Emulator evidence at 2× / 360 dp, landscape, 3-button navigation, high
+  contrast and with a hardware keyboard, kept outside the repository.
+  Physical TalkBack NOT RUN (not authorized).
+- **Gate 13C:** decisions C-G1–C-G11, all **PENDING OWNER**
+  ([§ 26](docs/PHASE_13C.md#26-gate-13c-owner-decisions)). No Phase 13D
+  work is authorized.
 
 ## Phase 13E1 (v1.4.0 Android widget feasibility and security qualification, merged)
 

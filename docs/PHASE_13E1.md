@@ -2153,7 +2153,7 @@ or re-run for this record, and no widget production code exists.
 | PR-head CI | [47614275461](https://github.com/arunachaleswaranms/NextRep/actions/runs/47614275461): "Format, analyze and test" and "Android builds and permission audit" both success |
 | Post-merge CI | [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638) (push, `cec64f4`): both jobs success |
 | Independent technical review | complete (the review, its F1–F3 corrections in § 29, the re-review and the targeted Q4 re-probe in § 30) |
-| Authorization that followed | Phase 13C (core screen UI/UX) only |
+| Authorization that followed | Phase 13C (core screen UI/UX) only; it is now proposed for Gate 13C (PR open, not merged) |
 
 ### 31.2 Outcome
 
@@ -2234,6 +2234,6 @@ authorizes 13E2, 13E3, physical work, signing or publication.
 | E10 | Physical evidence | stage R only, planned for 13H | **authorize** the OnePlus OxygenOS lock-screen and hub check (required before interactive logging ships), OxygenOS RO1 / RO5, phone Q5 / Q8 / Q15, the OEM battery manager and TalkBack; the signed in-place upgrade in 13I |
 | E11 | Fallback or deferral | not needed while E2 is GO | applies ("Open Water" widget, or v1.5) if the OxygenOS check isn't authorized before 13I or E2's conditions fail later |
 | E12 | Weekly Focus | stays **CONDITIONAL** | decided at Gate 13E3 (scope) |
-| E13 | Begin Phase 13C | **authorized** | Gate 13C (this record's successor) |
+| E13 | Begin Phase 13C | **authorized**; Phase 13C was carried out and is proposed (PR open, not merged; [PHASE_13C.md](PHASE_13C.md)) | Gate 13C: copy sign-off (C13) and C-G1–C-G11, all pending the owner |
 | E14 | Reminder interruption risk (R-W6) | carried as written: W31 and W59 mandatory | **reassess at Gate 13I** on the release-stage W59 result; whether a scheduler change closes the window is the owner's call (13E3 or 13H) |
 | E15 | Force-stop semantics (R-W11) | carried as written: not a barrier or safety mechanism; API 36 cancels at force-stop | W58 mandatory at 13E3; **re-confirm at Gate 13I** |
