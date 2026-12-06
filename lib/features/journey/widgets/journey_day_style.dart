@@ -53,6 +53,13 @@ extension JourneyDayStyle on JourneyDayState {
   /// Drawn with a dashed outline: neutral, outside the user's arc.
   bool get dashed => this == JourneyDayState.notJoined;
 
+  /// A day that is neither tracked nor missed: upcoming, not reached, or
+  /// before the user joined.
+  bool get isNeutral =>
+      this == JourneyDayState.notJoined ||
+      this == JourneyDayState.notReached ||
+      this == JourneyDayState.future;
+
   /// Shown instead of the day number.
   IconData? get icon => switch (this) {
     JourneyDayState.perfect => Icons.star_rounded,

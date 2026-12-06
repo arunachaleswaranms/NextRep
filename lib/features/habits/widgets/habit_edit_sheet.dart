@@ -5,6 +5,7 @@ import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/progress/habit_tracking_service.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/widgets/winter_focus_ring.dart';
 import '../../../shared/widgets/winter_snack.dart';
 
 /// Edits a habit's name and goals. Pops the [HabitEdit] to save, or null.
@@ -127,16 +128,32 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
                   label: 'Goal time, before ${clockLabel(_target)}',
                   onTap: _goalsEditable ? _pickGoalTime : null,
                   excludeSemantics: true,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Goal: before'),
-                    trailing: Text(
-                      clockLabel(_target),
-                      style: text.titleMedium,
+                  // Keyboard focus as the ring (R1), just outside the
+                  // tile's text, which reaches its edges.
+                  child: WinterFocusRing(
+                    builder: (context, focusNode, ring) => WinterRingOverlay(
+                      ring: ring,
+                      borderRadius: BorderRadius.circular(WinterRadii.xs),
+                      outset: const EdgeInsets.symmetric(
+                        horizontal: WinterSpacing.xs,
+                      ),
+                      child: ListTile(
+                        focusNode: focusNode,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Goal: before'),
+                        trailing: Text(
+                          clockLabel(_target),
+                          style: text.titleMedium,
+                        ),
+                        onTap: _goalsEditable ? _pickGoalTime : null,
+                      ),
                     ),
-                    onTap: _goalsEditable ? _pickGoalTime : null,
                   ),
                 ),
+                // E32. Classified A as a repeat of E14, but E14's first
+                // sentence isn't on this sheet: this is the sheet's only
+                // statement of the rule, so it stays until 13D moves it to
+                // "About editing habits" (PHASE_13C.md § 14).
                 Text(
                   'Clock-time habits keep the same target on a Minimum Day.',
                   style: text.bodySmall,
@@ -207,31 +224,42 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: text.bodyLarge)),
-        IconButton.filledTonal(
-          tooltip: 'Decrease $label',
-          onPressed: onMinus,
-          icon: const Icon(Icons.remove_rounded),
-        ),
-        SizedBox(
-          width: 96,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(color: accent),
+    // One node reads "Daily goal, 8 glasses", like the setup form's (Phase
+    // 13C, C6); the visible texts aren't read twice. The buttons stay their
+    // own nodes, so each step remains an accessibility action.
+    return Semantics(
+      container: true,
+      label: '$label, $value',
+      child: Row(
+        children: [
+          Expanded(
+            child: ExcludeSemantics(child: Text(label, style: text.bodyLarge)),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Decrease $label',
+            onPressed: onMinus,
+            icon: const Icon(Icons.remove_rounded),
+          ),
+          SizedBox(
+            width: 96,
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  textAlign: TextAlign.center,
+                  style: text.titleMedium?.copyWith(color: accent),
+                ),
+              ),
             ),
           ),
-        ),
-        IconButton.filledTonal(
-          tooltip: 'Increase $label',
-          onPressed: onPlus,
-          icon: const Icon(Icons.add_rounded),
-        ),
-      ],
+          IconButton.filledTonal(
+            tooltip: 'Increase $label',
+            onPressed: onPlus,
+            icon: const Icon(Icons.add_rounded),
+          ),
+        ],
+      ),
     );
   }
 }

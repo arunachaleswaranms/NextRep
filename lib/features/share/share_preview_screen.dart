@@ -15,6 +15,7 @@ import 'share_card_capture.dart';
 import 'share_card_data.dart';
 import 'widgets/share_cards.dart';
 import '../../shared/widgets/winter_snack.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
 
 /// One share card ready to export: the card and what goes with its PNG.
 final class ShareCardContent {
@@ -289,21 +290,38 @@ class _PrivacySwitches extends StatelessWidget {
   final SharePrivacyOptions privacy;
   final ValueChanged<SharePrivacyOptions> onChanged;
 
+  // Keyboard focus as the ring on each row (R1).
+  static Widget _switch({
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => WinterFocusRing(
+    builder: (context, focusNode, ring) => WinterRingOverlay(
+      ring: ring,
+      child: SwitchListTile(
+        focusNode: focusNode,
+        title: Text(title),
+        value: value,
+        onChanged: onChanged,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      SwitchListTile(
-        title: const Text('Show habit names'),
+      _switch(
+        title: 'Show habit names',
         value: privacy.habitNames,
         onChanged: (on) => onChanged(privacy.copyWith(habitNames: on)),
       ),
-      SwitchListTile(
-        title: const Text('Show XP & level'),
+      _switch(
+        title: 'Show XP & level',
         value: privacy.xpAndLevel,
         onChanged: (on) => onChanged(privacy.copyWith(xpAndLevel: on)),
       ),
-      SwitchListTile(
-        title: const Text('Show streak'),
+      _switch(
+        title: 'Show streak',
         value: privacy.streak,
         onChanged: (on) => onChanged(privacy.copyWith(streak: on)),
       ),

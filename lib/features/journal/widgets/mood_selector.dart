@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/reflection/daily_reflection.dart';
 import 'mood_style.dart';
+import '../../../shared/widgets/winter_focus_ring.dart';
 
 /// "How did today feel?": four moods, at most one selected. Tapping the
 /// selected mood clears it (a reflection can be text only).
@@ -80,45 +81,53 @@ class _MoodOption extends StatelessWidget {
       label: 'Mood: ${mood.label}',
       onTap: onTap,
       excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: context.motion.standard,
-        constraints: const BoxConstraints(minHeight: 64),
-        decoration: BoxDecoration(
-          color: selected ? tint.withValues(alpha: 0.18) : colors.glass,
+      // Keyboard focus: the ring is drawn over the edge (R2), as on a
+      // card. The edge itself is unchanged, so nothing moves.
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => WinterRingOverlay(
+          ring: ring,
           borderRadius: radius,
-          border: Border.all(
-            color: selected ? tint : colors.glassBorder,
-            width: selected ? 1.6 : 1,
-          ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: WinterSpacing.sm,
-                horizontal: WinterSpacing.xs,
+          child: AnimatedContainer(
+            duration: context.motion.standard,
+            constraints: const BoxConstraints(minHeight: 64),
+            decoration: BoxDecoration(
+              color: selected ? tint.withValues(alpha: 0.18) : colors.glass,
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? tint : colors.glassBorder,
+                width: selected ? 1.6 : 1,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    mood.icon,
-                    color: selected ? tint : colors.textSecondary,
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                focusNode: focusNode,
+                borderRadius: radius,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: WinterSpacing.sm,
+                    horizontal: WinterSpacing.xs,
                   ),
-                  const SizedBox(height: WinterSpacing.xs),
-                  Text(
-                    mood.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelMedium?.copyWith(
-                      color: selected ? colors.textPrimary : null,
-                      fontWeight: selected ? FontWeight.w700 : null,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        mood.icon,
+                        color: selected ? tint : colors.textSecondary,
+                      ),
+                      const SizedBox(height: WinterSpacing.xs),
+                      Text(
+                        mood.label,
+                        textAlign: TextAlign.center,
+                        style: text.labelMedium?.copyWith(
+                          color: selected ? colors.textPrimary : null,
+                          fontWeight: selected ? FontWeight.w700 : null,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

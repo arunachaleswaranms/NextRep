@@ -19,6 +19,7 @@ import 'restart_actions.dart';
 import 'restart_labels.dart';
 import 'typed_word_field.dart';
 import '../../shared/widgets/loading_view.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
 
 /// "Restart with this setup" (ARC_CONTROL_SPEC § 9.9), and the success
 /// screen of § 9.10 once the restart has committed with Keep selected.
@@ -391,20 +392,33 @@ class _RestartScreenState extends ConsumerState<RestartScreen> {
                 if (_busy || value == null) return;
                 setState(() => _deleteOld = value);
               },
-              child: const Column(
+              // Keyboard focus as the ring on each row (R1).
+              child: Column(
                 children: [
-                  RadioListTile<bool>(
-                    key: ValueKey('restart-keep'),
-                    value: false,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(RestartCopy.keep),
+                  WinterFocusRing(
+                    builder: (context, focusNode, ring) => WinterRingOverlay(
+                      ring: ring,
+                      child: RadioListTile<bool>(
+                        key: const ValueKey('restart-keep'),
+                        focusNode: focusNode,
+                        value: false,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(RestartCopy.keep),
+                      ),
+                    ),
                   ),
-                  RadioListTile<bool>(
-                    key: ValueKey('restart-delete'),
-                    value: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(RestartCopy.delete),
-                    subtitle: Text(RestartCopy.deleteNote),
+                  WinterFocusRing(
+                    builder: (context, focusNode, ring) => WinterRingOverlay(
+                      ring: ring,
+                      child: RadioListTile<bool>(
+                        key: const ValueKey('restart-delete'),
+                        focusNode: focusNode,
+                        value: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(RestartCopy.delete),
+                        subtitle: const Text(RestartCopy.deleteNote),
+                      ),
+                    ),
                   ),
                 ],
               ),
