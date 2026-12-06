@@ -106,6 +106,8 @@ class _ReflectionEditorState extends State<ReflectionEditor> {
             }),
           ),
           const SizedBox(height: WinterSpacing.md),
+          // The labels are widgets, not labelText, so they wrap at large
+          // text instead of being cut short (Phase 13C: 360 dp at 2×).
           TextField(
             controller: _win,
             enabled: !_saving,
@@ -119,7 +121,7 @@ class _ReflectionEditorState extends State<ReflectionEditor> {
             onSubmitted: (_) => _improvementFocus.requestFocus(),
             onChanged: (_) => _clearError(),
             decoration: const InputDecoration(
-              labelText: 'One win today',
+              label: Text('One win today'),
               hintText: 'Something that went well',
             ),
           ),
@@ -138,7 +140,7 @@ class _ReflectionEditorState extends State<ReflectionEditor> {
             onSubmitted: (_) => _save(),
             onChanged: (_) => _clearError(),
             decoration: const InputDecoration(
-              labelText: 'One thing to improve',
+              label: Text('One thing to improve'),
               hintText: 'Small and specific',
             ),
           ),

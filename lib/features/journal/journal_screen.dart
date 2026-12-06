@@ -22,6 +22,8 @@ import 'journal_controller.dart';
 import 'widgets/reflection_editor.dart';
 import 'widgets/reflection_entry_card.dart';
 import '../../shared/widgets/winter_snack.dart';
+import '../../app/theme/winter_text.dart';
+import '../../shared/widgets/section_header.dart';
 
 /// The Journal: nightly reflections, newest first. Without [sessionId] it
 /// is the active arc's tab, where today's reflection can be written; with
@@ -115,7 +117,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   }
 
   Widget _content(BuildContext context, JournalView view) {
-    final colors = context.winter;
     final text = Theme.of(context).textTheme;
     final today = view.todayEntry;
     return CustomScrollView(
@@ -132,38 +133,35 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // The Journal's heading, with its contextual Reminders
+                // shortcut. E45's intro ("A minute to look back on the day.
+                // Skipping a night is fine.") was removed in Phase 13C
+                // (class A).
                 if (!_historical)
-                  Row(
-                    children: [
-                      const SizedBox(width: WinterSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          'JOURNAL',
-                          style: text.labelLarge?.copyWith(
-                            color: colors.accentSecondary,
-                            letterSpacing: 3,
-                          ),
-                        ),
-                      ),
-                      IconButton(
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: WinterSpacing.xs,
+                    ),
+                    child: SectionHeader(
+                      title: 'JOURNAL',
+                      titleStyle: context.winterText.kicker,
+                      trailing: IconButton(
                         tooltip: 'Reminders',
                         onPressed: () => context.push(AppRoutes.reminders),
                         icon: const Icon(Icons.notifications_none_rounded),
                       ),
-                    ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: WinterSpacing.xs,
+                    ),
+                    child: Text(
+                      arcHeading(view.session, today: view.today),
+                      style: text.bodyMedium,
+                    ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: WinterSpacing.xs,
-                  ),
-                  child: Text(
-                    _historical
-                        ? arcHeading(view.session, today: view.today)
-                        : 'A minute to look back on the day. '
-                              'Skipping a night is fine.',
-                    style: text.bodyMedium,
-                  ),
-                ),
                 const SizedBox(height: WinterSpacing.md),
                 if (view.canWriteToday) ...[
                   // Writable only on a challenge day, which has a number.
@@ -251,12 +249,10 @@ class _SectionLabel extends StatelessWidget {
       WinterSpacing.xs,
       WinterSpacing.sm,
     ),
-    child: Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: context.winter.textSecondary, letterSpacing: 2),
+    child: SectionHeader(
+      title: label,
+      titleStyle: context.winterText.sectionLabel.copyWith(
+        color: context.winter.textSecondary,
       ),
     ),
   );
