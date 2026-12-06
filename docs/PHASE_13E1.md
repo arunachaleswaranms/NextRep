@@ -24,6 +24,20 @@ was re-run. Two statements of this report that its own run records
 don't support are corrected where they appear: P22's force-stop and
 data-clear sentence, and P21's count (§ 9).
 
+**Targeted Q4 re-probe** (§ 30). The re-review set the interactive
+verdict to NO-GO pending Q4 early evidence, and authorized a narrow,
+debug-only re-probe on disposable emulators. Its results:
+
+- **Force-stop by token** (API 31 and 36, a real `am force-stop`, an
+  external holder): 48 of 48 valid runs.
+- **`pm clear`:** 6 of 6 valid runs.
+- **Controlled P21 V1 under both flags:** 12 of 12 valid runs.
+- **Date-gating boundaries:** 36 of 36 valid runs.
+- **No consumed token committed.** The probe was reconstructed, re-run
+  and removed again. **This PR still changes Markdown files only.**
+
+The verdicts after the re-probe are in § 30.9.
+
 ## 1. Verified baseline
 
 Verified on 5 December 2026 against GitHub and the source, before any
@@ -375,8 +389,8 @@ Every file write is atomic, as listed in § 5.
 | **P15** two and three instances, taps alternating with updates and rapidly | 4 (API 31) | alternating with updates: 6 taps → 6 commits, all instances `6 / 8`. Rapid alternation: one commit per render token across instances, every instance re-rendered to storage |
 | **P17** process killed during `goAsync()` before the commit (K1, K2) | 12 (API 36 ×6, API 31 ×6) | **no redelivery** on either API (no new process within 40 s, no second `RECEIVE`). K1: unchanged, a later tap logged one glass. K2: the marker recovered, the token was refused. At most one commit |
 | **P20** token handling per launcher | 3 + P15 | Instance tokens are independent (request code = widget id); refreshing one instance doesn't touch another's PendingIntent. No tap arrived twice. A spent `FLAG_ONE_SHOT` token returns `CANCELED` for every later send |
-| **P21** render-version reuse (ABA) | 11 (API 36) | V1 (same-second increment and decrement, probe clock pinned), V2 (clock set back before a Today "−"), V3 (data cleared, then an earlier backup restored into a fresh database). In every case **the render version recurred and a version-only check would have accepted it** (`versionOnlyCheckWouldAccept: true`). The consumed token was **refused** (`O1 tokenNotCurrent`), and the stored value didn't change. **Correction (review):** the 11 records are 4 V1, 3 V2 and 3 V3 runs, plus one version-only companion. The refusals are **3 of 3 per variant** (9 runs). The first V1 record (17:48:00) was made by an earlier revision of the driver, which didn't set the PendingIntent flag mode (the later revision sets `FLAG_CANCEL_CURRENT` before each run). Its resend through the held PendingIntent was delivered and **committed** (5 → 6). That run's trace wasn't kept, so the token it carried can't be established. A held PendingIntent that is still deliverable after its instance re-rendered carries the newest extras under `FLAG_UPDATE_CURRENT` (P22), which would make it a fresh token's legitimate commit. That is an inference, not evidence. The record is **not counted** and is reported for review (§ 29) |
-| **P22** superseded tokens, both flags, uncertain and goal renders, force-stop, data clear | 3 + 12 + § 10 | `FLAG_CANCEL_CURRENT`: an old view's PendingIntent returns `CANCELED`, nothing is delivered. **`FLAG_UPDATE_CURRENT`: a superseded view dispatches the newest extras** (recorded: `oldPiLabel token=54YHvz` delivered `token=54YHvzQS1B8H…`, the current one, which committed). During a marker no transaction runs. **Flag chosen: `FLAG_CANCEL_CURRENT`**. **Correction (review):** the earlier sentence "after force-stop or a data clear nothing is written" isn't supported by a P22 run and is withdrawn. The P22 records are the superseded-view sends (3) and the removed-widget runs (12, § 9 below); none sent a held token across a real force-stop or a `pm clear`. Force-stop was exercised only by P7, with the **current, unconsumed** token, which was delivered and committed (§ 17). The data-clear evidence is P21 V3: an emulated clear (the main process killed, the database and widget files deleted, the holder kept alive), then an earlier backup restored, with a **consumed** token: the held PendingIntent returned `CANCELED` and the token's extras were refused (`tokenNotCurrent`), 3 of 3. Consumed, superseded and cancelled tokens across a force-stop, and any token across `pm clear`, are **NOT RUN**; they are mandatory regressions (spec W58) |
+| **P21** render-version reuse (ABA) | 11 (API 36) | V1 (same-second increment and decrement, probe clock pinned), V2 (clock set back before a Today "−"), V3 (data cleared, then an earlier backup restored into a fresh database). In every case **the render version recurred and a version-only check would have accepted it** (`versionOnlyCheckWouldAccept: true`). The consumed token was **refused** (`O1 tokenNotCurrent`), and the stored value didn't change. **Correction (review):** the 11 records are 4 V1, 3 V2 and 3 V3 runs, plus one version-only companion. The refusals are **3 of 3 per variant** (9 runs). The first V1 record (17:48:00) was made by an earlier revision of the driver, which didn't set the PendingIntent flag mode (the later revision sets `FLAG_CANCEL_CURRENT` before each run). Its resend through the held PendingIntent was delivered and **committed** (5 → 6). That run's trace wasn't kept, so the token it carried can't be established. A held PendingIntent that is still deliverable after its instance re-rendered carries the newest extras under `FLAG_UPDATE_CURRENT` (P22), which would make it a fresh token's legitimate commit. That is an inference, not evidence. The record is **not counted** and is reported for review (§ 29). **(re-probe, § 30.5)** V1 re-run under control: 12 of 12 valid runs, both flags, API 31 and 36, each fully traced. The consumed token was refused in every run. Under `FLAG_UPDATE_CURRENT` the held PendingIntent delivered the **current** token and committed once (a new logical command), which reproduces the 17:48:00 record's observable shape. Under `FLAG_CANCEL_CURRENT` it was `CANCELED`. The 17:48:00 record stays uncounted, its token unestablished |
+| **P22** superseded tokens, both flags, uncertain and goal renders, force-stop, data clear | 3 + 12 + § 10 | `FLAG_CANCEL_CURRENT`: an old view's PendingIntent returns `CANCELED`, nothing is delivered. **`FLAG_UPDATE_CURRENT`: a superseded view dispatches the newest extras** (recorded: `oldPiLabel token=54YHvz` delivered `token=54YHvzQS1B8H…`, the current one, which committed). During a marker no transaction runs. **Flag chosen: `FLAG_CANCEL_CURRENT`**. **Correction (review):** the earlier sentence "after force-stop or a data clear nothing is written" isn't supported by a P22 run and is withdrawn. The P22 records are the superseded-view sends (3) and the removed-widget runs (12, § 9 below); none sent a held token across a real force-stop or a `pm clear`. Force-stop was exercised only by P7, with the **current, unconsumed** token, which was delivered and committed (§ 17). The data-clear evidence is P21 V3: an emulated clear (the main process killed, the database and widget files deleted, the holder kept alive), then an earlier backup restored, with a **consumed** token: the held PendingIntent returned `CANCELED` and the token's extras were refused (`tokenNotCurrent`), 3 of 3. Consumed, superseded and cancelled tokens across a force-stop, and any token across `pm clear`, are **NOT RUN**; they are mandatory regressions (spec W58). **(re-probe, § 30.3, § 30.4)** Now run, API 31 and 36, a real `am force-stop` and a real `pm clear`, the PendingIntents held by an external package. Every token class was covered (current, consumed with a marker, consumed after recovery, superseded, cancelled, removed instance, pre-clear). No stale token wrote anything, and the current token wrote at most once |
 
 **Durability.**
 
@@ -476,13 +490,17 @@ ran at least three times unless stated.
     generation date (`O1 notGenerationDate`) **before** it writes a
     marker or consumes the token.
 - **With the correction: 3 of 3 refused (`notGenerationDate`), no
-  write, no marker.** This was tested with:
-  - midnight while the app was closed;
-  - a time zone change into the next date;
-  - clock advancement;
-  - clock rollback;
-  - a future entry without a stamp;
-  - a launcher holding a prior token.
+  write, no marker.** **(re-probe, corrected)** Those 3 refusals were
+  harness-direct commands dated D+1 with the current token (record
+  `S14 B-futureDated`), which is case D1 of spec § 6.4.1.
+  - In the other scenarios (midnight while the app was closed, a time
+    zone change, clock advancement, clock rollback, a future entry
+    without a stamp) the corrected render offered **no "+1"**, so
+    nothing was tapped (A1–A4).
+  - A launcher holding a token from another day's render is refused by
+    the token check or after its marker (`staleDay`), not by
+    `notGenerationDate`. That is now shown directly: § 30.7, cases D1
+    and D2, 24 of 24.
 - The approved code path still refused these inside the transaction
   (`staleDay`), but only after consuming the token and writing a marker.
 
@@ -502,8 +520,11 @@ ran at least three times unless stated.
 the last (later-dated) render, possibly with "+1", until something
 re-renders (HANG variant C).
 
-- A tap there is refused (`staleDay` / `notGenerationDate`), and
-  nothing is written.
+- A tap there is refused, and nothing is written. **(re-probe,
+  corrected)** The A3 records don't show this: their stale-copy sends
+  returned no result, and their outcome lines are the earlier K4
+  commit. It is now shown by § 30.7 D2 (`b-future`): the marker is
+  written, `staleDay` before `BEGIN`, and nothing is written.
 - Recommendation for 13E2: re-render on `ACTION_TIME_CHANGED` and
   `ACTION_TIMEZONE_CHANGED`. This isn't proven here; see § 25.
 
@@ -881,6 +902,14 @@ mode:
     - consumed tokens were refused after process deaths (K2–K7, P17);
     - cancelled tokens returned `CANCELED` (P13, P20, P22);
     - an emulated data clear refused a consumed token (P21 V3).
+  - **(re-probe, § 30.3)** Now tested by token with a real
+    `am force-stop` and an external holder.
+    - API 31 kept NextRep's PendingIntents and delivered the held
+      current token (one commit each).
+    - API 36 **removed every NextRep PendingIntent at force-stop**, so
+      every held copy, the current one included, returned `CANCELED`.
+    - Consumed, superseded, cancelled and removed-instance tokens wrote
+      nothing on either API, including those delivered on API 31.
   - **Force-stop is not a safety mechanism.** Nothing in the design
     relies on the stopped state. The receiver and the coordinator
     enforce every write check from durable state, the same as after any
@@ -941,7 +970,7 @@ networking only; the release build is measured per step at stage R.
 | P4 | **PASS** | A2 | 34, 36 | § 6 traces | every plugin initialized headless; `main()`'s launch work ran without a view, no UI side effect | — |
 | P5 | **N/A** | — | — | § 6 | A1 not used; A2 met the criteria (spec: "A2 then A1"; A1 only if A2 fails) | — |
 | P6 | **PASS (with correction)** | A2 | 31 Pixel Launcher | P6 records | a v1.2.0 install (schema v6) upgraded by the probe; the widget path before the first launch: `schemaGate user_version=6 expected=7` → no migration (`user_version` stayed 6), no write, "Open NextRep to finish updating". The normal launch then migrated v6 → v7 with data preserved | corrections: worker-thread guard (the main-thread guard ANR'd on the first post-update start), and H9 as a persisted state |
-| P7 | **PASS** | A2 | 24, 26, 31, 34, 36 | P7 records | updates after reboot on every API; force-stop doesn't block taps (corrects § 6.8): a tap on the current, unconsumed token committed after `am force-stop`; renders stay dated | force-stop: one run each on 24, 26 and 31 only, current token only (§ 17); force-stop is not a safety mechanism |
+| P7 | **PASS** | A2 | 24, 26, 31, 34, 36 | P7 records | updates after reboot on every API; force-stop doesn't block taps (corrects § 6.8): a tap on the current, unconsumed token committed after `am force-stop`; renders stay dated | force-stop: one run each on 24, 26 and 31 only, current token only (§ 17); force-stop is not a safety mechanism. **(re-probe)** API 36 cancels every NextRep PendingIntent at force-stop, so the tap does nothing there until the next render (§ 30.3) |
 | P8 | **PASS** | — | 34, 36 Pixel Launcher | P8 record | home screen only; no lock-screen or hub offer | hub NOT RUN (no supporting image); OxygenOS NOT RUN |
 | P9 | **PASS** | A2 | 36 | P9 records | cross-UID and shell sends never reached the receiver; protected updates denied; deep links don't write; malformed extras dropped | — |
 | P10 | **PASS** | A2 | 31 | P10 records | pending lists and alarms identical to Today | — |
@@ -955,8 +984,8 @@ networking only; the release build is measured per step at stage R.
 | P18 | **PASS** | A2 | 36, 34 | § 12 | K1–K7, F1, F2 as § 6.6 (K7 note); resends refused | K8 N/A (A1 only) |
 | P19 | **PASS** | A2 | 36, 34 | Q3, X2, § 10 | after midnight, Restart, restore, deletion and a Today change: nothing written, republished | Cancel Setup N/A by construction (§ 11) |
 | P20 | **PASS** | A2 | 31 | P20, P15 | instance tokens independent; no double arrival; spent `FLAG_ONE_SHOT` → `CANCELED` | Pixel Launcher only |
-| P21 | **PASS** | A2 | 36 | P21 records | V1–V3 recur the version; version-only accepts; the token refuses (3 of 3 per variant) | one earlier-driver V1 record committed on resend with an unestablished token; not counted (§ 9, § 29) |
-| P22 | **PASS (with correction)** for the cases run | A2 | 36, 31 | § 9 | `FLAG_CANCEL_CURRENT` delivers nothing stale; `FLAG_UPDATE_CURRENT` delivers the newest extras (recorded); during a marker, no transaction | removed-widget PendingIntent committed → H2 bound check + M8 cancel in `onDeleted`. **Its force-stop part is NOT RUN** (no held consumed or superseded token sent across a force-stop); its data-clear part is shown only by P21 V3's emulation (review, § 9) |
+| P21 | **PASS** (re-probe confirmed) | A2 | 36 | P21 records | V1–V3 recur the version; version-only accepts; the token refuses (3 of 3 per variant) | one earlier-driver V1 record committed on resend with an unestablished token; not counted (§ 9, § 29). **(re-probe)** V1 re-run: 12 of 12, both flags, API 31 and 36, fully traced (§ 30.5) |
+| P22 | **PASS** (re-probe, § 30.8) | A2 | 36, 31 | § 9 | `FLAG_CANCEL_CURRENT` delivers nothing stale; `FLAG_UPDATE_CURRENT` delivers the newest extras (recorded); during a marker, no transaction | removed-widget PendingIntent committed → H2 bound check + M8 cancel in `onDeleted`. **Its force-stop part is NOT RUN** (no held consumed or superseded token sent across a force-stop); its data-clear part is shown only by P21 V3's emulation (review, § 9). **(re-probe)** Force-stop by token: 48 of 48 valid on API 31 and 36; `pm clear`: 6 of 6 (§ 30.3, § 30.4). API 24, 26 and 34 not re-probed |
 | P23 | **PASS** | A2 | 36 | P23 records | 24 of 24 | — |
 | P24 | **PASS** | A2 | 34 | § 12 | O2 only before the first write; O6 after; no repeat; late and lost replies waited for (M3) | — |
 
@@ -986,12 +1015,12 @@ are included in Q4, Q8 and Q9.
 | Q1 | one canonical tracking path | **PASS** | § 8, traces, source inspection |
 | Q2 | safe database and engine lifecycle | **PASS** | P4, § 6 (one engine, one database, plugins headless) |
 | Q3 | transactional eligibility | **PASS** | § 11 (probe repository variant refuses inside the transaction, including a Restart committed between receipt and commit) |
-| Q4 | replay and duplicates | **PASS** (with the § 9 and § 10 corrections) | P13, P17, P18, P21, P22; condition A. Every condition Q4 names is shown; its data clear by emulation. P22's force-stop part is NOT RUN and one P21 record isn't counted (§ 29: for review) |
+| Q4 | replay and duplicates | **PASS** (with the § 9 and § 10 corrections) | P13, P17, P18, P21, P22; condition A. Every condition Q4 names is shown; its data clear by emulation. P22's force-stop part is NOT RUN and one P21 record isn't counted (§ 29: for review). **(re-probe)** PASS at E: force-stop by token and a real `pm clear` run; V1 under both flags reproduced and traced; no consumed token committed (§ 30.8) |
 | Q5 | rapid taps | **PASS** | P14 |
 | Q6 | concurrent app and widget operations | **PASS** | P16, P23, M9 |
 | Q7 | multiple instances | **PASS** | P15, P20, P22 |
 | Q8 | process death, unknown outcomes, marker ownership | **PASS** (corrected marker rule) | P18, P23, P24; condition C |
-| Q9 | stale commands | **PASS** (corrected future-entry rule) | P19; condition B |
+| Q9 | stale commands | **PASS** (corrected future-entry rule) | P19; condition B. **(re-probe)** Date gating defined and tested at its boundaries (spec § 6.4.1; § 30.7, 36 of 36) |
 | Q10 | no unauthorized intent writes | **PASS** | P9 |
 | Q11 | no headless migration | **PASS** (persisted H9 state) | P6 |
 | Q12 | reminder reconciliation | **PASS** | P10, K7, F2. The list was never corrupt; empty after a K7 kill in 1 of 3 runs until the next reconcile: an operational risk (R-W6, E14), not a failure of Q12 |
@@ -1000,6 +1029,11 @@ are included in Q4, Q8 and Q9.
 | Q15 | battery and background limits | **PASS** | P3 (cold p95 4.19 s of 10 s), P11, § 17 (standby buckets, freezer recorded; OEM manager NOT RUN, physical) |
 
 ## 22. Separate GO / NO-GO verdicts
+
+**(re-probe)** The re-review accepted the Arc Progress GO and set the
+interactive verdict to **NO-GO pending Q4 early evidence**. The
+verdicts after the targeted re-probe are in **§ 30.9**, and they
+replace verdict 2 below. The text below is the original record.
 
 **1. Arc Progress widget: GO** for 13E2.
 
@@ -1129,17 +1163,21 @@ Proposed; not applied in this documentation-only phase.
   recorded, not used.
 - **Cadence:** `input tap` cadence was about 2 taps/s (P14).
 - **P16** was scripted, not split screen.
-- **Force-stop:** taps still work. This is a correction to the spec,
-  not a defect. Only the current, unconsumed token was tested (API 24,
-  26 and 31, one run each). Consumed, superseded and cancelled tokens
-  across a force-stop, and `pm clear` with a held token, are NOT RUN
-  (spec W58).
+- **Force-stop:** taps still work where the platform keeps the
+  PendingIntent. This is a correction to the spec, not a defect.
+  **(re-probe)** Every token class is now run across a real force-stop
+  and a real `pm clear` on API 31 and 36 (§ 30.3, § 30.4).
+  - API 36 cancels every NextRep PendingIntent at force-stop, so a "+1"
+    shown before the stop does nothing until the next render.
+  - API 24, 26 and 34 weren't re-probed (§ 30.10).
 - **Removal between receipt and execution:** NOT RUN (spec W53).
 - **Persisted `needsUpdate` across later renders:** shown for the
   render after the job only. Launcher updates, the midnight alarm and a
   reboot over the withdrawn snapshot are NOT RUN (spec W54).
 - **Time-change re-render:** recommended, NOT RUN (spec A16, 13E2).
-- **P21:** one earlier-driver record isn't counted (§ 9).
+- **P21:** one earlier-driver record isn't counted (§ 9). **(re-probe)**
+  Its token stays unestablished. V1 is now reproduced under both flags
+  and fully traced (§ 30.5).
 - **Achievements:** a widget glass defers its unlock to the next app
   launch (correctly dated).
 
@@ -1291,7 +1329,7 @@ Each decision is **PROPOSED**. None is recorded as accepted.
 | # | Decision | Evidence | Risks | Recommendation | Dependencies |
 |---|---|---|---|---|---|
 | E1 | Arc Progress feasibility | § 7, § 20 | narrow pre-31 layout; OxygenOS not run | **GO** for 13E2 | E7, E8 |
-| E2 | Interactive Quick Hydration feasibility | § 8–§ 15, § 21 | freezer liveness; main-thread engine start on slow phones; OxygenOS required before shipping; **(review)** R-W6, R-W11 | **GO** for 13E3, for the corrected design (spec revision 4 with the review corrections, § 29); NO-GO for the approved wording without E8 and E9. **(Review)** The GO stands only if the reviewer accepts § 29.4: if P22's force-stop part or the uncounted P21 record is judged mandatory evidence at stage E, Q4 can't be PASS and the verdict is NO-GO until a re-probe, which isn't authorized here | E3–E10, E14, E15, G7a, G7b |
+| E2 | Interactive Quick Hydration feasibility | § 8–§ 15, § 21 | freezer liveness; main-thread engine start on slow phones; OxygenOS required before shipping; **(review)** R-W6, R-W11 | **(re-probe)** **GO** for 13E3, for the corrected design (spec revision 5, § 30.9; previously revision 4 with the review corrections, § 29); NO-GO for the approved wording without E8 and E9. **(Review)** The GO stands only if the reviewer accepts § 29.4: if P22's force-stop part or the uncounted P21 record is judged mandatory evidence at stage E, Q4 can't be PASS and the verdict is NO-GO until a re-probe, which isn't authorized here | E3–E10, E14, E15, G7a, G7b |
 | E3 | Engine architecture | § 6 | main-thread engine init (seconds on slow devices) | **A2** (one cached engine per process); A1 not needed | — |
 | E4 | Replay mechanism and tap semantics | § 9 | rapid taps collapse; an interrupted tap may be lost | **S3 render token**, at most one commit per token; accepted semantics as RG | G7a |
 | E5 | Uncertain-outcome recovery | § 12 | the widget uncertain until a job runs | outcomes O1–O6, C1–C7 (C7 corrected), never repeat, storage first | G7b |
@@ -1304,7 +1342,7 @@ Each decision is **PROPOSED**. None is recorded as accepted.
 | E12 | Weekly Focus in the provisional scope | not tested here | schema v8 / format 5 | remains **CONDITIONAL**; decided at its later roadmap gate (Gate 13E3) | roadmap |
 | E13 | Authorization to begin Phase 13C | this PR | — | recommended after this PR's independent review and the owner's approval; 13C doesn't depend on the widget verdicts | review |
 | E14 | **(review)** Reminder interruption risk (R-W6) | § 12 K7, spec C8, W59 | a process death in the cancel-to-schedule window empties the pending list: no NextRep reminder fires until the next reconcile, with no upper bound if the app isn't opened; the window is pre-existing (v1.3.0 cold launch), and the widget adds cold reconciles | **accept explicitly** for building 13E3, with W31 and W59 mandatory, and **decide again at Gate 13I** on the release-stage W59 result. A scheduler that doesn't cancel before scheduling would close the window, but it changes existing reminder code; it is a candidate for 13E3 or 13H, decided by the owner and not assumed here | owner; E2 |
-| E15 | **(review)** Force-stop semantics (R-W11) | § 17, spec § 6.8 | force-stop doesn't disable the widget; the token cases other than "current" are unproven | accept that force-stop isn't a barrier or a safety mechanism; W58 mandatory at 13E3; re-confirmed at Gate 13I | owner; E2 |
+| E15 | **(review)** Force-stop semantics (R-W11) | § 17, spec § 6.8 | force-stop doesn't reliably disable the widget; **(re-probe)** every token class now proven on API 31 and 36 (§ 30.3); on API 36 force-stop cancels the PendingIntents, so a tap does nothing until the next render | accept that force-stop isn't a barrier or a safety mechanism; W58 mandatory at 13E3; re-confirmed at Gate 13I | owner; E2 |
 
 ## 29. Independent review corrections (F1–F3)
 
@@ -1438,6 +1476,9 @@ Reconciled across report § 12 (the K7 row and its paragraph) and § 21
 
 ### 29.4 Evidence questions put to the independent reviewer
 
+**(re-probe)** Both questions were answered by the targeted re-probe:
+force-stop in § 30.3 and § 30.4, and P21 V1 in § 30.5.
+
 These are reported, not resolved here:
 
 1. **P22's force-stop part is NOT RUN** (§ 29.2).
@@ -1536,3 +1577,555 @@ All of these stand unchanged:
 
 The early GO verdicts authorize building only. They are not permission
 to ship.
+
+## 30. Targeted Q4 re-probe (13E1 re-review)
+
+The re-review accepted these:
+
+- F1–F3, RR1–RR17, A16–A17, W44–W59, A2, S3;
+- the Arc Progress GO.
+
+It set the interactive verdict to **NO-GO pending Q4 early evidence**,
+and authorized only a narrow, temporary, debug-only re-probe:
+
+- P22 with a real force-stop, token by token;
+- a real `pm clear`;
+- a controlled P21 V1 ABA, run under both flags;
+- the date-gating boundaries.
+
+This section records that re-probe. Every earlier result in §§ 1–29 is
+kept as it was, except where a sentence is corrected below and marked
+**(re-probe)**.
+
+### 30.1 Isolation
+
+- **Branch and worktree.** The existing
+  `phase/13e1-v1.4-widget-feasibility` worktree at
+  `~/labs/NextRep-13E1`, at head `419b4c0` before the re-probe.
+- **The trusted checkout** `~/labs/NextRep` wasn't touched. No signing
+  material was read or used.
+- **Devices.** Two new disposable AVDs, started with `-wipe-data`:
+  - `NR13E1R_API36` (`emulator-5560`, API 36, `google_apis`);
+  - `NR13E1R_API31` (`emulator-5564`, API 31).
+  The personal emulator on port 5554 was never addressed. No physical
+  device was used.
+- **Data.** Synthetic only: a seeded Arc and probe taps. The backup used
+  in § 30.4 is a synthetic export, moved with `adb root` on the
+  disposable emulator only.
+- **Test package.** `com.example.nrhost`:
+  - a disposable widget host and PendingIntent holder;
+  - hand-built outside the repository, with `javac`, `d8`, `aapt2` and
+    `apksigner`;
+  - signed with a throw-away key generated for it;
+  - `targetSdk 34`.
+  It binds and deletes Quick Hydration instances through
+  `AppWidgetHost`, under `appwidget grantbind` on the emulator, and it
+  holds the "+1" PendingIntents that NextRep hands it, the way a
+  launcher holds them. It runs in its own process, so a force-stop or
+  data clear of NextRep can't kill it (its pid was checked around every
+  stop and clear). It has no access to NextRep's files: it only holds
+  PendingIntents, as a launcher does.
+- **Unchanged in the repository:** no dependency, permission, schema,
+  backup-format or version change. The final PR is Markdown only
+  (§ 30.11).
+
+### 30.2 Probe reconstruction and its differences
+
+The original probe source was removed at the end of 13E1 (§ 26) and
+wasn't kept elsewhere. It was **reconstructed** by replaying, in order,
+the file-creating and file-editing operations recorded in the original
+13E1 session:
+
+- operations 0–9, 11, 13–17, 19, 22, 25, 29 and 30 by a replay script;
+- operation 12 (base64 decoding of the harness's `dart` arguments)
+  applied by hand, after a filtering gap was found;
+- a second scan of the session found nothing else that touched probe
+  files.
+
+The replay is evidence tooling, kept outside the repository. It also
+rewrote the evidence driver `faults.py`. Its content is unchanged (the
+replayed edit was already present exactly once), but its modification
+time changed.
+
+Reconstructed:
+
+- the five tracked files the probe modified (debug manifest, Gradle
+  profile source sets, `MainActivity.kt`, `lib/main.dart`,
+  `lib/app/app.dart`);
+- `lib/probe/`, and the debug-only Kotlin and resources under
+  `android/app/src/debug/`.
+
+**Differences from the original probe**, each debug-only:
+
+| # | Difference | Why |
+|---|---|---|
+| D1 | The defaults of every probe mode are the corrected design (any-marker rule, `generatedOn` gating, binding check, M8 in `onDeleted`, worker-thread guard, persisted H9, `FLAG_CANCEL_CURRENT`, M8, in-transaction checks). The original defaults were the approved wording | `pm clear` deletes the probe's `modes.json`, which would silently revert to the approved wording |
+| D2 | The `handover` harness operation can target the external `nrhost` package (`FLAG_INCLUDE_STOPPED_PACKAGES`). The debug manifest gains `<queries><package android:name="com.example.nrhost"/></queries>` so the broadcast is visible to it | an in-package holder is killed by force-stop |
+| D3 | Each created "+1" PendingIntent is logged with the full token, the flag mode and the PendingIntent's identity. The original logged 6 characters of the token | token-by-token evidence |
+| D4 | The host-side driver also reads logcat (tag `NRProbe`) by time, not only the trace file | `pm clear` deletes the trace file |
+| D5 | The receiver's `RECEIVE` line logs the extras actually delivered (`delivered=…`) | the delivered token must be recorded, not inferred |
+| D6 | A debug latch after the in-transaction checks, before the write (`latchAfterCheck`; released like the existing `beforeTxn` latch). Installed before the date-gating runs only | boundary case D4 (§ 30.7) |
+
+New drivers (outside the repository):
+
+- `rp.py`, the shared driver;
+- `fs.py`, `dc.py`, `aba.py` and `dg.py`, one per case family;
+- `analyze.py`, the summaries;
+- `nrhost/`, the test package.
+
+They write separate records (`reprobe/reprobe-5560.jsonl`,
+`reprobe/reprobe-5564.jsonl`). The original `runs-*.jsonl` files are
+untouched.
+
+**The app-side harness.** It is a root-uid `am broadcast` to the
+non-exported receiver, with the exact extras of a held PendingIntent.
+It is used **only** to show the app's own decision when the platform
+didn't deliver. It goes through the receiver (H2 parse, binding check)
+and the coordinator. It is never reported as PendingIntent delivery,
+and every table keeps the two apart.
+
+### 30.3 P22: actual `am force-stop` by token
+
+**Method, per run:**
+
+1. Render, then hand the newest "+1" PendingIntent to `nrhost`.
+2. Drive the token into the case's class.
+3. Record:
+   - the token and marker, read with `adb root` (no NextRep process
+     started);
+   - the platform's PendingIntent records (`dumpsys activity intents`);
+   - Water and XP.
+4. Run `am force-stop com.nextrep.nextrep`, then check that NextRep has
+   no process, that `nrhost` has the **same** pid, and that the package
+   shows `stopped=true`.
+5. `nrhost` sends the held PendingIntent. `CANCELED` means the platform
+   refused it. `sent` means it was dispatched, and the trace shows
+   whether NextRep's receiver ran and which token it received.
+6. Separately, check the same token on the app side with a root-uid
+   broadcast that carries the token's exact extras. This is the
+   internal harness, not a PendingIntent. It goes through the receiver
+   (H2 parse, binding check) and the coordinator.
+7. Send the held PendingIntent a second time.
+
+The corrected design ran throughout: `FLAG_CANCEL_CURRENT`, M8, the
+any-marker rule, the binding check, and M8 in `onDeleted`. Two
+variants turned a cancellation off so that the PendingIntent itself
+would be delivered.
+
+| Case | API | Valid runs | Held PendingIntent after force-stop | Delivered / token received | App-side check of the same token | Transactions after force-stop | Water, XP |
+|---|---|---|---|---|---|---|---|
+| **FS1** valid, current, unconsumed | 31 | 3 of 3 | `sent` | yes, 3 of 3; the held token (= the snapshot's) | not needed: the PendingIntent itself committed | **1 per run** (the token's one commit); second send `CANCELED` | +1 per run; XP 0 → 0 |
+| | 36 | 4 of 4 (3 + 1 earlier trial run) | **`CANCELED`** | no | committed **once** | 1 per run (app-side); second send `CANCELED` | +1 per run; XP 0 → 0 |
+| **FS2** consumed, marker outstanding (K4: commit, then death before publish) | 31 | 3 of 3 | `CANCELED` (M8 cancelled it at the marker render) | no | `markerPresent`, then recovery | **0** | unchanged after the consuming commit; XP unchanged |
+| | 36 | 3 of 3 | `CANCELED` | no | `markerPresent`, then recovery | **0** | unchanged |
+| FS2, variant `m8=off` (the PendingIntent left live) | 31 | 3 of 3 | `sent` | **yes, the consumed token** | PendingIntent: `markerPresent` → recovery; then app-side `tokenNotCurrent` | **0** | unchanged |
+| | 36 | 3 of 3 | `CANCELED` (force-stop removed it) | no | `markerPresent` → recovery | **0** | unchanged |
+| **FS3** consumed, recovered before the force-stop | 31, 36 | 3 + 3 | `CANCELED` | no | `tokenNotCurrent` | **0** | unchanged |
+| **FS4** superseded (Today "+" after the render) | 31, 36 | 3 + 3 | `CANCELED` | no | `tokenNotCurrent` | **0** | unchanged |
+| **FS5** cancelled (goal reached; "+1" hidden, M8) | 31, 36 | 3 + 3 | `CANCELED` | no | `tokenNotCurrent` | **0** | unchanged (the 15 XP came from Today's goal, before the stop) |
+| **FS6** removed instance (host deleted it; M8 in `onDeleted`) | 31, 36 | 3 + 3 | `CANCELED` | no | `DROPPED (H2): widgetId … not bound` | **0** | unchanged |
+| FS6, variant `m8delete=off` (`m8` also off, left over from the previous variant; recorded in each run's modes) | 31 | 3 of 3 | `sent` (twice) | **yes**, the removed instance's token (the current one) | PendingIntent and app-side: `not bound` | **0** | unchanged |
+| | 36 | 3 of 3 | `CANCELED` (force-stop removed it) | no | `not bound` | **0** | unchanged |
+
+**Totals.**
+
+- **Runs:** 48 valid of 48 (2 APIs × 8 case and variant rows × 3),
+  plus 1 earlier valid trial run of FS1 on API 36, which is reported.
+  No run was invalid.
+- **Consumed tokens** (FS2, FS2 `m8=off`, FS3: 18 runs; 3 delivered
+  through a live PendingIntent on API 31): **0** transactions.
+- **Superseded, cancelled and removed-instance tokens:** **0**
+  transactions.
+- **The valid current token:** exactly **one** transaction per run,
+  never two. The second send was `CANCELED` in every run.
+
+**The platform differs by API. This is evidence, not a design
+assumption.**
+
+- **API 31:** force-stop left NextRep's PendingIntent records in place
+  (`dumpsys` counts equal before and after). A live PendingIntent was
+  delivered, started a new process and cleared the stopped state.
+- **API 36:** force-stop **removed every NextRep PendingIntent record**
+  (for example 1 → 0). Every held copy then returned `CANCELED`,
+  including the valid current token's. **A "+1" shown before a
+  force-stop does nothing on API 36** until NextRep renders again.
+  Force-stop also cancels the midnight alarm, and a stopped package
+  receives no broadcasts, so in practice that render comes from the
+  next launch of NextRep.
+- **Not run:** API 24, 26 and 34 in this re-probe. P7 showed delivery
+  on 24, 26 and 31. Where between 31 and 36 the behaviour changes is
+  not established here.
+
+**Force-stop is not the security mechanism.** On API 31 a live consumed
+token (FS2 with `m8=off`) and a live removed-instance token (FS6 with
+`m8delete=off`) **were delivered** after the force-stop, and the
+coordinator and the receiver refused them. On API 36 the platform's
+cancellation came first, and the app-side harness showed the same
+refusals for every token class.
+
+**PendingIntent identity and flags.**
+
+- Every "+1" PendingIntent record had `requestCode` = the widget id and
+  `flags=0x4000000` (`FLAG_IMMUTABLE`). `FLAG_CANCEL_CURRENT` is a
+  creation flag and isn't stored in the record.
+- Each held copy's label records the full token, the flag mode and the
+  PendingIntent's identity at creation. `nrhost` records its own view
+  of the PendingIntent and the creator package (`com.nextrep.nextrep`).
+- The run records keep each PendingIntent's `toString()`, the
+  `dumpsys` record lines, and the token received, as logged by the
+  receiver's `delivered=` line.
+
+### 30.4 P22: actual `pm clear com.nextrep.nextrep`
+
+**Method, per run:**
+
+1. `nrhost` holds four "+1" PendingIntents:
+   - **consumed:** committed through its own PendingIntent;
+   - **superseded:** a Today "+" after its render;
+   - **cancelled:** a second instance, bound and then deleted by the
+     host (M8 in `onDeleted`);
+   - **valid current, unconsumed.**
+2. A synthetic backup is exported and pulled to the host.
+3. `pm clear com.nextrep.nextrep` runs. Then each held PendingIntent is
+   sent, before any launch.
+4. The app-side harness checks the pre-clear current token (root-uid
+   broadcast).
+5. The app is launched normally, and the synthetic backup is pushed
+   back and restored through the app's own restore.
+6. Every old token is checked again, on the app side and through its
+   PendingIntent.
+7. A new render's token is handed to `nrhost` and sent.
+
+`nrhost` survived every clear (same pid, 4 copies held). No other app
+was given access to NextRep's private files. The backup was moved with
+`adb root` on the disposable emulator only.
+
+| Check | API 31 (3 of 3 valid) | API 36 (3 of 3 valid) |
+|---|---|---|
+| After the clear | no `no_backup`, `app_flutter` or `files` directory; no snapshot, no marker, no database; the host's widget binding kept (`hostIds [2]`) | the same |
+| Platform PendingIntent records | **kept** (4 → 4; this includes leftovers from FS6 `m8delete=off`) | **kept** (1 → 1): unlike force-stop on API 36, `pm clear` didn't remove them |
+| Consumed, superseded, cancelled copies sent after the clear | `CANCELED`, not delivered: the app cancelled them before the clear | the same |
+| **Valid current copy** sent after the clear | **delivered**; the pre-clear token received; `C REFUSED O1 noSnapshot`; a publish of the empty state (no Arc); **0 transactions** | the same |
+| Database after those sends | a fresh database created by the engine start: no Water row, no XP | the same |
+| App side, pre-clear current token, before init | `tokenNotCurrent` (a new empty-state token), 0 transactions | the same |
+| Restore of the synthetic backup | Water and XP back to the pre-clear values (5, XP 0). **A new token, never one of the old ones** (`newTokenIsOld: false`, 3 of 3) | the same |
+| App side, every old token after the restore | consumed, superseded, current: `tokenNotCurrent`; cancelled (removed instance): `DROPPED (H2) … not bound`; **0 transactions** | the same |
+| Old PendingIntents after the restore | all 4 `CANCELED` (the post-restore render replaced the current one) | the same |
+| **New valid token** after normal init | delivered; **exactly 1 commit** (5 → 6) | the same |
+
+**Totals:** 6 valid runs of 6. Old tokens: 0 transactions in 54 checks
+(per run: 4 sends after the clear, 1 app-side check before init, 4
+app-side checks and 4 sends after the restore). New tokens: 1
+transaction in each of 6 runs.
+
+**Recorded driver defect.** The driver's own `pass` field is `false` in
+all 6 runs. Its log counter counted every logcat line containing
+`outcome=committed`, and the `C TIMING` line repeats that text, so the
+new token's single commit was counted twice. The analysis recounts from
+the `C REPLY outcome=committed` lines, which are kept in each record.
+Each record's Water value rose by exactly 1. The records are unchanged.
+
+**Platform evidence, kept separate from the app's behaviour.** On both
+APIs `pm clear` did **not** cancel the current PendingIntent. A
+launcher's copy of the last "+1" is therefore delivered to the cleared
+app. The app refused it (`noSnapshot`) because no snapshot, and so no
+current token, survives a data clear. That is the safety mechanism, not
+the platform.
+
+### 30.5 P21 V1: controlled ABA, `FLAG_CANCEL_CURRENT` and `FLAG_UPDATE_CURRENT`
+
+**Method, per run.** The same steps as the original V1, on API 31 and
+API 36. Modes as in the original P21: `m8` off, the any-marker rule,
+`futureRule=current`, in-transaction checks on. The PendingIntent flag
+is set explicitly for each run. The holder is now `nrhost`, outside the
+package (§ 30.2); the original used the `:holder` process.
+
+1. Pin the probe clock to second *s*. Today "+". Publish and render
+   token **T1** with render version (*v*, *s*).
+2. Hand the newest "+1" PendingIntent to `nrhost` (label: the full T1).
+3. Send it: one commit consumes T1 (*v* → *v*+1). The publish rotates
+   to **T2**.
+4. Today "−" in the same pinned second. The version recurs, (*v*, *s*)
+   again. The publish rotates to **T3**.
+5. `nrhost` resends the original PendingIntent. Record whether it was
+   delivered, the extras the receiver actually got (`delivered=…`), the
+   token, the decision, the transactions, and Water and XP before and
+   after.
+6. App side: replay T1's exact extras with a root-uid broadcast (the
+   internal harness, not a PendingIntent).
+7. Keep the full trace of the run, from the pin to the end.
+
+| Flag | API | Valid runs | Version recurred in the same second | Resend of the original PendingIntent | Token the receiver got | Transactions from the resend | App-side replay of the consumed T1 |
+|---|---|---|---|---|---|---|---|
+| `FLAG_CANCEL_CURRENT` | 31 | 3 of 3 | yes, 3 of 3 | `CANCELED` | none (not delivered) | 0 | `tokenNotCurrent`, 0 transactions |
+| | 36 | 3 of 3 | yes, 3 of 3 | `CANCELED` | none | 0 | `tokenNotCurrent`, 0 |
+| `FLAG_UPDATE_CURRENT` | 31 | 3 of 3 | yes, 3 of 3 | **`sent`, delivered** | **T3**, the current token at the resend (3 of 3) | **1**: *v* → *v*+1, a new logical command | `tokenNotCurrent`, 0 |
+| | 36 | 3 of 3 | yes, 3 of 3 | **`sent`, delivered** | **T3** (3 of 3) | **1** | `tokenNotCurrent`, 0 |
+
+**Two different things, told apart by the token actually received:**
+
+- **A replay of a consumed token.** T1's extras sent again. Refused in
+  12 of 12 runs (`tokenNotCurrent`), with **0** transactions.
+- **A fresh token delivered through replaced extras.**
+  - Under `FLAG_UPDATE_CURRENT` the held PendingIntent is the **same
+    platform record** as the newest render's button. In `nrhost`, the
+    copies handed over in successive update-mode runs share one binder
+    (`BinderProxy@1b763a` on API 36, `@b036f68` on API 31). Every
+    cancel-mode copy has a distinct binder. `dumpsys` shows one record
+    for the instance throughout.
+  - Each render replaces the record's extras, so the old reference
+    dispatches T3, the current, unconsumed token, and that commits once.
+  - This is exactly a tap on the current render. It is not a replay,
+    and T3 is consumed by it like any other token.
+
+**`FLAG_CANCEL_CURRENT` stays the recommendation** (H1, R-W1): a held
+old reference can't become a live button.
+
+**The 17:48:00 record (preserved, not reclassified).** Under
+`FLAG_UPDATE_CURRENT`, the controlled runs reproduce that record's
+observable shape: the held PendingIntent `sent`, delivered, and
+committed *v* → *v*+1 (5 → 6 there; 5 → 6 here). In every such run the
+token received was the current one. That makes the record **consistent
+with** a fresh-token commit through replaced extras under
+`FLAG_UPDATE_CURRENT`. Its own trace wasn't kept, so the token it
+carried remains **unestablished**, and it stays **not counted** with
+that uncertainty. What it questioned, whether a consumed token can
+commit, is now answered by these 12 fully traced runs and by every
+other consumed-token case of this re-probe: **no consumed token ever
+committed.**
+
+### 30.6 Token and transaction evidence across the re-probe
+
+| Token class | Where | Runs (valid) | Delivered through a PendingIntent | Transactions |
+|---|---|---|---|---|
+| Valid, current, unconsumed, across force-stop | FS1 | 3 (API 31) + 4 (API 36) | API 31: 3 of 3; API 36: 0 (platform `CANCELED`) | **exactly 1 per run** (the PendingIntent on 31, app-side on 36); every second send `CANCELED` |
+| Consumed, marker outstanding | FS2, FS2 `m8=off` | 12 | 3 (API 31, `m8=off`) | **0** |
+| Consumed, after recovery | FS3 | 6 | 0 | **0** |
+| Consumed, replayed after a same-second ABA | V1, both flags | 12 | — (the replay is app-side) | **0** |
+| Consumed by a `staleDay` refusal (D2), sent again | DG `b-future`, `b-past` | 12 | — | **0** |
+| Superseded | FS4; data clear | 6 + 6 | 0 | **0** |
+| Cancelled (goal reached, M8) | FS5 | 6 | 0 | **0** |
+| Removed instance | FS6, FS6 `m8delete=off`; data clear | 12 + 6 | 3 (API 31, `m8delete=off`) | **0** |
+| Any pre-clear token, after `pm clear` and after a restore | data clear | 6 (54 checks) | 6 (the current copy, both APIs) | **0** |
+| A held PendingIntent under `FLAG_UPDATE_CURRENT` | V1 | 6 | 6, carrying the **current** token | **1 per run**, as a new logical command |
+| New token after the data clear | data clear | 6 | 6 | **1 per run** |
+| D1 (`date ≠ generatedOn`), then the same token correctly dated | DG `a-next`, `a-prev` | 12 | — | 0, then **1** |
+
+**No consumed token committed in any run.** Every commit in the
+re-probe carried the token that was current at its marker. Each record
+keeps:
+
+- the token as created and as held;
+- the snapshot's token before and after;
+- the token the receiver logged;
+- the marker state;
+- the decision lines and the `C REPLY` outcome;
+- Water and XP before and after.
+
+**Invalid and failed runs, kept in the records:**
+
+- **Date gating, first `a-next` batch (stopped).** 5 records: 3
+  invalid, 2 valid but superseded by the rerun. The driver read the
+  snapshot before the publish triggered by its own Today "−" had
+  landed, so "the same token correctly dated" met a token rotated by
+  that publish (`tokenNotCurrent`), not by consumption. In each of the
+  3, the D1 refusal itself was correct (`notGenerationDate`, no
+  marker). The driver now settles after the Today change and records
+  the run as invalid if the start state isn't settled. Every later run
+  passed that check.
+- **Data clear, driver `pass` field.** It is `false` in all 6 records
+  because of the double count explained in § 30.4. Recounted from the
+  kept `C REPLY` lines.
+- Apart from these, every planned run was valid: 48 force-stop, 6 data
+  clear, 12 V1 and 36 date-gating.
+
+### 30.7 Date gating (H5, H7, H8, H10, W45, W46, W49)
+
+The new spec § 6.4.1 defines cases D1–D4 and D2′ and the boundary: a
+widget command writes only for its own `date`, and that `date` is the
+device's date as read by the in-transaction check, not at `COMMIT`.
+Results, API 31 and 36, 3 valid runs each per case:
+
+| Case | Result |
+|---|---|
+| D1: current token, `date` = `generatedOn` + 1 or − 1 | 12 of 12 `notGenerationDate` before any marker; the token still current; then the same token correctly dated committed once |
+| D2: snapshot generated for D+1 or D−1 (no "+1" rendered: `PI created` absent), command `date` = `generatedOn` | 12 of 12: marker written (token consumed), `staleDay` from the service's check before `BEGIN` (`events=[]`), no row for that date, recovery publish for today; the same token again `tokenNotCurrent` |
+| D3: held at a latch before `BEGIN`, NextRep's clock moved to D+1, released | 6 of 6 `staleDay` inside the transaction (`events=[BEGIN, in-txn checks]`); D's row unchanged; nothing for D+1 |
+| D4: held at a latch after the in-transaction checks, the clock moved to D+1, released | 6 of 6 committed once **for D**; nothing for D+1. The row's `updated_at` is the D+1 second the clock read at the write. The time stamp follows the clock, the date doesn't |
+
+**(re-probe) Corrections to earlier statements.**
+
+- **§ 10 B said "3 of 3 refused (`notGenerationDate`) …, tested with
+  midnight while the app was closed, a time zone change, clock
+  advancement, clock rollback, a future entry without a stamp, and a
+  launcher holding a prior token."** The records (`S14
+  B-futureDated`) show something narrower.
+  - The 3 `notGenerationDate` refusals were **harness-direct** commands
+    dated D+1, carrying the current token: case D1.
+  - In the other scenarios (A1–A4) the corrected render offered no
+    "+1", so nothing was tapped.
+  - The claim is corrected in § 10 B.
+- **§ 10 "Rollback liveness" said a tap on a later-dated render after a
+  rollback "is refused (`staleDay` / `notGenerationDate`)".**
+  - The A3 records' "stale copy" sends returned no result
+    (`staleCopySend: null`).
+  - Their outcome lines are the earlier K4 commit, not a stale-copy
+    refusal.
+  - That case is now shown by D2 (`b-future`): `staleDay` after the
+    marker, nothing written.
+- **Spec W45, W46, W49 and RR2, RR3, RR5, RR6** are corrected to match
+  (spec revision 5).
+- **Unchanged:** the any-marker rule (M7) and the transactional
+  revalidation (H7, H8).
+
+### 30.8 Updated P21, P22 and Q4
+
+- **P21: PASS.**
+  - V1 re-run under control: 12 of 12 valid, 3 per flag per API, each
+    fully traced.
+  - The version recurred in every run.
+  - The consumed token was refused in every run.
+  - Under `FLAG_UPDATE_CURRENT` the held PendingIntent carried the
+    current token and committed once (a new logical command). Under
+    `FLAG_CANCEL_CURRENT` it was `CANCELED`.
+  - V2 and V3 stand as recorded (3 of 3 each).
+  - The 17:48:00 record is kept, uncounted, with its token unestablished
+    (§ 30.5).
+- **P22: PASS.**
+  - Superseded views: unchanged (3 runs).
+  - Removed widgets: unchanged (§ 9).
+  - Force-stop by token: 48 of 48 valid on API 31 and 36.
+  - `pm clear`: 6 of 6 valid.
+  - Nothing stale wrote anything. The current token wrote at most once.
+  - Platform behaviour is recorded per API (§ 30.3, § 30.4).
+  - Not re-probed: API 24, 26 and 34.
+- **Q4: PASS at stage E.**
+  - Every condition its criterion names is now shown directly,
+    including a real data clear.
+  - P22's force-stop part is run.
+  - The two evidence questions of § 29.4 are answered: force-stop by
+    actual runs; the uncounted P21 record by controlled, traced runs of
+    both flags. That record itself stays unestablished.
+
+### 30.9 Verdicts after the re-probe
+
+**1. Arc Progress widget: GO for 13E2.** Unchanged and independent.
+Nothing in the re-probe touches it.
+
+**2. Interactive Quick Hydration widget: GO for 13E3, for the design
+corrected in spec revision 5.** Each condition set by the re-review:
+
+| Condition | Met? | Evidence |
+|---|---|---|
+| Every mandatory early criterion satisfied | yes | Q1–Q15 PASS at stage E (§ 21, with Q4 and Q9 now as § 30.8 and § 30.7) |
+| The actual force-stop and data-clear cases qualified | yes | § 30.3, § 30.4: real `am force-stop` and `pm clear`, every required token class, API 31 and 36, external holder |
+| Consumed tokens never commit | yes | § 30.6: 0 transactions in every consumed-token run, delivered or not |
+| ABA results reproducible and fully traced | yes | § 30.5: 12 of 12, full traces kept |
+| No unresolved finding | yes, with one judgement for the reviewer below | the re-probe's findings are resolved in the spec (below) |
+
+**The re-probe's findings, and how each is resolved:**
+
+- **API 36 force-stop cancels every NextRep PendingIntent.**
+  - A platform behaviour. It affects liveness, not integrity: a "+1"
+    shown before the stop does nothing until NextRep renders again.
+  - Specified in § 6.8, R-W11 and W58; part of E15.
+- **`pm clear` doesn't cancel the current PendingIntent** (API 31 and
+  36).
+  - It is delivered and refused (`noSnapshot`).
+  - Specified in § 6.8 and W58.
+- **The date-gating statements over-attributed refusals to
+  `notGenerationDate`.**
+  - Corrected with direct evidence (spec § 6.4.1; § 30.7).
+  - The guarantee is now stated as of the in-transaction check, with
+    D4 measured.
+- **The A3 "stale copy" outcome was misattributed** (§ 30.7).
+  - Corrected. The case is now shown by D2.
+- **Driver defects** (the data-clear counter; the date-gating race).
+  - Tooling only. Disclosed and recounted from kept records.
+
+**The judgement for the reviewer.** The 17:48:00 V1 record remains
+**unestablished**. It is not reclassified and not counted. I don't
+treat it as an unresolved finding, for three reasons:
+
+- The defect it might have indicated, a consumed token committing,
+  didn't occur in any of the re-probe's traced consumed-token runs.
+- The controlled `FLAG_UPDATE_CURRENT` runs reproduce its observable
+  shape with a fresh, current token.
+- `FLAG_CANCEL_CURRENT` stays the flag.
+
+If the reviewer judges otherwise, the verdict is NO-GO under the gate's
+own rule, and the fallback (spec § 6.10, "Open Water") or deferral
+applies. The Arc verdict is unaffected either way.
+
+**Unchanged:**
+
+- The GO authorizes **building** the path in 13E3. It qualifies nothing
+  and authorizes no shipping.
+- The shipping rule (spec § 9.4), the stage I and R regressions (§ 11.1,
+  W58 now as revised) and the physical stage R checks still apply.
+- E2, E14 and E15 remain the owner's decisions. E15 now includes the
+  API 36 behaviour.
+
+### 30.10 Limitations of the re-probe
+
+- **APIs.** 31 and 36 only. API 24, 26 and 34 weren't re-probed. P7
+  had shown delivery after a force-stop on 24, 26 and 31. Where between
+  31 and 36 the platform starts cancelling at force-stop is not
+  established.
+- **The holder is a test host, not a launcher.** It holds the same
+  platform PendingIntent objects that a launcher would. Launcher-
+  specific handling (P20) isn't re-tested.
+- **The app-side checks use a root-uid broadcast** with exact extras.
+  It exercises the receiver and the coordinator, not PendingIntent
+  delivery, and is reported separately throughout.
+- **D3 and D4 move NextRep's `Clock`, not the device clock.** D3 had
+  earlier been shown with the device clock (S14 A5). D4 is shown only
+  with the probe clock.
+- **The build.** The probe is a reconstruction (§ 30.2) on debug builds
+  only, not the minified release build. Every stage I and R test still
+  applies.
+- **Earlier limitations stand** (§ 25, § 29.7):
+  - P14's cadence;
+  - P16 scripted;
+  - the hub NOT RUN;
+  - device-to-device transfer;
+  - every OxygenOS and physical-device check NOT RUN (stage R, 13H,
+    with the owner's authorization);
+  - E14 and E15 for the owner.
+
+### 30.11 Re-probe cleanup and tree comparison
+
+Done on 6 December 2026, after the last run.
+
+- **Devices.**
+  - NextRep and `nrhost` were uninstalled from both emulators.
+  - Both emulators were stopped, and `NR13E1R_API36` and
+    `NR13E1R_API31` were deleted.
+  - Only the personal AVD remains; it was never addressed.
+- **Worktree.**
+  - The five tracked files were restored from `7ae4b6c`.
+  - `lib/probe/`, `android/app/src/debug/kotlin/`,
+    `android/app/src/debug/res/` and `build/` were removed.
+  - `git status` then showed only Markdown changes.
+- **Kept outside the repository**, in
+  `~/labs/NextRep-13E1-evidence/reprobe/`:
+  - the drivers;
+  - the JSONL records;
+  - `nrhost`'s source and APK
+    (SHA-256 `8cc050a5…6ae3`);
+  - the two probe APKs (`2b25f527…87f5`: D1–D5;
+    `a3e1cbab…89b1`: D1–D6);
+  - the reconstructed probe as a diff and an archive;
+  - the reconstruction scripts;
+  - the synthetic backups.
+  No personal data is in them.
+- **Tree comparison with `7ae4b6c`.** Exactly five paths differ, all
+  Markdown:
+  - `PROJECT_STATE.md`;
+  - `docs/ANDROID_WIDGET_SPEC.md`;
+  - `docs/PHASE_13B.md`;
+  - `docs/PHASE_13E1.md` (new);
+  - `docs/V1_4_ROADMAP.md`.
+  No other path differs, which `git diff --stat 7ae4b6c -- .
+  ':(exclude)*.md'` confirms (empty). No dependency, permission,
+  schema, backup-format or version change was made.

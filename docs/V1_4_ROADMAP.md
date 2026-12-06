@@ -188,9 +188,24 @@ production qualification:
 - **Arc Progress widget: GO** for 13E2. RO1, RO2, RO3, RO5, RO6, RO7
   and RO8 are PASS at stage E on API 24, 26, 31, 34 and 36; OxygenOS is
   NOT RUN.
-- **Interactive Quick Hydration widget: GO** for 13E3, for the design as
-  corrected in [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md)
-  revision 4:
+- **Interactive Quick Hydration widget.** The re-review set it to
+  NO-GO pending Q4 early evidence. **After the targeted Q4 re-probe
+  (6 December 2026, [PHASE_13E1.md § 30](PHASE_13E1.md#30-targeted-q4-re-probe-13e1-re-review)):
+  GO** for 13E3, for the design as corrected in
+  [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) revision 5:
+  - **force-stop by token, API 31 and 36:** 48 of 48 valid runs;
+  - **`pm clear`:** 6 of 6;
+  - **P21 V1 under both flags:** 12 of 12, fully traced;
+  - **date-gating boundaries:** 36 of 36;
+  - **no consumed token ever committed**;
+  - **PLATFORM:** API 36 cancels NextRep's PendingIntents at
+    force-stop, so a "+1" does nothing until the next render; `pm clear`
+    doesn't cancel them, so the last "+1" is delivered to the cleared
+    app and refused;
+  - the 17:48:00 P21 record stays uncounted with its token
+    unestablished; the reviewer judges whether that blocks the GO
+    (§ 30.9).
+  Revision 4's basis:
   - all of Q1–Q15 are PASS at stage E;
   - the approved wording alone fails mandatory conditions A and B, so
     without the corrections the verdict is NO-GO and the "Open Water"
@@ -202,7 +217,9 @@ production qualification:
   - any command marker blocks every command, so there is no date expiry;
   - "+1" only for a snapshot generated today with a stamped Water entry;
   - a command date other than `generatedOn` is refused before its
-    marker;
+    marker (**re-probe:** case D1 only; date gating and its boundary,
+    which is the in-transaction check, not `COMMIT`, are defined in spec
+    § 6.4.1);
   - an H2 bound-widget check and M8 cancellation in `onDeleted`;
   - H9 as a persisted state;
   - the goAsync guard off the main thread;

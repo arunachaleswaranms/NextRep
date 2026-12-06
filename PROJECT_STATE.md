@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-05 (Phase 13E1). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-06 (Phase 13E1 targeted Q4 re-probe). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -21,8 +21,9 @@ and shared UI foundations) only. **Phase 13B is merged** (PR #35,
 after its independent review (F1 and F2 accepted). The owner authorized
 **Phase 13E1** (widget feasibility probe). **Phase 13E1 is proposed**
 (documentation-only PR open, not merged): the Arc Progress widget is
-GO, and the interactive Quick Hydration widget is GO for the corrected
-design. These are feasibility verdicts, not qualification. No other v1.4
+GO. The re-review set the interactive Quick Hydration widget to NO-GO
+pending Q4 early evidence. After the authorized targeted re-probe it is
+proposed **GO** for the corrected design (spec revision 5). These are feasibility verdicts, not qualification. No other v1.4
 phase is authorized. v1.4.0 is not published._
 
 | | |
@@ -121,7 +122,8 @@ See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
   are PASS at stage E. Both providers worked `exported="false"` on
   every tested API.
 - **Quick Hydration: GO** for 13E3, for the design as corrected in
-  [ANDROID_WIDGET_SPEC.md](docs/ANDROID_WIDGET_SPEC.md) revision 4.
+  [ANDROID_WIDGET_SPEC.md](docs/ANDROID_WIDGET_SPEC.md) revision 5
+  (re-probe, § 30.9; previously revision 4).
   Q1–Q15 are PASS at stage E. The approved wording fails mandatory
   conditions A and B, so it is NO-GO without the corrections.
 - **Corrections, all proven on the emulator:**
@@ -163,6 +165,30 @@ See [docs/PHASE_13E1.md](docs/PHASE_13E1.md).
     force-stop part wasn't run, and one P21 record isn't counted.
 - **Proposed components** (not applied): 19 → 20 (or 21) → 22 (or 23);
   CI gains an exported-component allowlist and an exact component count.
+- **Targeted Q4 re-probe (6 Dec 2026;
+  [§ 30](docs/PHASE_13E1.md#30-targeted-q4-re-probe-13e1-re-review)).**
+  - **Scope:** authorized after the re-review (which accepted F1–F3,
+    RR1–RR17, A16–A17, W44–W59, A2, S3 and the Arc GO, and set the
+    interactive verdict to NO-GO pending Q4 early evidence). The probe
+    was reconstructed in the 13E1 worktree, debug-only (differences
+    D1–D6), and run on two new disposable AVDs (API 31 and 36) with
+    synthetic data.
+  - **Holder:** a disposable external test package (throw-away key)
+    held the PendingIntents.
+  - **Force-stop by token:** 48 of 48 valid runs.
+  - **`pm clear`:** 6 of 6.
+  - **V1 ABA under both flags:** 12 of 12.
+  - **Date-gating boundaries:** 36 of 36.
+  - **No consumed token committed.** The current token committed at
+    most once.
+  - **PLATFORM:** API 36 cancels NextRep's PendingIntents at
+    force-stop; `pm clear` doesn't.
+  - **Date gating defined** in spec § 6.4.1. W45, W46, W49 and
+    RR2/3/5/6 are corrected.
+  - **Disclosed:** one driver race (3 invalid runs, rerun) and one
+    driver counter defect (recounted from kept records).
+  - **Cleanup:** the probe, the test package and the AVDs were removed.
+    The PR is still Markdown only.
 - **Final-tree validation:** in [§ 27](docs/PHASE_13E1.md#27-final-tree-test-results).
 
 ## Phase 13B (v1.4.0 design system and shared UI foundations, merged)
