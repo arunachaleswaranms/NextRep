@@ -143,8 +143,14 @@ class TodayHero extends StatelessWidget {
                       ],
                     ),
                     // Scene geometry, not spacing: the window onto the
-                    // winter world between the chips and the ring.
-                    const SizedBox(height: TodayHero.sceneWindow),
+                    // winter world between the chips and the ring. Halved
+                    // with large text, where the facts below need the room
+                    // (Phase 13C): the scene complements them.
+                    SizedBox(
+                      height: WinterLayout.isLargeText(context)
+                          ? TodayHero.sceneWindow / 2
+                          : TodayHero.sceneWindow,
+                    ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -228,12 +234,21 @@ class TodayHero extends StatelessWidget {
                     spacing: WinterSpacing.md,
                     runSpacing: WinterSpacing.xs,
                     children: [
+                      // The flame is decoration: spoken without it (C5).
                       if (perfect.total > 0)
-                        Text(
-                          '🔥 Perfect streak ${perfect.streak.current} · '
-                          'best ${perfect.streak.best} · ${perfect.total} total',
-                          style: text.bodySmall?.copyWith(
-                            color: colors.textSecondary,
+                        Semantics(
+                          label:
+                              'Perfect streak ${perfect.streak.current}, '
+                              'best ${perfect.streak.best}, '
+                              '${perfect.total} total',
+                          excludeSemantics: true,
+                          child: Text(
+                            '🔥 Perfect streak ${perfect.streak.current} · '
+                            'best ${perfect.streak.best} · '
+                            '${perfect.total} total',
+                            style: text.bodySmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
                       if (next != null)

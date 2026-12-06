@@ -44,18 +44,92 @@ class HabitProgressTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final progress = entry.progress;
     final completed = progress.completed;
+    final numeric = _habit.type.isNumeric;
     final accent = minimum
         ? colors.recovery
         : WinterHabitAccents.of(_habit.iconKey);
+    // Above 1.3× text the name and progress get the full width and the
+    // controls move below them (spec § 2.7, P6): never a squeezed title.
+    final stacked = WinterLayout.isLargeText(context);
+
+    // The facts, read as one node that starts with the habit's name
+    // ("Water, 3 of 8 glasses"; C-4 / C5). The flame is decoration.
+    final details = Semantics(
+      label: spokenProgressLabel(
+        _habit,
+        progress.currentValue,
+        target: entry.target,
+        completed: completed,
+        minimum: minimum,
+        streak: streak,
+      ),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_habit.title, style: text.titleMedium),
+          const SizedBox(height: WinterSpacing.xxs),
+          // Switching between Normal and Minimum changes the target (8
+          // glasses → 3): the label eases over to the new target instead
+          // of snapping. Keyed to the target and mode only, so an ordinary
+          // + / − updates it in place without replaying the transition.
+          AnimatedSwitcher(
+            duration: context.motion.standard,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: _targetTransition,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: AlignmentDirectional.centerStart,
+              children: [...previous, ?current],
+            ),
+            child: Wrap(
+              key: ValueKey((entry.target, minimum)),
+              spacing: WinterSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  progressLabel(
+                    _habit,
+                    progress.currentValue,
+                    target: entry.target,
+                    completed: completed,
+                  ),
+                  style: text.bodyMedium?.copyWith(
+                    color: completed ? colors.textPrimary : null,
+                    fontWeight: completed ? FontWeight.w600 : null,
+                  ),
+                ),
+                if (minimum) const _MinimumChip(),
+              ],
+            ),
+          ),
+          if (streak > 0) ...[
+            const SizedBox(height: WinterSpacing.xs),
+            Text(
+              streakLabel(streak),
+              style: text.bodySmall?.copyWith(color: colors.textSecondary),
+            ),
+          ],
+        ],
+      ),
+    );
+    final controls = numeric
+        ? _stepper(context, accent)
+        : [_check(context, accent)];
+    final icon = HabitIcon(
+      iconKey: _habit.iconKey,
+      active: completed,
+      accent: accent,
+    );
 
     // Binary habits expose done / not done as a checked state, not only
     // through the icon.
     return Semantics(
-      checked: _habit.type.isNumeric ? null : completed,
+      checked: numeric ? null : completed,
       child: WinterCard(
         highlighted: completed,
         accent: accent,
-        onTap: enabled && !_habit.type.isNumeric
+        onTap: enabled && !numeric
             ? () => onAction(
                 completed ? HabitAction.undoCompletion : HabitAction.complete,
               )
@@ -63,80 +137,38 @@ class HabitProgressTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                HabitIcon(
-                  iconKey: _habit.iconKey,
-                  active: completed,
-                  accent: accent,
-                ),
-                const SizedBox(width: WinterSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_habit.title, style: text.titleMedium),
-                      const SizedBox(height: WinterSpacing.xxs),
-                      // Switching between Normal and Minimum changes the
-                      // target (8 glasses → 3): the label eases over to the
-                      // new target instead of snapping. Keyed to the target
-                      // and mode only, so an ordinary + / − updates it in
-                      // place without replaying the transition.
-                      AnimatedSwitcher(
-                        duration: context.motion.standard,
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: _targetTransition,
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: AlignmentDirectional.centerStart,
-                          children: [...previous, ?current],
-                        ),
-                        child: Wrap(
-                          key: ValueKey((entry.target, minimum)),
-                          spacing: WinterSpacing.sm,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              progressLabel(
-                                _habit,
-                                progress.currentValue,
-                                target: entry.target,
-                                completed: completed,
-                              ),
-                              style: text.bodyMedium?.copyWith(
-                                color: completed ? colors.textPrimary : null,
-                                fontWeight: completed ? FontWeight.w600 : null,
-                              ),
-                            ),
-                            if (minimum) const _MinimumChip(),
-                          ],
-                        ),
-                      ),
-                      if (streak > 0) ...[
-                        const SizedBox(height: WinterSpacing.xs),
-                        Text(
-                          streakLabel(streak),
-                          style: text.bodySmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ],
+            if (stacked) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  icon,
+                  const SizedBox(width: WinterSpacing.md),
+                  Expanded(child: details),
+                ],
+              ),
+              const SizedBox(height: WinterSpacing.sm),
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: controls),
+            ] else
+              Row(
+                children: [
+                  icon,
+                  const SizedBox(width: WinterSpacing.md),
+                  Expanded(child: details),
+                  ...controls,
+                ],
+              ),
+            if (numeric) ...[
+              const SizedBox(height: WinterSpacing.smd),
+              // Its value is already in the card's label above.
+              ExcludeSemantics(
+                child: WinterProgressBar(
+                  value: progress.currentValue / entry.target,
+                  semanticsLabel: '${_habit.title} progress',
+                  color: accent,
+                  backgroundColor: colors.surfaceElevated.withValues(
+                    alpha: 0.7,
                   ),
                 ),
-                if (_habit.type.isNumeric)
-                  ..._stepper(context, accent)
-                else
-                  _check(context, accent),
-              ],
-            ),
-            if (_habit.type.isNumeric) ...[
-              const SizedBox(height: WinterSpacing.smd),
-              WinterProgressBar(
-                value: progress.currentValue / entry.target,
-                semanticsLabel: '${_habit.title} progress',
-                color: accent,
-                backgroundColor: colors.surfaceElevated.withValues(alpha: 0.7),
               ),
             ],
           ],

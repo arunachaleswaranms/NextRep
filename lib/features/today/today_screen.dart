@@ -33,6 +33,7 @@ import '../arc_pause/resume_sheet.dart';
 import '../arc_restart/restart_labels.dart';
 import '../celebration/celebration_queue.dart';
 import '../focus_guard/focus_guard_card.dart';
+import '../focus_guard/focus_guard_entry.dart';
 import '../share/share_choice_sheet.dart';
 import '../share/share_preview_screen.dart';
 import '../sound/sound_origin_scope.dart';
@@ -40,8 +41,10 @@ import '../sound/sound_settings_screen.dart';
 import 'today_controller.dart';
 import 'widgets/habit_progress_tile.dart';
 import 'widgets/minimum_day.dart';
+import 'widgets/this_week_line.dart';
 import 'widgets/time_before_tile.dart';
 import 'widgets/today_hero.dart';
+import '../../shared/widgets/winter_menu.dart';
 import '../../shared/widgets/winter_snack.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -297,8 +300,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   Future<void> _editHabits() => context.push(AppRoutes.habits);
 
   void _showSnack(String message, {VoidCallback? undo}) {
-    // The completion Undo window: 4 s, as before (persist left at
-    // Flutter's default, exactly as it was).
+    // Unchanged from v1.3. With an Undo action, Flutter's default persist
+    // keeps the SnackBar until it is used, dismissed or replaced: the 4 s
+    // duration does not close it (Gate 13C decision C-G8).
     showWinterSnack(
       context,
       message,
@@ -341,128 +345,119 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final scheduled = summary.session.scheduledPauseOn(summary.date);
     // At most a handful of habits, so build everything (no lazy list): tiles
     // keep their animation state while scrolled away.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        WinterSpacing.md,
-        WinterSpacing.sm,
-        WinterSpacing.md,
-        WinterSpacing.lg,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _TodayHeader(
-            actions: [
-              IconButton(
-                tooltip: 'Share progress',
-                onPressed: () => _share(summary),
-                icon: const Icon(Icons.ios_share_rounded),
-              ),
-              IconButton(
-                tooltip: 'Reminders',
-                onPressed: () => context.push(AppRoutes.reminders),
-                icon: const Icon(Icons.notifications_none_rounded),
-              ),
-              const SoundSettingsButton(),
-              const TrophyButton(),
-              if (pauseOffered)
-                PopupMenuButton<void>(
-                  tooltip: 'More options',
-                  icon: const Icon(Icons.more_vert_rounded),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      onTap: () => _openPause(summary),
-                      child: const ListTile(
-                        leading: Icon(Icons.ac_unit_rounded),
-                        title: Text(PauseCopy.menuItem),
-                      ),
-                    ),
-                  ],
+    return _TodayScroll(
+      children: [
+        // Phase 13C (spec § 7.1): three actions. Share progress, Edit
+        // habits and Pause Arc (when offered) are in More; Reminders and
+        // Sound & Feedback are in the interim Settings menu.
+        _TodayHeader(
+          actions: [
+            const TrophyButton(),
+            const _SettingsMenu(),
+            PopupMenuButton<void>(
+              tooltip: 'More options',
+              icon: const Icon(Icons.more_vert_rounded),
+              itemBuilder: (context) => [
+                winterMenuItem(
+                  icon: Icons.ios_share_rounded,
+                  label: 'Share progress',
+                  onTap: () => _share(summary),
                 ),
-            ],
-          ),
-          const SizedBox(height: WinterSpacing.xs),
-          TodayHero(summary: summary),
-          if (scheduled != null)
-            Padding(
-              padding: const EdgeInsets.only(top: WinterSpacing.md),
-              child: PauseScheduledBanner(
-                frozenFrom: scheduled.frozenFrom,
-                today: summary.date,
-                busy: _cancellingPause,
-                cancelOffered: ArcPauseRules.cancelOfferedOn(
-                  summary.session,
-                  summary.date,
+                winterMenuItem(
+                  icon: Icons.tune_rounded,
+                  label: 'Edit habits',
+                  enabled: summary.isTrackable,
+                  onTap: _editHabits,
                 ),
-                onCancel: () => _cancelPause(summary),
-              ),
+                if (pauseOffered)
+                  winterMenuItem(
+                    icon: Icons.ac_unit_rounded,
+                    label: PauseCopy.menuItem,
+                    onTap: () => _openPause(summary),
+                  ),
+              ],
             ),
-          AnimatedSize(
-            duration: context.motion.standard,
-            child: summary.mode.isMinimum
-                ? Padding(
-                    padding: const EdgeInsets.only(top: WinterSpacing.md),
-                    child: MinimumDayBanner(
-                      onReturnToFullTargets: summary.canReturnToFullTargets
-                          ? _confirmReturnToFullTargets
-                          : null,
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-          const SizedBox(height: WinterSpacing.lg),
-          Row(
-            children: [
-              Expanded(child: Text("Today's habits", style: text.titleMedium)),
-              Text(
-                '${completion.completed} of ${completion.total} done',
-                style: text.bodyMedium,
-              ),
-            ],
-          ),
-          const SizedBox(height: WinterSpacing.sm),
-          for (final entry in summary.entries) ...[
-            if (entry.habit.type.isClockTime)
-              TimeBeforeHabitTile(
-                key: ValueKey(entry.habit.id),
-                entry: entry,
-                enabled: summary.isTrackable,
-                streak: summary.streakFor(entry.habit.id).current,
-                onSetTime: (time) =>
-                    _perform(entry.habit, HabitAction.setTime, time: time),
-                onClear: () => _perform(entry.habit, HabitAction.clearTime),
-              )
-            else
-              HabitProgressTile(
-                key: ValueKey(entry.habit.id),
-                entry: entry,
-                enabled: summary.isTrackable,
-                minimum: summary.mode.isMinimum,
-                streak: summary.streakFor(entry.habit.id).current,
-                onAction: (action) => _perform(entry.habit, action),
-              ),
-            const SizedBox(height: WinterSpacing.sm),
           ],
-          if (summary.canSwitchToMinimum) ...[
-            const SizedBox(height: WinterSpacing.sm),
-            RoughDayCard(onTap: () => _openMinimumDay(summary)),
-          ],
-          // Focus Guard is app-level and visual only: it never affects the
-          // day's habits, XP or streaks. Omitted where unsupported.
-          const Padding(
-            padding: EdgeInsets.only(top: WinterSpacing.sm),
-            child: FocusGuardCard(),
-          ),
-          const SizedBox(height: WinterSpacing.sm),
-          Center(
-            child: TextButton.icon(
-              onPressed: summary.isTrackable ? _editHabits : null,
-              icon: const Icon(Icons.tune_rounded),
-              label: const Text('Edit habits'),
+        ),
+        const SizedBox(height: WinterSpacing.xs),
+        TodayHero(summary: summary),
+        // This week, from the Weekly Review's own read model. Weekly
+        // Focus (Phase 13G) goes directly below it; nothing is reserved
+        // on screen until then.
+        if (summary.position is ArcInProgress)
+          ThisWeekLine(today: summary.date),
+        if (scheduled != null)
+          Padding(
+            padding: const EdgeInsets.only(top: WinterSpacing.md),
+            child: PauseScheduledBanner(
+              frozenFrom: scheduled.frozenFrom,
+              today: summary.date,
+              busy: _cancellingPause,
+              cancelOffered: ArcPauseRules.cancelOfferedOn(
+                summary.session,
+                summary.date,
+              ),
+              onCancel: () => _cancelPause(summary),
             ),
           ),
+        AnimatedSize(
+          duration: context.motion.standard,
+          child: summary.mode.isMinimum
+              ? Padding(
+                  padding: const EdgeInsets.only(top: WinterSpacing.md),
+                  child: MinimumDayBanner(
+                    onReturnToFullTargets: summary.canReturnToFullTargets
+                        ? _confirmReturnToFullTargets
+                        : null,
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+        const SizedBox(height: WinterSpacing.lg),
+        Row(
+          children: [
+            Expanded(child: Text("Today's habits", style: text.titleMedium)),
+            Text(
+              '${completion.completed} of ${completion.total} done',
+              style: text.bodyMedium,
+            ),
+          ],
+        ),
+        const SizedBox(height: WinterSpacing.sm),
+        for (final entry in summary.entries) ...[
+          if (entry.habit.type.isClockTime)
+            TimeBeforeHabitTile(
+              key: ValueKey(entry.habit.id),
+              entry: entry,
+              enabled: summary.isTrackable,
+              streak: summary.streakFor(entry.habit.id).current,
+              onSetTime: (time) =>
+                  _perform(entry.habit, HabitAction.setTime, time: time),
+              onClear: () => _perform(entry.habit, HabitAction.clearTime),
+            )
+          else
+            HabitProgressTile(
+              key: ValueKey(entry.habit.id),
+              entry: entry,
+              enabled: summary.isTrackable,
+              minimum: summary.mode.isMinimum,
+              streak: summary.streakFor(entry.habit.id).current,
+              onAction: (action) => _perform(entry.habit, action),
+            ),
+          const SizedBox(height: WinterSpacing.sm),
         ],
-      ),
+        if (summary.canSwitchToMinimum) ...[
+          const SizedBox(height: WinterSpacing.sm),
+          RoughDayCard(onTap: () => _openMinimumDay(summary)),
+        ],
+        // Focus Guard is app-level and visual only: it never affects the
+        // day's habits, XP or streaks. Shown only while it is on (its
+        // meter, or what needs attention); omitted where unsupported.
+        const Padding(
+          padding: EdgeInsets.only(top: WinterSpacing.sm),
+          child: FocusGuardCard(),
+        ),
+      ],
     );
   }
 
@@ -473,46 +468,105 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     DaySummary summary,
     ArcPaused paused,
   ) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        WinterSpacing.md,
-        WinterSpacing.sm,
-        WinterSpacing.md,
-        WinterSpacing.lg,
+    return _TodayScroll(
+      children: [
+        // Phase 13C (spec § 7.1): Achievements and Settings. Nothing on a
+        // paused date tracks, shares or edits habits.
+        const _TodayHeader(actions: [TrophyButton(), _SettingsMenu()]),
+        const SizedBox(height: WinterSpacing.sm),
+        PausedArcCard(
+          position: paused,
+          today: summary.date,
+          onResume: () => _openResume(summary),
+          // Restart from the paused screen (spec § 9.7); the Restart
+          // screen re-checks everything, including the clock guard.
+          onRestart:
+              ArcRestartRules.blockerOn(summary.session, summary.date) == null
+              ? () => context.push(AppRoutes.restartArc(summary.session.id))
+              : null,
+          restartLabel: RestartCopy.entry(summary.session),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: WinterSpacing.md),
+          child: FocusGuardCard(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Today's scrolling column, no wider than the content width (centred on a
+/// tablet or in landscape).
+class _TodayScroll extends StatelessWidget {
+  const _TodayScroll({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.fromLTRB(
+      WinterSpacing.md,
+      WinterSpacing.sm,
+      WinterSpacing.md,
+      WinterSpacing.lg,
+    ),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: WinterLayout.contentMaxWidth,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _TodayHeader(
-            actions: [
-              IconButton(
-                tooltip: 'Reminders',
-                onPressed: () => context.push(AppRoutes.reminders),
-                icon: const Icon(Icons.notifications_none_rounded),
-              ),
-              const SoundSettingsButton(),
-              const TrophyButton(),
-            ],
+    ),
+  );
+}
+
+/// The interim Settings menu (Phase 13C, until the Settings hub of 13D):
+/// the gear lists the existing settings screens and opens the one chosen
+/// on its existing route. No route of its own, no redirect. 13D replaces it
+/// with the hub (`/settings`).
+class _SettingsMenu extends ConsumerWidget {
+  const _SettingsMenu();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final focusGuard = ref.watch(focusGuardEntryProvider).value;
+    return PopupMenuButton<String>(
+      tooltip: 'Settings',
+      icon: const Icon(Icons.settings_outlined),
+      onSelected: (route) => context.push(route),
+      itemBuilder: (context) => [
+        winterMenuItem(
+          icon: Icons.notifications_none_rounded,
+          label: 'Reminders',
+          value: AppRoutes.reminders,
+        ),
+        winterMenuItem(
+          icon: Icons.volume_up_outlined,
+          label: SoundCopy.title,
+          value: AppRoutes.soundSettings,
+        ),
+        // Hidden where Focus Guard is unsupported, as in Arc History.
+        if (focusGuard != null && focusGuard.supported)
+          winterMenuItem(
+            icon: Icons.shield_outlined,
+            label: 'Focus Guard',
+            value: AppRoutes.focusGuard,
           ),
-          const SizedBox(height: WinterSpacing.sm),
-          PausedArcCard(
-            position: paused,
-            today: summary.date,
-            onResume: () => _openResume(summary),
-            // Restart from the paused screen (spec § 9.7); the Restart
-            // screen re-checks everything, including the clock guard.
-            onRestart:
-                ArcRestartRules.blockerOn(summary.session, summary.date) == null
-                ? () => context.push(AppRoutes.restartArc(summary.session.id))
-                : null,
-            restartLabel: RestartCopy.entry(summary.session),
-          ),
-          const Padding(
-            padding: EdgeInsets.only(top: WinterSpacing.md),
-            child: FocusGuardCard(),
-          ),
-        ],
-      ),
+        winterMenuItem(
+          icon: Icons.save_alt_rounded,
+          label: 'Data & Backup',
+          value: AppRoutes.dataBackup,
+        ),
+        winterMenuItem(
+          icon: Icons.info_outline_rounded,
+          label: 'About NextRep',
+          value: AppRoutes.about,
+        ),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/progress/day_record.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/widgets/winter_action_button.dart';
 import '../../../shared/widgets/winter_card.dart';
 import '../../../app/theme/winter_text.dart';
 
@@ -83,12 +84,12 @@ class MinimumDayBanner extends StatelessWidget {
                   style: text.titleMedium?.copyWith(color: colors.recovery),
                 ),
                 const SizedBox(height: WinterSpacing.xxs),
+                // E23's second sentence ("Consistency beats intensity.")
+                // repeated the sheet (E21): removed in Phase 13C (class A).
                 Text(
                   'Keep moving, even if today is smaller.',
                   style: text.bodyMedium?.copyWith(color: colors.textPrimary),
                 ),
-                const SizedBox(height: WinterSpacing.xxs),
-                Text('Consistency beats intensity.', style: text.bodyMedium),
                 if (onReturnToFullTargets case final onPressed?) ...[
                   const SizedBox(height: WinterSpacing.xs),
                   TextButton.icon(
@@ -206,9 +207,10 @@ class MinimumDaySheet extends StatelessWidget {
               child: const Text('Switch to Minimum Day'),
             ),
             const SizedBox(height: WinterSpacing.sm),
-            TextButton(
+            // 48 dp like Pause's (spec § 2.8).
+            WinterActionButton.tertiary(
+              label: 'Not now',
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Not now'),
             ),
           ],
         ),
