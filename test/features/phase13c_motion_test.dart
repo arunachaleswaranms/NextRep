@@ -686,13 +686,18 @@ void main() {
         tester.getCenter(find.byTooltip('Complete No Junk Food')),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      for (final scale in tester.widgetList<AnimatedScale>(
-        find.descendant(
-          of: find.byType(PressFeedback),
-          matching: find.byType(AnimatedScale),
-        ),
-      )) {
-        expect(scale.scale, 1);
+      // (Since F2, § 28.2, the scale is a settling tween painting a
+      // Transform, not an AnimatedScale; the same value is checked.)
+      for (final element in find.byType(PressFeedback).evaluate()) {
+        final transform = tester.widget<Transform>(
+          find
+              .descendant(
+                of: find.byElementPredicate((e) => e == element),
+                matching: find.byType(Transform),
+              )
+              .first,
+        );
+        expect(transform.transform.storage[0], 1);
       }
       await press.up();
       await _until(tester, () => _check(tester, 'no_junk_food') > 0);

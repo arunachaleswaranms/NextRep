@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// Press feedback (Phase 13C motion addendum): [child] settles slightly
 /// under a finger and comes back when it lifts.
@@ -12,6 +13,8 @@ import '../../app/theme/winter_tokens.dart';
 /// only once the change is saved. A finger that starts to scroll releases
 /// it at once. It doesn't play when [enabled] is false or under reduced
 /// motion, and it changes no layout (the scale is painted, not laid out).
+/// If reduced motion is turned on while it is pressed or springing back,
+/// it is at its normal size in the next frame (Phase 13C, F2).
 class PressFeedback extends StatefulWidget {
   const PressFeedback({
     super.key,
@@ -76,10 +79,12 @@ class _PressFeedbackState extends State<PressFeedback> {
       onPointerMove: _move,
       onPointerUp: _up,
       onPointerCancel: _up,
-      child: AnimatedScale(
-        scale: _pressed && motion.decorative ? widget.scale : 1,
+      child: SettlingTweenBuilder<double>(
+        tween: Tween(end: _pressed && motion.decorative ? widget.scale : 1),
         duration: motion.press,
         curve: WinterCurves.gentle,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
         child: widget.child,
       ),
     );
