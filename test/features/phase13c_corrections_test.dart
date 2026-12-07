@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/router/app_router.dart';
 import 'package:nextrep/core/errors/app_failure.dart';
 import 'package:nextrep/core/time/local_date.dart';
+import 'package:nextrep/domain/habit/habit.dart';
 import 'package:nextrep/domain/habit/habit_template_catalog.dart';
+import 'package:nextrep/domain/habit/setup_habit_rules.dart';
 import 'package:nextrep/domain/progress/arc_history.dart';
 import 'package:nextrep/domain/progress/daily_habit_progress.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
@@ -23,6 +25,7 @@ import 'package:nextrep/features/today/widgets/today_hero.dart';
 import 'package:nextrep/features/today/xp_gain.dart';
 import 'package:nextrep/shared/widgets/drawn_check.dart';
 import 'package:nextrep/shared/widgets/habit_icon.dart';
+import 'package:nextrep/shared/widgets/press_feedback.dart';
 import 'package:nextrep/shared/widgets/value_pulse.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -201,6 +204,19 @@ int _lines(RenderParagraph paragraph) => {
 Future<void> _expectNoTickerAfterInk(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 640));
   expect(tester.binding.transientCallbackCount, 0, reason: 'no ticker');
+}
+
+/// The painted scale of the press feedback nearest [target].
+double _pressScale(WidgetTester tester, Finder target) {
+  final press = find
+      .ancestor(of: target, matching: find.byType(PressFeedback))
+      .first;
+  return tester
+      .widget<Transform>(
+        find.descendant(of: press, matching: find.byType(Transform)).first,
+      )
+      .transform
+      .storage[0];
 }
 
 bool _checkAnimating(WidgetTester tester, String id) => tester
@@ -643,6 +659,50 @@ void main() {
       expect(calendar(), 1, reason: 'no replay');
       await _close(tester);
     });
+    testWidgets('press feedback is at its normal size at once, held or '
+        'springing back', (tester) async {
+      _phone(tester);
+      final app = _newApp();
+      await startRolling(app, _day1);
+      await _launch(tester, app);
+      final target = find.byTooltip('Complete No Junk Food');
+      await reveal(tester, target);
+
+      // Held: settled under the finger.
+      var press = await tester.startGesture(tester.getCenter(target));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_pressScale(tester, target), lessThan(1));
+      _setReducedMotion(tester, true);
+      await tester.pump();
+      expect(_pressScale(tester, target), 1, reason: 'normal at once');
+      await tester.pump(_frame);
+      expect(_pressScale(tester, target), 1);
+      await press.cancel();
+      await tester.pump();
+      expect(_pressScale(tester, target), 1);
+      _setReducedMotion(tester, false);
+      await tester.pumpAndSettle();
+      expect(_pressScale(tester, target), 1, reason: 'nothing replays');
+
+      // Released: springing back when reduced motion turns on.
+      press = await tester.startGesture(tester.getCenter(target));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_pressScale(tester, target), lessThan(1));
+      await press.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+      final springing = _pressScale(tester, target);
+      expect(springing, inExclusiveRange(0.97, 1));
+      _setReducedMotion(tester, true);
+      await tester.pump();
+      expect(_pressScale(tester, target), 1, reason: 'normal at once');
+      // Nothing was saved by a cancelled press.
+      expect((await _progress(app, 'no_junk_food')).completed, isFalse);
+      await _expectNoTickerAfterInk(tester);
+      await _close(tester);
+    });
   });
 
   group('F3: layout corrections', () {
@@ -685,7 +745,24 @@ void main() {
         final app = _newApp();
         at(app, _day1);
         await app.winterArc.beginSetup();
-        // Every template, so the longest names are all in the list.
+        // Two custom habits, a long multi-word name and a long single word,
+        // then templates up to the 12-habit limit, so the longest names are
+        // all in the list.
+        for (final title in [
+          'Evening mobility and breathing routine',
+          'Visualisation',
+        ]) {
+          await app.winterArc.addCustomHabit(
+            HabitDraft(
+              title: title,
+              type: HabitType.count,
+              iconKey: 'star',
+              target: 12,
+              minimumTarget: 6,
+              unit: 'repetitions',
+            ),
+          );
+        }
         final config = await app.winterArc.setupHabits();
         final present = {for (final h in config) h.id};
         for (final template in HabitTemplateCatalog.all) {
@@ -697,7 +774,14 @@ void main() {
         await _launch(tester, app, route: AppRoutes.habitSetup);
 
         final habits = await app.winterArc.setupHabits();
-        expect(habits.map((h) => h.title), contains('Meditation'));
+        expect(
+          habits.map((h) => h.title),
+          containsAll([
+            'Meditation',
+            'Evening mobility and breathing routine',
+            'Visualisation',
+          ]),
+        );
         for (final habit in habits) {
           final tile = find.byWidgetPredicate(
             (w) => w is HabitToggleTile && w.habit.id == habit.id,
@@ -745,6 +829,29 @@ void main() {
                 .first,
           );
           expect(handleBox.width, greaterThanOrEqualTo(48));
+          // Move up / Move down are still offered to screen readers on the
+          // card, whichever arrangement it has (none past either end).
+          final index = habits.indexOf(habit);
+          expect(
+            tester.getSemantics(
+              find
+                  .descendant(
+                    of: tile,
+                    matching: find.bySemanticsLabel(
+                      RegExp('^${RegExp.escape(habit.title)}, '),
+                    ),
+                  )
+                  .first,
+            ),
+            containsSemantics(
+              customActions: [
+                if (index > 0) const CustomSemanticsAction(label: 'Move up'),
+                if (index < habits.length - 1)
+                  const CustomSemanticsAction(label: 'Move down'),
+              ],
+            ),
+            reason: '${habit.title} at $text×',
+          );
           expect(
             find.descendant(of: tile, matching: find.byType(Switch)),
             findsOneWidget,
