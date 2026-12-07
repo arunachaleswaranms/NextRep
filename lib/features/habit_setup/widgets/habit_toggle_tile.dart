@@ -103,7 +103,10 @@ class HabitToggleTile extends StatelessWidget {
     // such as "Meditation" never breaks inside the word.
     final nameWidth = widestWordWidth(
       habit.title,
-      titleStyle,
+      // As `Text` draws it: in bold when the platform asks for bold text.
+      MediaQuery.boldTextOf(context)
+          ? titleStyle.merge(const TextStyle(fontWeight: FontWeight.bold))
+          : titleStyle,
       scaler,
       Directionality.of(context),
     );

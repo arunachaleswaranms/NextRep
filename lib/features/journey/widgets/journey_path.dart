@@ -628,6 +628,7 @@ class _ChapterRow extends StatelessWidget {
   /// and wrapped between words.
   static double extentFor(BuildContext context, double width) {
     final base = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
     final textWidth = math.max(
@@ -636,7 +637,15 @@ class _ChapterRow extends StatelessWidget {
     );
     double heightOf(String text, TextStyle? style) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: base.merge(style)),
+        // As `Text` draws it: bold last, when the platform asks for it.
+        text: TextSpan(
+          text: text,
+          style: bold
+              ? base
+                    .merge(style)
+                    .merge(const TextStyle(fontWeight: FontWeight.bold))
+              : base.merge(style),
+        ),
         textDirection: direction,
         textScaler: scaler,
       )..layout(maxWidth: textWidth);
