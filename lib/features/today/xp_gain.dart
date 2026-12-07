@@ -4,19 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../domain/progress/day_rules.dart';
 import '../../domain/xp/xp.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
-/// The habit-completion XP that one saved change granted (Phase 13C motion
-/// addendum): read from the commit's ledger, never from UI timing, so it
-/// exists only when XP was actually awarded.
+/// The habit-completion XP that one saved change granted or revoked (Phase
+/// 13C motion addendum; revocations since F1): read from the commit's
+/// ledger, never from UI timing, so it exists only when XP was actually
+/// awarded or taken back.
 @immutable
 final class XpGain {
-  const XpGain(this.serial, this.amounts);
+  const XpGain(this.serial, this.amounts, {this.revoked = const {}});
 
-  /// Increases with every gain, so two equal gains in a row both play.
+  /// Increases with every change, so two equal gains in a row both play.
   final int serial;
 
   /// XP granted per habit id by that change.
   final Map<String, int> amounts;
+
+  /// Habits whose completion XP that change revoked (an Undo, a decrement
+  /// below the target, a return to full targets). Their "+XP" stops.
+  final Set<String> revoked;
 }
 
 final xpGainProvider = NotifierProvider<XpGainNotifier, XpGain?>(
@@ -29,24 +35,33 @@ class XpGainNotifier extends Notifier<XpGain?> {
   @override
   XpGain? build() => null;
 
-  /// Records the habit-completion awards in [ledger], if there are any.
-  void granted(LedgerChange ledger) {
+  /// Records the habit-completion awards granted and revoked in [ledger],
+  /// the ledger change of a commit that was saved. Called only for a
+  /// successful commit: a failed save changes no XP, so it cancels nothing.
+  void settled(LedgerChange ledger) {
     final amounts = <String, int>{
       for (final award in ledger.granted)
         if (award.reason == XpReason.habitCompleted && award.habitId != null)
           award.habitId!: award.amount,
     };
-    if (amounts.isEmpty) return;
-    state = XpGain((state?.serial ?? 0) + 1, amounts);
+    final revoked = <String>{
+      for (final entry in ledger.revoked)
+        if (entry.reason == XpReason.habitCompleted && entry.habitId != null)
+          entry.habitId!,
+    }..removeAll(amounts.keys);
+    if (amounts.isEmpty && revoked.isEmpty) return;
+    state = XpGain((state?.serial ?? 0) + 1, amounts, revoked: revoked);
   }
 }
 
 /// Shows "+N XP" rising from the trailing edge of [child] (a habit's card)
-/// when a new [XpGain] includes [habitId].
+/// when a new [XpGain] grants [habitId] XP, and removes it at once when a
+/// later saved change revokes that XP (F1). Other habits' changes leave it
+/// alone.
 ///
 /// Decorative: the same amount is already in the snack bar and the hero's
 /// XP total, so it is hidden from screen readers, takes no touches and
-/// doesn't play under reduced motion.
+/// doesn't play under reduced motion (turned on mid-rise, it disappears).
 class XpGainFloat extends ConsumerStatefulWidget {
   const XpGainFloat({super.key, required this.habitId, required this.child});
 
@@ -62,7 +77,7 @@ class XpGainFloat extends ConsumerStatefulWidget {
 }
 
 class _XpGainFloatState extends ConsumerState<XpGainFloat>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
   late final AnimationController _rise = AnimationController(
     vsync: this,
     duration: WinterDurations.reward,
@@ -73,12 +88,26 @@ class _XpGainFloatState extends ConsumerState<XpGainFloat>
   void initState() {
     super.initState();
     ref.listenManual(xpGainProvider, (_, gain) {
-      final amount = gain?.amounts[widget.habitId];
-      if (amount == null || !mounted || !context.motion.decorative) return;
-      setState(() => _amount = amount);
-      _rise.forward(from: 0);
+      if (gain == null || !mounted) return;
+      final amount = gain.amounts[widget.habitId];
+      if (amount != null) {
+        if (!context.motion.decorative) return;
+        setState(() => _amount = amount);
+        _rise.forward(from: 0);
+      } else if (gain.revoked.contains(widget.habitId)) {
+        _clear();
+      }
     });
   }
+
+  /// Stops and removes the chip, if one is showing.
+  void _clear() {
+    _rise.reset();
+    if (_amount != null) setState(() => _amount = null);
+  }
+
+  @override
+  void settleForReducedMotion() => _clear();
 
   @override
   void dispose() {

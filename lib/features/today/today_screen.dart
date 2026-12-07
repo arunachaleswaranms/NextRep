@@ -176,8 +176,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       afterXp: commit.xpAfter,
     );
     final perfect = commit.settlement.ledger.perfectDayGranted;
-    // The habit cards' "+XP" rise: only for XP this commit actually granted.
-    ref.read(xpGainProvider.notifier).granted(commit.settlement.ledger);
+    // The habit cards' "+XP" rise: only for XP this commit actually granted,
+    // and stopped for XP it revoked. Only saved commits get here.
+    ref.read(xpGainProvider.notifier).settled(commit.settlement.ledger);
     final summary = ref.read(todayControllerProvider).value;
     ref
         .read(celebrationQueueProvider.notifier)
