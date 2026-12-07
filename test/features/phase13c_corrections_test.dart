@@ -646,7 +646,6 @@ void main() {
   });
 
   group('F3: layout corrections', () {
-    /// Whether every word of [finder]'s text is on one line.
     /// Every word of [finder]'s text is on one line, unless [allowWide]
     /// and the word is wider than the whole line it was given (the test
     /// font's square glyphs are far wider than Roboto's at 2×).

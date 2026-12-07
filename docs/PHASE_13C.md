@@ -20,6 +20,11 @@ under reduced motion. It is presentation only, like the rest of 13C.
 Gate 13C is pending: C13 (copy sign-off), M10 (motion sign-off) and every
 Gate 13C decision (C-G1–C-G12) are PENDING OWNER. v1.4.0 is not released.
 
+A last review of the motion layer found three defects; § 28 records their
+fixes (F1: a revoked award's "+XP" chip, F2: reduced motion turned on
+while an effect runs, F3: the Habit Setup tile and Journey chapter card
+layouts at 360 dp).
+
 ## 1. Verified baseline
 
 Verified on 6 December 2026 against GitHub (`gh`, `git ls-remote`) and
@@ -508,7 +513,7 @@ gesture navigation unless noted, synthetic data, the final 13C build
 |---|---|---|
 | Today, 1× | `01`–`05` | three header actions; More and Settings open over Today; This week under the hero; habits, then "Having a rough day?"; no Focus Guard card while Focus Guard is off |
 | Today, 2× | `50`–`52` | header, hero, This week (on two lines) and the stacked − / + controls; nothing cut short |
-| Journey, 2× | `53`–`53g` | **"Calendar" on one line** (fixed; see below). Every day label and milestone fits in at most two lines across Days 12–21, "TODAY · Day 19" on one line, "Forest Camp" in full. The chapter card's one-line heading is cut short ("CHAPTER 2 · …"), unchanged since v1.3 (below) |
+| Journey, 2× | `53`–`53g` | **"Calendar" on one line** (fixed; see below). Every day label and milestone fits in at most two lines across Days 12–21, "TODAY · Day 19" on one line, "Forest Camp" in full. On this build the chapter card's one-line heading was cut short ("CHAPTER 2 · …"), unchanged since v1.3; **fixed in § 28** (it now wraps in full: `corrections/11`, `12b`) |
 | Journal and Insights, 2× | `54*`, `57*` | mood labels and reflection labels in full; Insights stacks its counts and highlights |
 | Setup, 2× | `100*`–`105*` | the hub, Habit Setup, the removal dialog (its actions stack), Review Setup, Confirm & Start (its button text wraps to two lines inside the button) and New Arc; nothing cut short |
 | Landscape | `55`, `56`, `106`–`108` | Today, Journey, the hub, Habit Setup and Review Setup inside the safe area; nothing under the system bars |
@@ -525,8 +530,10 @@ than v1.3's segment at 2×. The segment now lays out as in v1.3, with the
 ring painted in its padding (§ 9). A widget test now compares the label's
 room with v1.3's segments.
 
-**Seen on the device, unchanged since v1.3, not fixed here.** Both are
-recorded in § 24 and handed to 13D in § 25:
+**Seen on the device, unchanged since v1.3, then fixed in § 28 (F3).**
+Both were first recorded as limitations handed to 13D; the final
+corrections fixed them instead, with device images under
+`corrections/` (§ 28.4):
 - **Setup tiles.** A long one-word habit name breaks mid-word in a Habit
   Setup tile at 1× text: "Meditatio / n" (`after/73b`, `after/109b`).
   The baseline breaks it the same way (`before/73b`). 13C changed only
@@ -534,7 +541,9 @@ recorded in § 24 and handed to 13D in § 25:
 - **Chapter card.** Its heading ("CHAPTER 2 · DAYS 15–30") is one line
   with an ellipsis, so at 2× text it reads "CHAPTER 2 · …" (`after/53d`).
   The code and the card's width are unchanged (`before/53d`). The screen
-  reader still hears the whole heading.
+  reader still hears the whole heading. While F3 was checked on the device,
+  the card's status line was also seen cut short at 2× ("10 of 14 full
+  d…", on an intermediate build); F3 lets the title and status wrap too.
 
 Screenshots don't prove animation timing or TalkBack behaviour.
 
@@ -597,6 +606,11 @@ After-only device checks (§ 16.2):
 - `95*` (Today, its menus, the edit sheet), `109*` and `110*` with 3-button navigation;
 - `100*`–`105*` setup at 2×, `106*`–`108*` setup in landscape;
 - `112-remove-dialog-before-escape` and `112b-after-escape`: Escape closes the dialog.
+
+The final corrections (§ 28) have their own folder, `corrections/`, with
+its own qualification build, images, recordings and frame timings
+(§ 28.4, § 28.5). The `after/` images predate them: `after/53d`,
+`after/73b` and `after/109b` show the two layout defects F3 fixed.
 
 Baseline `10`, `35`, `55`, `56`, `61`, `62` and `73` were re-taken
 because the first pass caught a loading state, an unrotated screen or an
@@ -682,7 +696,7 @@ unless another file is named. Device images are under
 | C9 | Today's "This week" line opens the current week's review; Journey remembers Path / Calendar until the app is closed | **PASS** | C9 "This week" group (Day 1, settled days only, singular, new week, last week, late Seasonal join, scheduled versus active pause; activation through semantics); C9 Journey group (tabs, pushed screens, new session; past Arcs keep their own choice) | — |
 | C10 | Summary links to Insights; its buttons follow DS2 | **PASS** | "C10: Summary links to Insights; its buttons are 48 or 56 dp"; device `80`–`82` | — |
 | C11 | **No rule, stored value or tracking call changes**: domain and repository tests unchanged; Today's actions reach `HabitTrackingService` exactly as before (call-site review in the PR) | **PASS** | § 19; "C11: + / − and the check reach the tracking service as before; Undo still reverts"; no file under `test/domain`, `test/data` or `test/core` changed; `lib/domain`, `lib/data`, `lib/core` unchanged against `origin/main`, and in `lib/app` only the theme's motion tokens and page transitions (§ 23, § 27) | — |
-| C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape) | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels), each confirmed on the device |
+| C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape); after F3 (§ 28.3): `phase13c_corrections_test.dart` "Habit Setup at 360 dp, 1× / 2×…", "Journey at 360 dp and 2× text: every chapter heading, title and status is in full…" (the lazily built chapter cards scrolled into view), and device `corrections/01`–`16` | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels; the Base Camp row in the test font, § 28.3), each confirmed on the device; landscape not re-captured after F3 (§ 28.4) |
 | C13 | The owner signs off the copy | **PENDING OWNER** | § 14.2 lists every new and changed string | not reviewed by the owner; not marked passed |
 
 ## 21. DS and X regression results
@@ -747,6 +761,7 @@ runs the CI steps in order. Results:
 | `test/integration/phase13c_layout_test.dart` | 136 | 19 scenes × 7 layouts, plus three guideline passes (§ 16) |
 | `test/features/phase13c_motion_test.dart` | 21 | M1–M7 and the addendum's § 8 (§ 27.8) |
 | `integration_test/phase13c_motion_performance_test.dart` | 1 (device, profile) | M9 frame timings; informational, not in `flutter test` (§ 27.5) |
+| `test/features/phase13c_corrections_test.dart` | 16 | F1–F3 (§ 28); its results are in § 28.6 |
 
 **Historical tests changed, and why.** No expectation was weakened, no
 coverage removed, no timeout raised. Each change follows a copy or
@@ -779,6 +794,8 @@ place), not in the tests.
 | `setup_control_flow_test.dart`, `setup_read_only_test.dart` | "Review & Start" and "Continue" replace "Start Challenge", "Review Setup" and "Continue to Start"; unavailable-start reasons asserted on the new buttons | one Review path from the hub (C3) and the renamed labels |
 | `test/integration/setup_layout_test.dart` | expects "Review" | Habit Setup's primary label |
 | `test/integration/phase12h_layout_test.dart` | three header actions (Settings, More) instead of Sound & Feedback's button | the Today header (C1) |
+| `test/app/design_system_source_test.dart` (§ 28) | three exceptions removed (`habit_icon.dart`'s `SizedBox` `dimension` / `width` / `height: 46`) | F3 names the icon's size `HabitIcon.extent`, so the literals the scan excused are gone; the scan is stricter, not looser |
+| `test/features/journey_ended_arc_test.dart` (§ 28) | its `_offsetOfDay` helper takes the row extents from `JourneyPath.layoutOf` (the path's own layout) instead of building `JourneyPathLayout` itself | F3 makes the chapter row's height follow its measured text; the helper's expectations (which day sits where after an Arc ends) are unchanged |
 
 The four historical iOS integration smokes (`integration_test/phase3_smoke_test.dart`–`phase6_smoke_test.dart`)
 are stale on `main` too and were not repaired (assigned to 13H).
@@ -863,18 +880,19 @@ are stale on `main` too and were not repaired (assigned to 13H).
     the ring as the tile's `shape`, which grows the row by 4 dp when it
     gains focus. No screen uses them yet; 13D adopts them, so the fix
     (`WinterRingOverlay`) is handed to 13D (§ 25).
-15. **Pre-existing: a long one-word habit name breaks mid-word in a
-    Habit Setup tile** at 360 dp, even at 1× ("Meditatio / n"). The
-    tile's row is unchanged since v1.3: drag handle, icon, name, options
-    and switch share the width. The baseline shows the same. A fix
-    changes the tile's layout, so it is handed on (§ 25) rather than
-    made unreviewed here.
-16. **Pre-existing: the Journey chapter card's heading is one line with
-    an ellipsis**, so at 2× text "CHAPTER 2 · DAYS 15–30" reads "CHAPTER
-    2 · …". The code is unchanged since v1.3. The screen reader hears the
-    whole heading, and the card's title and count are in full. The 13C
-    sweep doesn't reach that card (the path's rows build lazily), so
-    only the device shows it. Handed on (§ 25).
+15. **Fixed in § 28 (F3), was pre-existing: a long one-word habit name
+    broke mid-word in a Habit Setup tile** at 360 dp, even at 1×
+    ("Meditatio / n"), as in v1.3. A tile now keeps its v1.3 one-row
+    arrangement only when its longest word fits beside the menu and
+    switch; otherwise the name takes the row and the menu and switch sit
+    under it. **Deviation:** tiles in one list can therefore differ in
+    arrangement (a short name on one row, a long one on two); handle,
+    order, labels, targets and focus are the same in both.
+16. **Fixed in § 28 (F3), was pre-existing: the Journey chapter card's
+    heading was one line with an ellipsis**, so at 2× text "CHAPTER 2 ·
+    DAYS 15–30" read "CHAPTER 2 · …". The heading, title and status now
+    wrap in full and the chapter row's height is measured from them; at
+    1× where the heading fits the row is v1.3's 104 dp.
 17. **Device keyboard rings: NOT RUN.** adb-injected keys don't switch
     Flutter to keyboard highlight mode, and no physical keyboard was
     used (§ 15). The rings are verified on rendered pixels in widget
@@ -894,6 +912,24 @@ are stale on `main` too and were not repaired (assigned to 13H).
 20. **Motion deferrals** (§ 27.7): a milestone celebration (needs a
     stored "shown" mark), a "welcome back" moment (new copy and feature)
     and a Journey trail tween.
+21. **Test-font Base Camp row** (§ 28.3). In the widget-test font (square
+    glyphs, far wider than Roboto) the Journey path's Base Camp row
+    overflows its fixed 112 dp at 2× text. The F3 test filters only that
+    row's overflow report, with the reason in the test; on the emulator
+    at 360 dp and 2× it fits (`corrections/13-journey-2x-basecamp.png`).
+    Likewise, at 2× in the test font "Meditation" is wider than the
+    whole tile, so that test accepts a word wider than its line; Roboto
+    on the device keeps it whole (`corrections/03`–`05`).
+22. **Reduced motion turned on mid-effect: Flutter's short implicit
+    animations finish their run** (§ 28.2). The app's own controllers
+    and tween builders settle at once; the remaining ≤ 300 ms built-in
+    transitions (`AnimatedSwitcher`, `AnimatedContainer`, `AnimatedSize`,
+    `AnimatedOpacity`, the SnackBar's entrance, ink splashes) keep the
+    duration they started with and end within it. Nothing replays and no
+    ticker outlives them.
+23. **F1 clears, it does not reverse.** A revoked "+XP" chip disappears
+    at once (no reverse animation), as under reduced motion; the level
+    bar and XP count roll back to the saved value as before.
 
 ## 25. Phase 13D handoff
 
@@ -910,10 +946,6 @@ are stale on `main` too and were not repaired (assigned to 13H).
   About "SETTINGS" card and the two duplicated titles.
 - R1 for the settings screens' list tiles (`control_contrast_test.dart`
   pins the gap).
-- Habit Setup tile: give a long one-word name room to wrap at word
-  boundaries at 360 dp (pre-existing; § 24 item 15).
-- Journey chapter card: let its heading wrap at large text, with the
-  card's row height growing to fit (pre-existing; § 24 item 16).
 - Before adopting 13B's `SettingsRow` family, draw its ring with
   `WinterRingOverlay` instead of the tile's `shape` (which grows the row
   by 4 dp on focus), and add its rows to a "focus moves nothing" check
@@ -940,7 +972,7 @@ None of these is approved; each awaits the owner.
 | C-G9 | Accessibility closure and 13D obligations | R1 (13C part)–R5 closed; R1's settings tiles to 13D (§ 15) | `phase13c_focus_test.dart`, the layout sweep, the device checks (§ 16) | medium until 13D closes R1 | accept 13C's part; carry R1 (settings) to 13D | PENDING OWNER |
 | C-G10 | Interim Settings navigation and its replacement | a gear menu of the existing routes, no new route (§ 13) | C1 tests; `after/05` | low: temporary; every old entry point kept | approve until 13D's hub | PENDING OWNER |
 | C-G11 | Authorization to proceed to Phase 13D | — | this record, the PR and its CI | — | proceed after the owner reviews C13, M10 and the decisions above | PENDING OWNER |
-| C-G12 | Motion and emotional-engagement layer (M10) | Today's reveal, completion feedback, "+XP" on awards, celebration bursts, milestone bar, Journey fade, reduced-motion page transitions (§ 27) | M1–M7 tests; recordings (§ 27.6); frame timings (§ 27.5) | low: presentation only, after the save, off under reduced motion; two long first-run frames seen once on the emulator (§ 27.5) | review the recordings (and, if wished, a build); approve or ask for changes | PENDING OWNER |
+| C-G12 | Motion and emotional-engagement layer (M10) | Today's reveal, completion feedback, "+XP" on awards, celebration bursts, milestone bar, Journey fade, reduced-motion page transitions (§ 27) | M1–M7 tests and the F1–F3 corrections (§ 28); recordings (§ 27.6, § 28.4); frame timings (§ 27.5, § 28.5) | low: presentation only, after the save, off under reduced motion (also when turned on mid-effect); a revoked award's chip is cleared; two long first-run frames seen once on the emulator (§ 27.5) | review the recordings (and, if wished, a build); approve or ask for changes | PENDING OWNER |
 
 ## 27. Motion and emotional engagement (addendum)
 
@@ -1002,7 +1034,9 @@ added.
   first (serial queue → commit → reload) and the screen redraws from the
   reloaded state. The check, wash, fill, pulse and "+XP" all animate
   from one saved value to the next; nothing is optimistic. A failed
-  save leaves them untouched (M6).
+  save leaves them untouched (M6). When a later commit revokes the
+  award (Undo, or a decrement below the target), the chip of that habit
+  is cleared at once; a failed Undo revokes nothing (§ 28.1).
 - **Rewards only for real events.** "+XP" reads the commit's XP ledger
   (`LedgerChange.granted`, reason `habitCompleted`) for the habit tapped;
   the burst is part of the existing celebration cards, which are queued
@@ -1019,7 +1053,9 @@ added.
 - **Reduced motion.** When the platform disables animations, every
   duration is zero and every decorative effect is skipped: state appears
   at once, all information (labels, values, cards, XP in the level bar)
-  is the same.
+  is the same. Turned on while an effect runs, the app's own effects
+  jump to their final state and stop; turned off again, nothing replays
+  (§ 28.2).
 
 ### 27.4 Supportive presentation (§ 8 of the addendum)
 
@@ -1141,6 +1177,8 @@ frames):
 | `05-journey.mp4` | Calendar and Path fading in; a past Minimum Day's sheet; back on Today, no replayed reveal |
 | `06-reduced-motion.mp4` | system animation scales at 0: Today at once, Weekly Review in place, the card without a burst and no "+XP", Journey switching in place |
 | `07-minimum-day.mp4`, `08-paused-arc.mp4` | cold starts on a Minimum Day and on a paused Arc |
+| `corrections/motion/09-f1-undo-mid-rise.mp4` | F1: Undo while "+15 XP" rises clears the chip in the frame the Undo is saved; a later completion rises in full (§ 28.4) |
+| `corrections/motion/10-f2-reduced-motion-mid-effect.mp4` | F2: the system animation scales set to 0 while the chip rises: the chip goes, the check and wash are final; then + under reduced motion (§ 28.4) |
 
 **Found and fixed from the recordings.** In the first take of the
 habit-feedback clip the "+XP" chip rose 32 dp above its card and, on the
@@ -1174,11 +1212,258 @@ another file is named.
 |---|---|---|---|---|
 | M1 | Shared motion behavior is consistent across changed screens | **PASS** | "the new tokens follow the motion guidance"; "WinterMotion zeroes every duration and stops decorative motion when the platform asks"; "screens take their curves and durations from the tokens" (a source scan: no `Curves.*` outside the tokens, every `duration:` from `context.motion`, `WinterDurations` or a value derived from them, except the two SnackBars' display times); "every platform keeps its default page transition" | durations are design choices within or next to the addendum's ranges (§ 27.2), not measured perception |
 | M2 | Habit completion and numeric progress give meaningful feedback without changing tracking | **PASS** | "a saved completion draws the check and washes the card; Undo clears both and stores the revert"; "+ updates the line in place with a swell and fills the badge; − dips it; the stored value is as without motion"; "a completed card keeps every text colour readable on its wash (4.5:1 or more)"; C11's tracking call-site test and § 19 unchanged; Phase 10B "an ordinary + updates the label in place" passes | — |
-| M3 | XP, milestone, level-up and achievement effects occur only for their actual events | **PASS** | "\"+15 XP\" rises only from a completion that granted XP; a step, a decrement and an Undo show none"; "a Perfect Day gets its card and burst; an ordinary completion gets neither"; the celebration tests of Phases 2, 3, 7, 10B and 10C unchanged and passing | no milestone celebration exists (deferred, § 27.7); the milestone bar shows saved progress only |
+| M3 | XP, milestone, level-up and achievement effects occur only for their actual events | **PASS** | "\"+15 XP\" rises only from a completion that granted XP; a step, a decrement and an Undo show none"; F1 (§ 28.1): a revoked award clears its own chip mid-rise, other habits' chips stay, a failed Undo clears nothing, the notifier reads only the ledger; "a Perfect Day gets its card and burst; an ordinary completion gets neither"; the celebration tests of Phases 2, 3, 7, 10B and 10C unchanged and passing | no milestone celebration exists (deferred, § 27.7); the milestone bar shows saved progress only |
 | M4 | Rebuilding, navigating, resuming or opening historical data never duplicates a celebration | **PASS** | "after a Perfect Day: tabs, a resume, a relaunch and past days replay nothing"; "opening a day that is already done draws its checks and fills as they are, with no reveal of rewards"; "Today's reveal plays once per app session: not again on a tab change, a refresh or a provider update"; 12G "launching, refreshing and crossing midnight on completed habits play nothing" | a new app session plays Today's reveal again (by design: it is not a reward) |
-| M5 | Reduced motion is verified by automated tests | **PASS** | "Today: no reveal, checks and lines change at once, no \"+XP\" rise, no press feedback; nothing keeps ticking"; "a celebration appears without its burst; Journey switches views and a page opens in place"; M1's "WinterMotion zeroes every duration…"; the earlier reduced-motion tests (`winter_scene_test.dart`, `phase3`, `phase7_accessibility`, `phase10b`, `phase11b_hydration`, `weekly_review_screen`, `arc_calendar`) unchanged and passing | also observed on the emulator with the system animation scales at 0 (`06-reduced-motion.mp4`) |
-| M6 | Rapid taps, Undo, decrement and failed operations stay correct while animations run | **PASS** | "rapid + and − taps mid-animation are all applied in order"; "Undo tapped while the check is still drawing reverts it"; "a failed save shows its message and no success: no check, no wash, no \"+XP\""; the earlier rapid-tap tests (`phase10a`, `phase10b`, `day_one_flow`, `completion_sound_flow`) unchanged and passing | — |
+| M5 | Reduced motion is verified by automated tests | **PASS** | F2 (§ 28.2): reduced motion turned on mid-effect for Today's reveal, a completion (check, wash, badge, pulse, "+XP"), a celebration burst and Journey's view fade, then off again with no replay; "Today: no reveal, checks and lines change at once, no \"+XP\" rise, no press feedback; nothing keeps ticking"; "a celebration appears without its burst; Journey switches views and a page opens in place"; M1's "WinterMotion zeroes every duration…"; the earlier reduced-motion tests (`winter_scene_test.dart`, `phase3`, `phase7_accessibility`, `phase10b`, `phase11b_hydration`, `weekly_review_screen`, `arc_calendar`) unchanged and passing | also observed on the emulator with the system animation scales at 0 (`06-reduced-motion.mp4`) |
+| M6 | Rapid taps, Undo, decrement and failed operations stay correct while animations run | **PASS** | F1's Undo (card and SnackBar), decrement and failed-Undo tests, each while the 900 ms chip is still rising (§ 28.1); "rapid + and − taps mid-animation are all applied in order"; "Undo tapped while the check is still drawing reverts it"; "a failed save shows its message and no success: no check, no wash, no \"+XP\""; the earlier rapid-tap tests (`phase10a`, `phase10b`, `day_one_flow`, `completion_sound_flow`) unchanged and passing | — |
 | M7 | No animation blocks navigation, delays logging or adds background activity | **PASS** | "taps work during Today's reveal and a celebration" (a tap on This week opens the review mid-reveal; the Journey tab opens under a bursting card); "once Today settles nothing animates, and no timer was added" (no ticker active after settling; `Timer` only in the two files that had it); the ambient loop's existing stop conditions unchanged | — |
-| M8 | Visual motion evidence through sanitized recordings or equivalent | **PASS** | eight sanitized recordings and their frame sheets (§ 27.6); the device state read back after each | emulator recordings; behaviour and order, not timing; no physical device |
+| M8 | Visual motion evidence through sanitized recordings or equivalent | **PASS** | eight sanitized recordings and their frame sheets (§ 27.6); the device state read back after each; two more for F1 and F2 on the corrections build (§ 28.4) | emulator recordings; behaviour and order, not timing; no physical device |
 | M9 | No unacceptable rendering-performance regression in the qualified environment | **PASS** (emulator) | § 27.5: profile frame timings, three runs per tree plus one on the final head; cold launch, 16 launches per tree | disposable emulator only (Impeller OpenGLES on the host GPU); two long frames in the first run, not reproduced in three later runs; no physical-device qualification |
 | M10 | Owner signs off the motion and emotional-engagement experience | **PENDING OWNER** | §§ 27.1–27.7, the recordings (§ 27.6) | not reviewed by the owner; not marked passed |
+
+## 28. Final motion and layout corrections (F1–F3)
+
+A final review of PR #37 at `49356ea` found three defects. Each is fixed
+here without redesigning the motion system and without any domain,
+tracking, XP, persistence, schema, dependency or version change
+(`git diff --stat 49356ea -- lib/domain lib/data lib/core lib/app
+pubspec.yaml pubspec.lock android ios` is empty). The deferrals of
+§ 27.7 stay deferred.
+
+| Commit | Change |
+|---|---|
+| `0cad63e` | F1: cancel the "+XP" chip when its award is revoked |
+| `84deaf9` | F2: settle running animations when reduced motion turns on |
+| `828b2aa` | F3: give setup names and chapter headings the room they need |
+| `45065d8` | the 16 regression tests (`test/features/phase13c_corrections_test.dart`) |
+| `11415bf` | F3: show chapter titles and status lines in full (found on the device while qualifying F3) |
+
+### 28.1 F1: a revoked award cancels its "+XP"
+
+**Defect.** The chip read only the commit's granted XP. An Undo or a
+decrement that revoked the award while the 900 ms rise was still
+playing left "+15 XP" rising over a card that no longer had it.
+
+**Fix** (`lib/features/today/xp_gain.dart`, `today_screen.dart`). Today
+already passes each **successful** commit's ledger change to the chip
+notifier (it runs only on `ActionSuccess`). The notifier, now
+`settled(LedgerChange)`, records both the habit-completion awards the
+commit granted and the ones it **revoked** (`LedgerChange.revoked`,
+reason `habitCompleted`), per habit id. A habit's `XpGainFloat` plays
+when its id is among the grants and, when its id is among the
+revocations, stops its controller and removes its chip at once. Other
+habits' chips are untouched. A failed save produces no ledger change,
+so it revokes nothing. The XP itself is unchanged: it was already
+reverted by the ledger, and the level bar and count roll to the saved
+value as before.
+
+**Tests** (group "F1: revoked XP cancels its \"+XP\""). Each revocation is
+made while the chip is still rising (asserted visible, then revoked well
+inside the 900 ms; never by `pumpAndSettle` first):
+
+| Test | Shows |
+|---|---|
+| "Undo while the chip rises clears it at once; the saved XP is back to zero; a later completion shows its new award" | the card's Undo mid-rise: chip gone while the rise would still be running (under 600 ms of the 900 ms), and not back in the next 50 frames, stored XP 0, the completion reverted; completing again rises "+15 XP" anew |
+| "the snack bar's Undo clears it too" | the SnackBar's Undo path, tapped 250 ms after it appears with the chip still rising |
+| "a decrement that revokes a numeric award clears its chip; another habit keeps its own" | No Junk Food and Water (its 8th glass) both rising; Water's − below target revokes Water's award: only Water's chip goes (< 600 ms), No Junk Food's keeps rising; stored XP 15 |
+| "a revocation of another habit leaves a rising chip alone" | revoking habit A never clears habit B's chip |
+| "a failed Undo revokes nothing: the chip plays on and the completion and its XP stay saved" | the repository's write fails on Undo: the failure message, the chip still rising, the completion and its XP stored |
+| "the notifier reads grants and revocations from the ledger only" | unit test: grants, revocations, non-completion reasons ignored, a grant and revocation of the same habit in one commit counts as a grant, an empty change emits nothing |
+
+### 28.2 F2: reduced motion turned on while an effect runs
+
+**Defect.** A running `AnimationController` keeps the duration it
+started with, so turning on the platform's reduced motion (Android's
+animation scales at 0) mid-effect let the reveal, the check, the
+"+XP" rise, the pulse, the burst and the Journey fade play to their
+end. `TweenAnimationBuilder` behaves the same.
+
+**Fix** (`lib/shared/widgets/reduced_motion.dart`, new):
+- `ReducedMotionSettle`, a `State` mixin, depends on the motion setting
+  and calls the state's `settleForReducedMotion()` once each time it
+  turns **on**. Each user jumps to its final state and stops its
+  controller: `TodayEntrance` (content fully visible), `DrawnCheck` (the
+  saved checked / unchecked state), `ValuePulse` (scale 1),
+  `XpGainFloat` (chip removed), `CelebrationBurst` (finished, so nothing
+  drawn) and Journey's view fade (the selected view fully visible).
+  Turning motion back **off** calls nothing, so nothing replays.
+- `SettlingTweenBuilder`, a `TweenAnimationBuilder` that also jumps to
+  its end when its duration becomes zero mid-run, replaces every
+  `TweenAnimationBuilder` in `lib/` (card wash, badge fill, progress bars
+  and ring, level bar count, scene light, milestone flags, celebration
+  card, Summary and Share). Behaviour with motion on is unchanged.
+
+Accessibility behaviour is unchanged: no widget leaves the tree or the
+semantics tree; every label and value is the same in both states (the
+tests check the labels and `expectA11yGuidelines` passes).
+
+**Tests** (group "F2: reduced motion turned on mid-effect"). Each starts
+the effect, pumps part of it, switches
+`accessibilityFeaturesTestValue` to `disableAnimations` (which notifies
+the app as the platform would), checks the final state in the **next
+frame**, then checks that no ticker remains (where the effect began with
+a tap, after the 617 ms ink sparkle Flutter's own `InkWell` starts, and
+through the widgets' own `animating` flags), then turns motion back on
+and checks nothing replays:
+
+| Test | Shows |
+|---|---|
+| "Today's reveal: the content is in full at once and its ticker stops; turning motion back on replays nothing" | 80 ms into the reveal: hero and habits at opacity 1 in the next frame and still, no ticker; none started when motion returns |
+| "a completion: the check, wash and badge show their saved state at once, the \"+XP\" chip and pulse stop; no replay later" | Water's + mid-pulse: scale 1 and the badge at 1/8 at once; No Junk Food's completion mid-draw: check drawn, wash at its end, chip gone, controllers idle, completion stored; with motion back on, 30 frames replay nothing; an Undo under reduced motion reverts at once |
+| "a celebration's burst disappears at once and never comes back" | a Perfect Day card 100 ms into its burst: the burst stops, no ticker remains, the card stays; with motion back on it doesn't replay |
+| "Journey shows the selected view in full at once" | Path → Calendar 60 ms into the fade: Calendar at opacity 1 at once; no replay when motion returns |
+
+### 28.3 F3: Habit Setup tiles and Journey chapter cards at 360 dp
+
+**Setup tile defect.** At 360 dp the tile's single row (drag handle,
+icon, name, options menu, switch) left a long one-word name too little
+width, so "Meditation" broke as "Meditatio / n", even at 1×.
+
+**Fix** (`habit_toggle_tile.dart`). The tile measures its name's widest
+word with the tile's own text style and scale. If the word fits in the
+room the one-row arrangement leaves (the row minus the icon, the gap and
+`rowControlsWidth`: the 48 dp menu plus Material 3's 60 dp switch, pinned
+by a test), and the text isn't large, the tile is laid out exactly as
+before. Otherwise the name and details get the full width, beside the
+icon where the word fits there, else under it, and the menu and switch
+follow on their own row, aligned to the end. Order, drag handles,
+selection, labels, focus rings and 48 dp targets are unchanged;
+`HabitIcon.extent` names the icon's 46 dp.
+
+**Chapter card defect.** The heading ("CHAPTER 2 · DAYS 15–30") was one
+line with an ellipsis in a row of fixed height, so at 2× it read
+"CHAPTER 2 · …" (the screen reader heard it in full). On the device,
+while F3 was being checked, the status ("10 of 14 full days") was also
+seen cut short at 2×.
+
+**Fix** (`journey_path.dart`). The heading, title and status wrap
+without a line limit; a word joiner keeps "15–30" together. The chapter
+row's height is measured (`_ChapterRow.extentFor`) from the heading,
+title and the tallest of the status lines a chapter can show, at the
+card's width and the current text scale, and is never below v1.3's
+104 dp. The path's fixed per-kind extents (which keep "today" centred
+and the lazy list cheap) take that height through
+`JourneyPath.layoutOf`. At 1× where the heading fits, the row is 104 dp
+as before.
+
+**Tests** (group "F3: layout corrections"):
+
+| Test | Shows |
+|---|---|
+| "Habit Setup at 360 dp, 1× / 2×: every habit name wraps only between words; handles, switches, menus and targets unchanged" (2 tests) | the actual tiles of the setup list, up to 12 templates scrolled into view: every word on one line, the name's width at least its widest word (or the whole body), drag handle ≥ 48 dp, switch and menu present; Meditation's switch toggles and its menu opens; `expectA11yGuidelines` |
+| "the one-row arrangement reserves exactly the menu and switch's width" | `rowControlsWidth` equals the rendered menu + switch |
+| "Meditation gets one row only where its name fits: on a wide screen it keeps the one-row arrangement" | the adaptive rule does not change wide layouts |
+| "Journey at 360 dp and 2× text: every chapter heading, title and status is in full, wrapped between words, inside a card its row fits" | the lazily built chapter cards 1–6, scrolled into view in both directions: heading on more than one line, no text exceeds its lines, no word broken, the card inside its row |
+| "at 1× the chapter rows keep their v1.3 height where the heading fits on one line" | row 104 dp, heading one line |
+
+**Widget-test font.** Flutter's test font draws every glyph as a square,
+far wider than Roboto. At 2× "Meditation" is wider than the whole tile
+in it, so the 2× setup test accepts a word wider than its line (and
+checks every other word); and the Journey path's Base Camp row (a fixed
+112 dp, untouched by F3) overflows in it, so the Journey test filters
+that one row's overflow report while it scrolls. Both are checked on the
+device instead (§ 28.4): Roboto keeps "Meditation" whole and Base Camp
+fits (§ 24 item 21).
+
+**Mutation check.** Each fix was reverted in turn on a scratch copy and
+the new tests run: ignoring revocations (3 failures), clearing every
+chip on any revocation (2), treating a failed save as a revocation (1),
+disabling the settle mixin (4), disabling the tween settle (1), forcing
+the one-row tile (1), unmeasured chapter rows (1). None passed.
+
+### 28.4 Device evidence
+
+Disposable AVD `NextRep13CF_API36` (API 36, 1080 × 2400 at 480 dpi,
+360 × 800 dp, gesture navigation), synthetic data only (the § 17 fixture:
+Day 19 of a Rolling Arc, fixed clock), a profile build of `11415bf`
+with the same temporary, never-committed qualification entrypoint:
+`~/nextrep-qualification/phase13c/corrections/corrections-qual-profile.apk`,
+SHA-256 `f51084bbd2550d2013b9f138c8ab60df075723ce2cc38b077d177b5455b09494`.
+Files under `~/nextrep-qualification/phase13c/corrections/` (its
+`README.md` lists them):
+
+| Files | Observed |
+|---|---|
+| `01-setup-1x-top`, `01b-setup-1x-mid`, `02-setup-1x-end` | 1×: short names keep the one-row tile; **"Meditation" on one line**, its menu and switch under it at the end |
+| `02b-setup-1x-meditation-menu` | Meditation's options menu opens from the new position |
+| `03`, `04`, `05-setup-2x-*` | 2×: every name whole, wrapped between words; handles, switches and menus present |
+| `10-journey-2x-today`, `11-journey-2x-chapter2` | 2×: **"CHAPTER 2 · / DAYS 15–30"** wraps in full, the card taller to fit |
+| `12-journey-2x-chapter1`, `12b-journey-2x-chapter1-card` | 2×: Chapter 1's heading, title and "10 of 14 full / days" in full |
+| `13-journey-2x-basecamp` | 2×: the Base Camp row fits on the device |
+| `14`, `15`, `16-journey-1x-*` | 1×: one-line headings, rows as in v1.3 |
+| `motion/09-f1-undo-mid-rise.mp4` | F1: "+15 XP" visible at 2.1–2.3 s; Undo saved at 2.4 s and the chip gone in that frame; a later completion rises in full (about 6.5–7.3 s) |
+| `motion/10-f2-reduced-motion-mid-effect.mp4` | F2: the chip rising at 2.1–2.3 s; animation scales set to 0 at 2.4 s; the chip gone and the check and wash final in the next captured frame; then + under reduced motion changes at once |
+| `motion/frames/09-…`, `10-…` | contact sheets of the two clips' frames |
+
+Images from builds before the final F3 commit are kept in
+`superseded/`, not used as evidence. Landscape was not re-captured
+(`wm size` didn't rotate the app); the wide-screen widget test covers
+the one-row case. The emulator's font and animation scales were
+restored afterwards. Recordings show behaviour and order, not timing.
+
+### 28.5 Performance recheck
+
+The same frame-timing test (§ 27.5; unchanged between the trees) ran
+three times per tree on the corrections AVD, alternating the reviewed
+head `49356ea` (in a temporary worktree, removed afterwards) and the
+corrections `11415bf`, profile builds with the same toolchain. All six
+runs passed. Percentiles are pooled over the three runs' frames. Raw
+output and `summary.md`:
+`~/nextrep-qualification/phase13c/corrections/perf/`.
+
+**The host was heavily loaded** throughout (load average 9.5–12:
+another emulator and endpoint-security scanning), so raster time was
+about 40 ms per frame for every flow on **both** trees (about 16 ms in
+§ 27.5's runs), and fewer frames were produced per flow. Compare the
+two trees with each other, not with § 27.5.
+
+| Flow | Tree | Runs | Frames (per run) | Build avg / p90 / p99 / worst (ms) | Raster avg / p90 / p99 / worst (ms) | Build > 16.7 ms | Raster > 16.7 ms | Frames > 100 ms total |
+|---|---|---|---|---|---|---|---|---|
+| `open_today` | base `49356ea` | 3 | 57/64/67 | 1.21 / 2.19 / 10.85 / 11.9 | 42.65 / 60.82 / 119.97 / 157.0 | 0 (0.0 %) | 181 (96.3 %) | 4 |
+| `open_today` | final `11415bf` | 3 | 66/68/63 | 1.30 / 2.40 / 10.66 / 14.6 | 39.38 / 56.26 / 66.40 / 81.8 | 0 (0.0 %) | 186 (94.4 %) | 0 |
+| `log_habits` | base `49356ea` | 3 | 1292/1306/1351 | 0.98 / 1.75 / 4.57 / 21.3 | 36.20 / 46.60 / 67.43 / 119.2 | 6 (0.2 %) | 3841 (97.3 %) | 4 |
+| `log_habits` | final `11415bf` | 3 | 1323/1359/1361 | 0.90 / 1.64 / 3.62 / 18.5 | 35.37 / 45.74 / 61.98 / 111.7 | 3 (0.1 %) | 3936 (97.4 %) | 2 |
+| `journey` | base `49356ea` | 3 | 208/205/214 | 0.78 / 1.14 / 8.02 / 24.6 | 38.10 / 44.84 / 63.44 / 90.1 | 3 (0.5 %) | 619 (98.7 %) | 0 |
+| `journey` | final `11415bf` | 3 | 214/195/221 | 0.73 / 1.12 / 5.58 / 23.3 | 37.10 / 43.43 / 55.90 / 72.9 | 3 (0.5 %) | 625 (99.2 %) | 0 |
+| `scroll_today` | base `49356ea` | 3 | 167/169/177 | 0.35 / 0.49 / 1.60 / 9.5 | 40.91 / 58.11 / 73.38 / 101.1 | 0 (0.0 %) | 504 (98.2 %) | 1 |
+| `scroll_today` | final `11415bf` | 3 | 164/171/171 | 0.33 / 0.53 / 1.45 / 4.3 | 40.86 / 57.40 / 71.52 / 100.5 | 0 (0.0 %) | 500 (98.8 %) | 1 |
+
+Reading it: build (UI-thread) time is unchanged or lower on the final
+tree (averages 0.33–1.30 ms; 9 of 5,277 frames over budget on the base,
+6 of 5,376 on the final tree). Raster time is the same within noise, and
+the final tree has no more long frames (4 → 0 over 100 ms opening Today,
+4 → 2 while logging, 1 → 1 scrolling). The corrections add work only at
+layout (the tile's word measurement; the chapter row's text measurement
+once per path layout) and when reduced motion turns on; neither shows
+in these flows. **M9 stays PASS (emulator)**, with § 27.5's limits.
+
+### 28.6 Test results
+
+Run on the final code (`11415bf`, plus this record and a comment
+fix in the new test file) with the same local script as § 22:
+
+| Step | Result |
+|---|---|
+| `dart format --set-exit-if-changed .` | 459 files, 0 changed |
+| `flutter analyze` | **No issues found** |
+| `flutter test` (whole suite) | **2,929 passed, 0 failed, 0 skipped** (2,913 before the corrections + the 16 tests of `phase13c_corrections_test.dart`) |
+| JVM (`:app:testDebugUnitTest`) | **87 passed**, 0 failed, 0 errors, 0 skipped |
+| Profile frame timings (device) | 6 runs, all passed (§ 28.5) |
+| Invariants | `git diff --stat 49356ea -- lib/domain lib/data lib/core lib/app pubspec.yaml pubspec.lock android ios integration_test` empty: no domain, tracking, XP, persistence, schema, dependency, permission, native or version change |
+
+CI on the final head is recorded in the PR.
+
+**Historical tests changed by the corrections:** two, listed in § 22's
+table with their reasons: `design_system_source_test.dart` lost three
+exceptions that no longer match anything (the scan is stricter), and
+`journey_ended_arc_test.dart`'s position helper reads the path's own
+layout. No expectation was weakened, no timeout raised and no test
+removed. The 21 motion tests of § 27 pass unchanged.
+
+### 28.7 Gate and matrices after the corrections
+
+C1–C11 and M1–M9 stay **PASS**, with the added evidence above (§ 20,
+§ 27.8). C12 now also has the F3 tests and device images. **C13 and M10
+remain PENDING OWNER**, and every Gate 13C decision (C-G1–C-G12)
+remains PENDING OWNER (§ 26). Limitations 15 and 16 are fixed; items
+21–23 are new (§ 24). The PR stays open and unmerged.
