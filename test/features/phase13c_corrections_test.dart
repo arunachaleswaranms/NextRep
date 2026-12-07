@@ -841,10 +841,9 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('Journey at 360 dp and 2× text: every chapter heading is in '
-        'full, wrapped between words, inside a card its row fits', (
-      tester,
-    ) async {
+    testWidgets('Journey at 360 dp and 2× text: every chapter heading, '
+        'title and status is in full, wrapped between words, inside a card '
+        'its row fits', (tester) async {
       _phone(tester, text: 2);
       // The Base Camp row below Chapter 1 (v1.3, a fixed 112 dp) overflows
       // in the test font's square glyphs at 2×; it is checked on the
@@ -906,13 +905,19 @@ void main() {
           lessThanOrEqualTo(rowRect.bottom),
           reason: '$n',
         );
-        final title = find.descendant(
+        // The title and the status too: in full, inside the card.
+        final lines = find.descendant(
           of: find.ancestor(of: heading, matching: find.byType(Column)).first,
-          matching: find.byType(Text),
+          matching: find.byType(RichText),
         );
-        for (final text in title.evaluate()) {
-          final r = tester.getRect(find.byWidget(text.widget));
-          expect(r.bottom, lessThanOrEqualTo(cardRect.bottom), reason: '$n');
+        expect(lines, findsNWidgets(3));
+        for (final line in lines.evaluate()) {
+          final paragraph = line.renderObject! as RenderParagraph;
+          final what = '${paragraph.text.toPlainText()} (chapter $n)';
+          expect(paragraph.didExceedMaxLines, isFalse, reason: what);
+          expect(paragraph.maxLines, isNull, reason: what);
+          final r = tester.getRect(find.byWidget(line.widget));
+          expect(r.bottom, lessThanOrEqualTo(cardRect.bottom), reason: what);
         }
         ensureSemantics.dispose();
       }

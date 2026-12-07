@@ -134,6 +134,18 @@ class JourneyPath extends StatefulWidget {
 
   final JourneyOverview journey;
 
+  /// Where everything sits for [days] in a [width] wide path, at the text
+  /// size of [context]: the layout the path itself uses.
+  static JourneyPathLayout layoutOf(
+    BuildContext context,
+    List<JourneyDay> days,
+    double width,
+  ) => JourneyPathLayout(
+    days,
+    textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
+    minChapterExtent: _ChapterRow.extentFor(context, width),
+  );
+
   @override
   State<JourneyPath> createState() => _JourneyPathState();
 }
@@ -150,15 +162,10 @@ class _JourneyPathState extends State<JourneyPath> {
   @override
   Widget build(BuildContext context) {
     final journey = widget.journey;
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final layout = JourneyPathLayout(
-          journey.days,
-          textScale: textScale,
-          minChapterExtent: _ChapterRow.extentFor(context, width),
-        );
+        final layout = JourneyPath.layoutOf(context, journey.days, width);
         final todayIndex = journey.days.indexWhere((d) => d.isToday);
         // The walked trail ends at today's marker, or at the summit once
         // over. A season joined late is only walked from the day the user
@@ -604,9 +611,21 @@ class _ChapterRow extends StatelessWidget {
         ?.copyWith(color: started ? colors.textPrimary : colors.textSecondary);
   }
 
+  /// Every status line [chapter]'s card can show, at its widest: a count
+  /// with as many digits as the chapter has days, before joining, or not
+  /// yet started.
+  static List<String> _statuses(JourneyChapter chapter) {
+    final days = chapter.lastDay - chapter.firstDay + 1;
+    return [
+      '$days of $days full days',
+      'Before you joined',
+      'Starts on Day ${chapter.firstDay}',
+    ];
+  }
+
   /// The row height that fits the tallest chapter card at this text size
-  /// in a [width] wide path: every heading in full, wrapped, plus the
-  /// title and the status line.
+  /// in a [width] wide path: its heading, title and status, each in full
+  /// and wrapped between words.
   static double extentFor(BuildContext context, double width) {
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
@@ -615,13 +634,11 @@ class _ChapterRow extends StatelessWidget {
       0.0,
       cardWidth(width) - _padding.horizontal - 2 * _border,
     );
-    double heightOf(String text, TextStyle? style, {int? maxLines}) {
+    double heightOf(String text, TextStyle? style) {
       final painter = TextPainter(
         text: TextSpan(text: text, style: base.merge(style)),
         textDirection: direction,
         textScaler: scaler,
-        maxLines: maxLines,
-        ellipsis: maxLines == null ? null : '…',
       )..layout(maxWidth: textWidth);
       final height = painter.height;
       painter.dispose();
@@ -633,12 +650,10 @@ class _ChapterRow extends StatelessWidget {
     for (final chapter in JourneyChapter.values) {
       final height =
           heightOf(heading(chapter), _headingStyle(context, true)) +
-          heightOf(
-            chapterTitle(chapter),
-            _titleStyle(context, true),
-            maxLines: 1,
-          ) +
-          heightOf('0 of 16 full days', text.bodySmall, maxLines: 1);
+          heightOf(chapterTitle(chapter), _titleStyle(context, true)) +
+          _statuses(chapter)
+              .map((s) => heightOf(s, text.bodySmall))
+              .reduce(math.max);
       tallest = math.max(tallest, height);
     }
     return (tallest + _padding.vertical + 2 * _border + 2 * _margin)
@@ -693,21 +708,11 @@ class _ChapterRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // In full, on as many lines as it needs (F3); the row is tall
-            // enough for it (extentFor).
+            // Each in full, on as many lines as it needs (F3); the row is
+            // tall enough for them (extentFor).
             Text(heading(chapter), style: _headingStyle(context, started)),
-            Text(
-              chapterTitle(chapter),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _titleStyle(context, started),
-            ),
-            Text(
-              status,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodySmall,
-            ),
+            Text(chapterTitle(chapter), style: _titleStyle(context, started)),
+            Text(status, style: text.bodySmall),
           ],
         ),
       ),

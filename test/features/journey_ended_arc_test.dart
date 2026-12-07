@@ -75,9 +75,20 @@ double _offset(WidgetTester tester) => tester
     .position
     .pixels;
 
-/// The offset that centres challenge day [day] of [journey].
-double _offsetOfDay(JourneyOverview journey, int day, double viewport) {
-  final layout = JourneyPathLayout(journey.days);
+/// The offset that centres challenge day [day] of [journey], in the layout
+/// the path on screen uses (Phase 13C: its chapter rows fit their cards).
+double _offsetOfDay(
+  WidgetTester tester,
+  JourneyOverview journey,
+  int day,
+  double viewport,
+) {
+  final path = find.byType(JourneyPath);
+  final layout = JourneyPath.layoutOf(
+    tester.element(path),
+    journey.days,
+    tester.getSize(path).width,
+  );
   return layout.offsetToShow(layout.indexOfDay(day), viewport);
 }
 
@@ -123,7 +134,7 @@ void main() {
       partial: {day40},
     );
     final viewport = await _show(tester, ended);
-    expect(_offset(tester), _offsetOfDay(ended, 40, viewport));
+    expect(_offset(tester), _offsetOfDay(tester, ended, 40, viewport));
     expect(
       find.bySemanticsLabel(
         RegExp(r'^Day 40\. Partial, \d+ percent complete\.$'),
@@ -139,7 +150,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     final active = _journey(rollingArc(start), day40, partial: {day40});
     await _show(tester, active);
-    expect(_offset(tester), _offsetOfDay(active, 40, viewport));
+    expect(_offset(tester), _offsetOfDay(tester, active, 40, viewport));
     expect(
       find.bySemanticsLabel(
         RegExp(r'^Day 40\. Today\. \d+ percent complete\.$'),
@@ -163,7 +174,7 @@ void main() {
       final viewport = await _show(tester, ended);
       expect(
         _offset(tester),
-        _offsetOfDay(ended, 92, viewport),
+        _offsetOfDay(tester, ended, 92, viewport),
         reason: '$today',
       );
       expect(find.bySemanticsLabel('Day 92. Perfect Day.'), findsOneWidget);
