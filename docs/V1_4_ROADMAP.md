@@ -262,6 +262,10 @@ not production qualification:
 - Exit: the 13C acceptance criteria of the UI spec; the layout sweep
   extended; emulator check at 2× / 360 dp and landscape; CI green;
   review; owner copy sign-off; merge.
+- Addendum (requested by the owner after the 13C PR opened): a motion
+  and emotional-engagement layer within the same boundaries, criteria
+  M1–M10, including the owner's motion sign-off (M10); recorded in
+  [PHASE_13C.md § 27](PHASE_13C.md#27-motion-and-emotional-engagement-addendum).
 
 ### 13D: settings simplification and contextual help
 
@@ -422,7 +426,7 @@ Choosing it is an owner decision at Gate 13E1 or Gate 13E3.
 | **13A** | after this PR's independent review | the fifteen decisions G1–G15 and their sub-decisions (G2a, G7a, G7b, G10b) of [PHASE_13A.md § M](PHASE_13A.md#m-gate-13a-owner-decisions); merge |
 | **13B** | end of 13B | components and tokens; merge |
 | **13E1** | end of 13E1 | separate verdicts for the Arc Progress widget (RO1–RO9) and interactive logging (Q1–Q15); the fallback if NO-GO; the final widget component list; merge |
-| **13C** | end of 13C | screen copy and layout sign-off; merge |
+| **13C** | end of 13C | screen copy and layout sign-off; motion sign-off (M10); merge |
 | **13D** | end of 13D | Settings hub, removed and moved explanations, Focus Guard wording; merge |
 | **13E2** | end of 13E2 | widget layouts and privacy on the emulator (physical checks are stage R, in 13H); merge |
 | **13E3** | end of 13E3 | the interactive widget or its fallback; **Weekly Focus in v1.4.0 or v1.5**; merge |

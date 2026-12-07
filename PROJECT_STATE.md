@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-06 (Phase 13E1 merged; Phase 13C proposed, PR open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-07 (Phase 13E1 merged; Phase 13C proposed with its motion addendum, PR open). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -27,7 +27,8 @@ Hydration **GO** for 13E3 on spec revision 5. These are feasibility
 verdicts, not qualification. The owner then authorized **Phase 13C**
 (core screen UI/UX redesign) only. **Phase 13C is proposed** (branch
 `phase/13c-v1.4-core-ui-ux`, PR open, not merged), awaiting Gate 13C:
-copy sign-off (C13) and decisions C-G1–C-G11 are pending the owner. No
+copy sign-off (C13), motion sign-off (M10) and decisions C-G1–C-G12 are
+pending the owner. No
 other v1.4 phase is authorized. v1.4.0 is not published._
 
 | | |
@@ -129,17 +130,28 @@ PROPOSED** (PR open, not merged).
   Review, Insights, Journal, History, Achievements, Summary (Insights
   link) and Share. Presentation, copy and navigation between existing
   routes only.
+- **Motion addendum (owner-requested, § 27):** shared motion tokens and
+  curves; Today's one-off opening reveal; completion feedback (press,
+  drawn check, card wash, + / − pulse, badge fill); a "+XP" chip only on
+  an actual award; a burst on the existing celebration cards; a bar
+  toward the next milestone; Journey's view fade and marker press; pages
+  open in place under reduced motion. All after the save, never
+  replayed, off under reduced motion; Flutter APIs only, no new timer.
 - **Unchanged:** rules, stored values, routes, Today's tracking calls,
+  celebration eligibility,
   dependencies, permissions (7), components (19), signing, version
   `1.3.0+4`, schema v7, backup format 4 (readers 1–4), 32 achievements.
 - **Results:** C1–C12 PASS (C4 for 13C's scope, E32 kept as a recorded
   conflict); **C13 PENDING OWNER**. R1 (13C part) and R2–R5 PASS; R1
-  for the settings-screen tiles is 13D's. 2,892 Flutter tests and 87 JVM
-  tests pass; analyze clean; debug, release and iOS simulator builds.
-  Emulator evidence at 2× / 360 dp, landscape, 3-button navigation, high
-  contrast and with a hardware keyboard, kept outside the repository.
-  Physical TalkBack NOT RUN (not authorized).
-- **Gate 13C:** decisions C-G1–C-G11, all **PENDING OWNER**
+  for the settings-screen tiles is 13D's. M1–M9 PASS (M9 on a disposable
+  emulator in profile mode: no frame-timing or cold-launch regression);
+  **M10 PENDING OWNER**. 2,913 Flutter tests and 87 JVM tests
+  pass; analyze clean; debug, release and iOS simulator builds. Emulator
+  evidence at 2× / 360 dp, landscape, 3-button navigation and high
+  contrast, plus eight motion recordings, kept outside the repository.
+  Physical TalkBack and physical-device performance NOT RUN (not
+  authorized).
+- **Gate 13C:** decisions C-G1–C-G12, all **PENDING OWNER**
   ([§ 26](docs/PHASE_13C.md#26-gate-13c-owner-decisions)). No Phase 13D
   work is authorized.
 

@@ -10,9 +10,15 @@ criteria. It changes presentation, copy and navigation between existing
 routes only. No rule, stored value, route path, tracking call,
 dependency, permission, native component or version changes.
 
+The owner then extended the phase with a **motion and
+emotional-engagement layer** (§ 27, criteria M1–M10): Today's opening
+reveal, completion feedback, reward effects for the existing celebration
+events and smoother Journey transitions, all after the save and all off
+under reduced motion. It is presentation only, like the rest of 13C.
+
 **Status: PROPOSED** (branch `phase/13c-v1.4-core-ui-ux`; PR open, not merged).
-Gate 13C is pending: C13 (copy sign-off) and every Gate 13C decision
-(C-G1–C-G11) are PENDING OWNER. v1.4.0 is not released.
+Gate 13C is pending: C13 (copy sign-off), M10 (motion sign-off) and every
+Gate 13C decision (C-G1–C-G12) are PENDING OWNER. v1.4.0 is not released.
 
 ## 1. Verified baseline
 
@@ -384,6 +390,7 @@ does not claim that every application-wide removal is complete.
 | Review Setup primary | "Continue to Start" | "Continue" |
 | Setup removal | removed at once | dialog "Remove Water Intake?" · Cancel · Remove |
 | Summary | — | "Insights" action |
+| Habit card, on an XP award (motion addendum, § 27) | — | a short-lived "+15 XP" chip (the awarded amount; not spoken: the SnackBar already says "… complete · +15 XP") |
 
 **C13: PENDING OWNER.** The owner has not reviewed this copy; nothing
 here is marked approved.
@@ -599,8 +606,10 @@ unscrolled list.
 
 The routing architecture is unchanged: `go_router`, the
 `StatefulShellRoute` with four tabs, every route path, redirect and
-notification destination (`lib/app/` is not modified; no route is
-added). Predictive back is not enabled. The navigation that changes is
+notification destination (`lib/app/router` and `lib/app` outside the
+theme are not modified; no route is added). The motion addendum changes
+only how a page enters under reduced motion (in place), through the
+theme (§ 27). Predictive back is not enabled. The navigation that changes is
 the brief's allowed list:
 
 | Change | Destination (existing route) | Evidence |
@@ -672,7 +681,7 @@ unless another file is named. Device images are under
 | C8 | Removing a habit in setup asks for confirmation (or offers Undo, if 13C proves the restore) | **PASS** (confirmation) | C8 group: "Cancel (or Back) keeps it; Remove removes only it, once…", "the dialog is labelled and its actions are 48 dp"; focus case in `phase13c_focus_test.dart`; device `75`, `75b`, `102`, `112`, `112b` (Escape) | Undo was not chosen (no restore proof needed) |
 | C9 | Today's "This week" line opens the current week's review; Journey remembers Path / Calendar until the app is closed | **PASS** | C9 "This week" group (Day 1, settled days only, singular, new week, last week, late Seasonal join, scheduled versus active pause; activation through semantics); C9 Journey group (tabs, pushed screens, new session; past Arcs keep their own choice) | — |
 | C10 | Summary links to Insights; its buttons follow DS2 | **PASS** | "C10: Summary links to Insights; its buttons are 48 or 56 dp"; device `80`–`82` | — |
-| C11 | **No rule, stored value or tracking call changes**: domain and repository tests unchanged; Today's actions reach `HabitTrackingService` exactly as before (call-site review in the PR) | **PASS** | § 19; "C11: + / − and the check reach the tracking service as before; Undo still reverts"; no file under `test/domain`, `test/data` or `test/core` changed; `lib/domain`, `lib/data`, `lib/core`, `lib/app` unchanged against `origin/main` (§ 23) | — |
+| C11 | **No rule, stored value or tracking call changes**: domain and repository tests unchanged; Today's actions reach `HabitTrackingService` exactly as before (call-site review in the PR) | **PASS** | § 19; "C11: + / − and the check reach the tracking service as before; Undo still reverts"; no file under `test/domain`, `test/data` or `test/core` changed; `lib/domain`, `lib/data`, `lib/core` unchanged against `origin/main`, and in `lib/app` only the theme's motion tokens and page transitions (§ 23, § 27) | — |
 | C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape) | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels), each confirmed on the device |
 | C13 | The owner signs off the copy | **PENDING OWNER** | § 14.2 lists every new and changed string | not reviewed by the owner; not marked passed |
 
@@ -708,24 +717,25 @@ The 13B design-system tests run unchanged in the full suite (§ 22).
 
 ## 22. Full automated test results
 
-Run on the final tree with a local script, kept outside the repository,
-that runs the CI steps in order. Results:
+Run on the final tree (after the motion addendum, at `15d4ca3` plus the
+documentation) with a local script, kept outside the repository, that
+runs the CI steps in order. Results:
 
 | Step | Result |
 |---|---|
 | `flutter pub get` | exit 0; `pubspec.yaml` and `pubspec.lock` unchanged |
-| `dart format --set-exit-if-changed .` | 448 files, 0 changed |
+| `dart format --set-exit-if-changed .` | 457 files, 0 changed |
 | `flutter analyze` | **No issues found** |
 | Completion sounds `--check` | exit 0 (6 files, unchanged) |
-| `flutter test` (whole suite) | **2,892 passed, 0 failed, 0 skipped** (baseline `cec64f4`: 2,702; the 190 added are the three 13C files) |
+| `flutter test` (whole suite) | **2,913 passed, 0 failed, 0 skipped** (baseline `cec64f4`: 2,702; the 211 added are the four 13C files: 190 in the first three, 21 motion tests) |
 | Design-system, layout, accessibility, domain, migration and backup, Focus Guard, Hydration Coach, setup, pause, restart, deletion, sharing and sound tests | inside the suite above, all passing |
 | `flutter build apk --debug` | built |
-| `flutter build apk --release` (CI fallback signing) | built, 68.4 MB |
+| `flutter build apk --release` (CI fallback signing) | built, 68.5 MB (68.4 MB before the motion addendum) |
 | JVM (`:app:testDebugUnitTest`) | **87 passed**, 0 failed, 0 errors, 0 skipped |
 | Permission and component audit (release APK) | exactly the 7 expected permissions; 19 components (1 activity, 3 providers, 12 receivers, 3 services); nothing forbidden; Focus Guard provider not exported |
 | R8 | WorkManager's `WorkDatabase_Impl`, `FocusGuardWorker` and `FocusGuardCheckProvider` constructors kept; the 6 sound assets present, all stored uncompressed (as before) |
 | Badging | `com.nextrep.nextrep`, versionCode 4, versionName 1.3.0 |
-| Invariants | schema 7; backup format 4; `version: 1.3.0+4`; `git diff --stat origin/main -- pubspec.yaml pubspec.lock android ios lib/app lib/domain lib/data lib/core` empty |
+| Invariants | schema 7; backup format 4; `version: 1.3.0+4`; `git diff --stat origin/main -- pubspec.yaml pubspec.lock android ios lib/domain lib/data lib/core` empty; in `lib/app` only `theme/winter_page_transitions.dart` (new), `theme/winter_theme.dart` and `theme/winter_tokens.dart` changed (motion addendum) |
 | `flutter build ios --simulator --debug` | built (`Runner.app`) |
 
 **New Phase 13C tests** (all passing):
@@ -735,6 +745,8 @@ that runs the CI steps in order. Results:
 | `test/features/phase13c_core_screens_test.dart` | 36 | C1–C11 behaviour, copy and navigation (§ 20) |
 | `test/app/phase13c_focus_test.dart` | 18 | R1–R5 on rendered pixels; focus moves nothing (§ 15) |
 | `test/integration/phase13c_layout_test.dart` | 136 | 19 scenes × 7 layouts, plus three guideline passes (§ 16) |
+| `test/features/phase13c_motion_test.dart` | 21 | M1–M7 and the addendum's § 8 (§ 27.8) |
+| `integration_test/phase13c_motion_performance_test.dart` | 1 (device, profile) | M9 frame timings; informational, not in `flutter test` (§ 27.5) |
 
 **Historical tests changed, and why.** No expectation was weakened, no
 coverage removed, no timeout raised. Each change follows a copy or
@@ -742,6 +754,13 @@ navigation change this phase specifies (spec § 6), and each carries its
 reason in the file.
 The copy is still subject to the owner's sign-off (C13, PENDING OWNER);
 if the owner changes a string, the matching expectation changes with it.
+**The motion addendum changed no historical test.** Its first version
+failed five (two in `phase10a_flow_test.dart`: a taller hero pushed a
+button under the SnackBar; three in `phase10b_flow_test.dart`: a rolling
+number duplicated the progress label, against 10B's "an ordinary +
+updates the label in place"). Both were fixed in the implementation (the
+milestone bar sits on the "Next" line; the pulse scales the label in
+place), not in the tests.
 
 | File | Change | Reason |
 |---|---|---|
@@ -776,7 +795,8 @@ are stale on `main` too and were not repaired (assigned to 13H).
 | Achievements | **32** | `lib/domain` unchanged |
 | Dependencies | none added; lockfile unchanged | `flutter pub get` leaves `pubspec.lock` and `pubspec.yaml` unchanged; the only imports added in `lib/` are of packages already used (`flutter`, `flutter_riverpod`, `go_router`) |
 | Routes | none added | `lib/app/router` unchanged; the menus push existing routes |
-| Domain and repository rules | unchanged | `git diff origin/main -- lib/domain lib/data lib/core lib/app` is empty; § 19 for Today's tracking calls |
+| Motion layer (§ 27) | presentation only | no package added (Flutter's animation APIs); no timer added (`Timer(` only in `day_change.dart` and `celebration_overlay.dart`, as before); no new stored value; the XP chip reads the existing commit ledger; no sound plays on opening Today |
+| Domain and repository rules | unchanged | `git diff origin/main -- lib/domain lib/data lib/core` is empty; in `lib/app` only `theme/` changed (motion tokens and curves, `WinterPageTransitionsBuilder`, the theme's `pageTransitionsTheme`; § 27); § 19 for Today's tracking calls |
 | Android permissions | exactly the 7 expected | `aapt2 dump permissions` on the release APK against the expected list |
 | Android components | 19: 1 activity, 3 providers, 12 receivers, 3 services | `aapt2 dump xmltree`; no accessibility, VPN, notification-listener or foreground service, WebView or widget component; Focus Guard's provider present and not exported |
 | R8 | keep rules hold (WorkManager database, Focus Guard worker and provider constructors present) | `apkanalyzer` on the release APK |
@@ -859,6 +879,21 @@ are stale on `main` too and were not repaired (assigned to 13H).
     Flutter to keyboard highlight mode, and no physical keyboard was
     used (§ 15). The rings are verified on rendered pixels in widget
     tests.
+18. **Motion: no physical-device performance qualification.** Frame
+    timings and cold launch were measured on a disposable API 36
+    emulator in profile mode (§ 27.5), which renders through Impeller's
+    OpenGLES backend on the host GPU. They compare the trees under the
+    same conditions; they do not predict a phone's frame rate. In the
+    final tree's first run the first reveal had two long raster frames
+    (246 and 172 ms) that three later runs did not show; a one-time
+    first-use cost is the likely cause, not proved.
+19. **Motion: recordings are evidence of behaviour, not timing.** The
+    screen recordings (§ 27.6) show what moves and when, at the
+    recorder's frame rate on an emulator. Durations are asserted in
+    tests, not measured from video.
+20. **Motion deferrals** (§ 27.7): a milestone celebration (needs a
+    stored "shown" mark), a "welcome back" moment (new copy and feature)
+    and a Journey trail tween.
 
 ## 25. Phase 13D handoff
 
@@ -904,4 +939,246 @@ None of these is approved; each awaits the owner.
 | C-G8 | Completion Undo: persist, or a true 4 s timeout | unchanged: it persists until used, dismissed, replaced or the tab changes (§ 24) | the C11 test pins it (still offered after 6 s) | persisting: a stale Undo can stay up; a timeout: an Undo can vanish before a slow user reaches it (an accessibility cost) | keep persistent Undo for v1.4; revisit only with a timeout long enough for accessibility | PENDING OWNER |
 | C-G9 | Accessibility closure and 13D obligations | R1 (13C part)–R5 closed; R1's settings tiles to 13D (§ 15) | `phase13c_focus_test.dart`, the layout sweep, the device checks (§ 16) | medium until 13D closes R1 | accept 13C's part; carry R1 (settings) to 13D | PENDING OWNER |
 | C-G10 | Interim Settings navigation and its replacement | a gear menu of the existing routes, no new route (§ 13) | C1 tests; `after/05` | low: temporary; every old entry point kept | approve until 13D's hub | PENDING OWNER |
-| C-G11 | Authorization to proceed to Phase 13D | — | this record, the PR and its CI | — | proceed after the owner reviews C13 and the decisions above | PENDING OWNER |
+| C-G11 | Authorization to proceed to Phase 13D | — | this record, the PR and its CI | — | proceed after the owner reviews C13, M10 and the decisions above | PENDING OWNER |
+| C-G12 | Motion and emotional-engagement layer (M10) | Today's reveal, completion feedback, "+XP" on awards, celebration bursts, milestone bar, Journey fade, reduced-motion page transitions (§ 27) | M1–M7 tests; recordings (§ 27.6); frame timings (§ 27.5) | low: presentation only, after the save, off under reduced motion; two long first-run frames seen once on the emulator (§ 27.5) | review the recordings (and, if wished, a build); approve or ask for changes | PENDING OWNER |
+
+## 27. Motion and emotional engagement (addendum)
+
+The owner extended Phase 13C with a motion and emotional-engagement
+layer, so that the daily loop (anticipation → action → accomplishment →
+progression → reflection → return) feels alive and rewarding without
+noise. It is presentation only: every effect reads state the app already
+persists, after the write has succeeded. No rule, award, achievement,
+celebration trigger, stored value, dependency, permission or version
+changes.
+
+### 27.1 Audit of the motion before this addendum
+
+State at `af673d2` (the 13C head before the addendum), and what changed.
+
+| Area | Before | Verdict | Now |
+|---|---|---|---|
+| Mountain scene | Static layers repaint only when the stage changes; ambient snow and aurora drift on one 24 s ticker that stops under reduced motion, in the background, on a hidden tab or under a route; the light warms smoothly (600 ms) after each saved change and fully on a Perfect Day; Summary draws the walked trail once | implemented; one refinement | Today's walked trail draws itself up to today once per app session, as part of Today's reveal (Summary's existing `trailReveal`). The ambient loop is unchanged (not new, not extended) |
+| Today opening | Content appeared at once | missing | A one-off reveal: the hero rises in (450 ms), the trail draws, the habits follow 150 ms later (600 ms in all). Once per app session; never on a tab change, a resume, a refresh or a provider update; no sound; nothing waits for it |
+| Habit completion | The check icon cross-faded (150 ms); a completed card's border and glow eased in (300 ms); the card's progress bar tweened (300 ms); switching Normal / Minimum eased the target label; the completion sound and haptic play per the Sound & Feedback setting | implemented; refined | Press feedback (100 ms, 0.97 scale) on binary cards and + / −; the check draws (ring fills, tick strokes, 300 ms; 150 ms back on Undo); the card takes a faint wash of its accent (8 %); the numeric line swells on + and dips on − (300 ms, in place); the Water / numeric badge fills bottom-up (400 ms). All after the save |
+| XP | The level bar and the XP count rolled to the saved value (300 ms) | implemented; one addition | A "+15 XP" chip rises from the card that earned it (900 ms), only when the commit's XP ledger granted that habit XP. A step that doesn't complete, a decrement and an Undo show none |
+| Level up, Perfect Day, achievements | Queued celebration cards from the commit, one at a time, fading and scaling in (0.94 → 1, 300 ms), held 3.2 s or until tapped, with their haptics; the screen stays usable | implemented; refined | Cards scale in from 0.92 with a slight overshoot (`easeOutBack`) and show a one-off burst behind the heading (a glow and 14 snow crystals, 900 ms, fixed pattern), so they read differently from a habit's own check. The eligibility, queue, hold, haptics and sounds are unchanged |
+| Milestones | Today names the next milestone ("Next: …"); Journey's milestone flags light (600 ms) when reached | implemented; one addition; one deferral | A short bar beside "Next: …" shows how much of the climb from the last milestone is done (tweened, not spoken: the words already say it). A milestone celebration would need a persisted "already shown" mark (a database change): deferred |
+| Journey | Markers change state with a 300 ms tween; the current day has its own marker; the path opens centred on today; Path / Calendar switched instantly | implemented; refined | The chosen view fades in (300 ms); a tappable marker gives press feedback (0.92). No scroll moves after opening |
+| Page transitions | The platform default, also under reduced motion | needs refinement | The same default builder on every platform, but under reduced motion a pushed page appears in place (`WinterPageTransitionsBuilder`). Predictive back stays off |
+| Sound and haptics | `CompletionFeedback` (sound themes, setting, eligibility), `Haptics` | implemented; unchanged | Nothing new plays; no sound on opening Today (12G's "launching, refreshing and crossing midnight on completed habits play nothing" still passes on this tree) |
+| Reduced motion | `WinterMotion` zeroes every duration when the platform disables animations; the ambient loop stops | implemented; extended | Every new effect checks the same switch: no reveal, no burst, no "+XP" rise, no press scale, no pulse; checks, fills and bars jump to their state; pages open in place |
+| Curves | 13 `Curves.*` literals in screens | needs refinement | `WinterCurves` (enter, exit, move, emphasized, gentle); screens use only the tokens (M1 source scan) |
+
+### 27.2 Shared motion system
+
+`lib/app/theme/winter_tokens.dart` gains durations and curves; the
+existing ones are unchanged. Every new effect takes its timing from
+here, through `context.motion` (which zeroes durations under reduced
+motion) or `WinterDurations`.
+
+| Token | Value | Guidance range | Used by |
+|---|---|---|---|
+| `press` (new) | 100 ms | 80–120 | `PressFeedback` |
+| `micro` | 150 ms (13B, unchanged) | 150–250 (small state) | the check undrawing |
+| `standard` | 300 ms (13B, unchanged) | 250–450 progress; just above the 150–250 for small state changes | check draw, wash, pulse, bars, ring, level bar, Journey fade, markers: the new effects keep the existing bars' and borders' timing |
+| `progress` (new) | 400 ms | 250–450 | badge fill |
+| `entrance` (new) | 450 ms (+ `entranceStagger` 150 ms) | 300–500 | Today's reveal |
+| `celebration` | 600 ms (13B, unchanged) | 600–1,200 | scene light, milestone flags, hero container |
+| `reward` (new) | 900 ms | 600–1,200 | "+XP" rise, celebration burst |
+| `WinterCurves` (new) | `enter` easeOutCubic, `exit` easeInCubic, `move` easeInOutCubic, `emphasized` easeOutBack, `gentle` easeOut | — | every animated widget |
+
+New reusable widgets: `PressFeedback`, `DrawnCheck`, `ValuePulse`
+(`lib/shared/widgets/`), `HabitIcon.fill` and `WinterCard`'s animated
+wash; `TodayEntrance` / `EntranceReveal`, `XpGainFloat`
+(`lib/features/today/`); `CelebrationBurst`
+(`lib/features/celebration/`); `WinterPageTransitionsBuilder`
+(`lib/app/theme/`). Flutter's built-in animation APIs only; no package
+added.
+
+### 27.3 Guarantees and how they hold
+
+- **No success before the save.** Today's controller still writes
+  first (serial queue → commit → reload) and the screen redraws from the
+  reloaded state. The check, wash, fill, pulse and "+XP" all animate
+  from one saved value to the next; nothing is optimistic. A failed
+  save leaves them untouched (M6).
+- **Rewards only for real events.** "+XP" reads the commit's XP ledger
+  (`LedgerChange.granted`, reason `habitCompleted`) for the habit tapped;
+  the burst is part of the existing celebration cards, which are queued
+  from the commit as before. No new award, celebration or trigger.
+- **No replay.** The reveal is remembered in memory for the app
+  session; the burst plays once per card; a card's check starts drawn
+  (and a badge full) when the day is opened already done; implicit
+  tweens don't animate on their first build. A relaunch opens Today
+  with its reveal again (a new session) but replays no reward.
+- **Nothing blocks.** Every effect is decoration over a widget that is
+  laid out, hit-testable and in the semantics tree from its first frame
+  (`alwaysIncludeSemantics`, `IgnorePointer` on overlays). No timer is
+  added; every controller stops when its effect ends.
+- **Reduced motion.** When the platform disables animations, every
+  duration is zero and every decorative effect is skipped: state appears
+  at once, all information (labels, values, cards, XP in the level bar)
+  is the same.
+
+### 27.4 Supportive presentation (§ 8 of the addendum)
+
+No message, state or notification was added; the only new visible text
+is the "+15 XP" chip (§ 14.2). The Minimum Day, paused and
+missed states keep their calm 13C presentation (recovery tint, neutral
+colours). A test pins that no day state uses the danger colour and that
+the single-quoted strings under `lib/features` and `lib/shared` contain
+no guilt, urgency or streak-loss wording ("don't break", "lose your
+streak", "last chance", "hurry", "you failed", "shame", …). One existing line,
+"Keep your streaks alive with a Minimum Day." (`minimum_day.dart`), is
+flagged for the owner: it mentions streaks, as an option rather than a
+threat; it is unchanged.
+
+### 27.5 Performance (M9)
+
+**Environment.** The disposable AVD `NextRep13CM_API36` (API 36, Google
+APIs, 1080 × 2400 at 480 dpi, `-gpu host`), emulator-5572, on a shared
+Apple-silicon host (load average 3–5 during the runs). Flutter renders
+through Impeller's **OpenGLES** backend there (logged at start), whose
+GL calls run on the host GPU. Both trees were built in **profile** mode
+with the same toolchain. The baseline is `af673d2` (13C before the
+addendum), in a temporary worktree removed afterwards.
+
+**Frame timings.** `integration_test/phase13c_motion_performance_test.dart`
+(§ 22) ran three times per tree, alternating final and baseline. Each
+flow is the same on both trees. The four flows (3 fresh openings of
+Today; logging every habit to a Perfect Day three times; Journey's
+Path / Calendar switch and a fling; Today flung down and up) are
+described in the file. Raw output: `~/nextrep-qualification/phase13c/motion/perf/`.
+
+| Flow | Tree | Runs | Frames (per run) | Build avg / p90 / p99 / worst (ms) | Raster avg / p90 / p99 / worst (ms) | Build > 16.7 ms | Raster > 16.7 ms | Frames > 100 ms total |
+|---|---|---|---|---|---|---|---|---|
+| `open_today` | baseline | 3 | 41/42/41 | 1.86 / 7.74 / 18.52 / 21.1 | 15.51 / 18.28 / 58.54 / 72.0 | 2 (1.6 %) | 72 (58.1 %) | 0 |
+| `open_today` | final | 3 | 138/144/146 | 1.07 / 1.93 / 9.98 / 22.3 | 15.60 / 17.80 / 50.99 / 245.6 | 2 (0.5 %) | 257 (60.0 %) | 2 |
+| `log_habits` | baseline | 3 | 2409/2411/2405 | 0.92 / 1.59 / 3.24 / 28.4 | 3.88 / 16.08 / 18.09 / 32.7 | 2 (0.0 %) | 750 (10.4 %) | 0 |
+| `log_habits` | final | 3 | 2696/2684/2701 | 0.88 / 1.56 / 3.17 / 39.4 | 4.61 / 16.44 / 18.40 / 83.3 | 1 (0.0 %) | 1111 (13.7 %) | 0 |
+| `journey` | baseline | 3 | 406/443/441 | 0.54 / 0.83 / 3.86 / 29.8 | 16.14 / 17.79 / 20.62 / 61.4 | 1 (0.1 %) | 943 (73.1 %) | 0 |
+| `journey` | final | 3 | 444/442/443 | 0.53 / 0.82 / 3.38 / 16.3 | 11.92 / 17.51 / 20.59 / 23.8 | 1 (0.1 %) | 679 (51.1 %) | 0 |
+| `scroll_today` | baseline | 3 | 367/369/369 | 0.41 / 0.98 / 1.55 / 2.9 | 16.28 / 18.17 / 23.04 / 37.5 | 0 (0.0 %) | 804 (72.8 %) | 0 |
+| `scroll_today` | final | 3 | 369/366/367 | 0.25 / 0.40 / 0.73 / 1.6 | 16.58 / 18.37 / 22.97 / 42.0 | 0 (0.0 %) | 786 (71.3 %) | 0 |
+
+Runs 1–3 of the final tree were at `9f56162`. **Run 4, on the final head
+after the "+XP" chip fix (`15d4ca3`):** opening Today 149 frames, build
+p99 10.8 ms, raster p99 21.8 ms and worst 45.0 ms; logging 2,692 frames,
+raster worst 47.2 ms; Journey 440 frames, worst 49.1 ms; scrolling 369
+frames, worst 34.2 ms; 2 of 3,650 frames over the build budget; no frame
+over 100 ms.
+
+Reading the table:
+
+- **Build (UI thread) time: averages, p90 and p99 unchanged or lower**
+  (averages 0.25–1.9 ms; p99 at most 18.5 ms on either tree). Single
+  worst frames vary from run to run (logging: 39.4 ms final, 28.4 ms
+  baseline). Frames over the 16.7 ms budget: 5 of 9,744 on the baseline,
+  4 of 10,940 on the final tree (three runs each).
+- **Raster time on this emulator sits near the 16.7 ms budget for any
+  full-screen frame**, on both trees, even for plain scrolling (about 72 %
+  of scroll frames "over budget" on both). The over-budget counts
+  are therefore dominated by the emulator's host-GPU path rather than
+  the app's work; between the trees they move within noise (Journey 73 % → 51 %, logging
+  10 % → 14 %, the latter with about 285 more animated frames per run).
+- **More frames, by design**: opening Today renders about 100 more
+  frames per run (the 600 ms reveal, three times) and logging about 285
+  more (the check, wash, pulse, fill and "+XP" rise). Nothing animates
+  after a flow settles (M7).
+- **One observation not reproduced**: in the final tree's first run,
+  the first opening of Today had two long raster frames (246 ms and
+  172 ms, frames 4 and 7, at the start of the reveal). The three later
+  runs' worst first-opening frames were 69, 55 and 45 ms, in line with the
+  baseline's 49–72 ms. It is consistent with a one-time cost of building
+  the GL pipelines for the reveal's fade the first time they are used on
+  the host, but that cause is inferred, not proved. On a phone, a
+  similar first-use cost could show as one hitch on the first reveal
+  after install; this is not measured (no physical device).
+
+**Cold launch.** Profile builds of both trees with the temporary
+qualification entrypoint (never committed; the same synthetic Day 19
+Arc), measured with `am start -W` after `am force-stop` and 3 s idle.
+The two APKs were installed alternately over the same data (final,
+baseline, final, baseline), with one discarded warm-up launch after each
+install and 8 measured launches per block:
+
+| Tree | Launches | TotalTime median | mean (SD) | min–max |
+|---|---|---|---|---|
+| baseline `af673d2` | 16 | 742.5 ms | 756 ms (42) | 706–849 ms |
+| final | 16 | 740 ms | 750 ms (44) | 686–870 ms |
+
+No difference beyond run-to-run noise. `TotalTime` ends at the app's
+first frame; Today's reveal starts after the day has loaded, so it adds
+nothing to this number. Raw: `~/nextrep-qualification/phase13c/motion/cold-launch.txt`.
+
+**Not measured:** physical-device frame rate or launch time (not
+authorized; the emulator numbers don't predict them); garbage
+collection counts (`watchPerformance` needs the app to connect to its own
+VM service, which the emulator refused); the ambient snow and aurora
+(off in the frame-timing runs on both trees, as in widget tests; their
+code is unchanged).
+
+**Verdict (M9):** no unacceptable regression observed in the qualified
+environment: the UI thread does no more work per frame on average, raster time is
+unchanged within noise, and the added frames are the intended,
+short-lived animations. The two long frames of the first run, not seen
+again, are recorded above and in § 24.
+
+### 27.6 Recordings (M8)
+
+Screen recordings of the final build on the same emulator, synthetic
+data only, under `~/nextrep-qualification/phase13c/motion/` (its
+`README.md` lists them; `frames/` holds contact sheets of extracted
+frames):
+
+| Recording | Shows |
+|---|---|
+| `01-today-open-reveal.mp4` | cold start: splash, then Today's one-off reveal |
+| `02-habit-feedback.mp4` | + / − swell and dip with the badge fill; Workout reaching its target (check, wash, "+15 XP"); No Junk Food reverted (no "+XP") and completed again; SnackBar Undo |
+| `03-perfect-day-level-up.mp4` | the completion that makes a Perfect Day and crosses Level 6: "+15 XP", then the combined card with its burst |
+| `04-first-achievement.mp4` | Day 1's first completion: "+15 XP" and the First Rep card with its burst |
+| `05-journey.mp4` | Calendar and Path fading in; a past Minimum Day's sheet; back on Today, no replayed reveal |
+| `06-reduced-motion.mp4` | system animation scales at 0: Today at once, Weekly Review in place, the card without a burst and no "+XP", Journey switching in place |
+| `07-minimum-day.mp4`, `08-paused-arc.mp4` | cold starts on a Minimum Day and on a paused Arc |
+
+**Found and fixed from the recordings.** In the first take of the
+habit-feedback clip the "+XP" chip rose 32 dp above its card and, on the
+first card, briefly covered the section header's "N of 5 done". It now
+rises 12 dp, from just inside the card to across its top edge, ending
+4 dp above it (the gap to the content above is 8 dp); a test pins that
+bound (it failed against the old rise). `01` was recorded before this
+fix and shows no chip; the others after it.
+
+The recordings show what moves and in what order, not exact timing
+(the recorder's frame rate; an emulator). The device state after each
+clip was read back through the accessibility tree (for example 1,275 →
+1,290 XP for one completion; 1,260 XP and Level 6 after the Perfect
+Day).
+
+### 27.7 Deferred
+
+- A milestone celebration (Day 7, 14, …): needs a persisted "shown"
+  mark so it never repeats, which is a database change.
+- A "welcome back" moment after missed days: new copy and a new feature.
+- Extending the Journey trail with a tween when a day is completed: rare
+  (the user is on Today when it happens) and needs the path's layout to
+  animate.
+
+### 27.8 M1–M10 acceptance matrix
+
+Test names are from `test/features/phase13c_motion_test.dart` unless
+another file is named.
+
+| # | Criterion | Result | Evidence | Limitations |
+|---|---|---|---|---|
+| M1 | Shared motion behavior is consistent across changed screens | **PASS** | "the new tokens follow the motion guidance"; "WinterMotion zeroes every duration and stops decorative motion when the platform asks"; "screens take their curves and durations from the tokens" (a source scan: no `Curves.*` outside the tokens, every `duration:` from `context.motion`, `WinterDurations` or a value derived from them, except the two SnackBars' display times); "every platform keeps its default page transition" | durations are design choices within or next to the addendum's ranges (§ 27.2), not measured perception |
+| M2 | Habit completion and numeric progress give meaningful feedback without changing tracking | **PASS** | "a saved completion draws the check and washes the card; Undo clears both and stores the revert"; "+ updates the line in place with a swell and fills the badge; − dips it; the stored value is as without motion"; "a completed card keeps every text colour readable on its wash (4.5:1 or more)"; C11's tracking call-site test and § 19 unchanged; Phase 10B "an ordinary + updates the label in place" passes | — |
+| M3 | XP, milestone, level-up and achievement effects occur only for their actual events | **PASS** | "\"+15 XP\" rises only from a completion that granted XP; a step, a decrement and an Undo show none"; "a Perfect Day gets its card and burst; an ordinary completion gets neither"; the celebration tests of Phases 2, 3, 7, 10B and 10C unchanged and passing | no milestone celebration exists (deferred, § 27.7); the milestone bar shows saved progress only |
+| M4 | Rebuilding, navigating, resuming or opening historical data never duplicates a celebration | **PASS** | "after a Perfect Day: tabs, a resume, a relaunch and past days replay nothing"; "opening a day that is already done draws its checks and fills as they are, with no reveal of rewards"; "Today's reveal plays once per app session: not again on a tab change, a refresh or a provider update"; 12G "launching, refreshing and crossing midnight on completed habits play nothing" | a new app session plays Today's reveal again (by design: it is not a reward) |
+| M5 | Reduced motion is verified by automated tests | **PASS** | "Today: no reveal, checks and lines change at once, no \"+XP\" rise, no press feedback; nothing keeps ticking"; "a celebration appears without its burst; Journey switches views and a page opens in place"; M1's "WinterMotion zeroes every duration…"; the earlier reduced-motion tests (`winter_scene_test.dart`, `phase3`, `phase7_accessibility`, `phase10b`, `phase11b_hydration`, `weekly_review_screen`, `arc_calendar`) unchanged and passing | also observed on the emulator with the system animation scales at 0 (`06-reduced-motion.mp4`) |
+| M6 | Rapid taps, Undo, decrement and failed operations stay correct while animations run | **PASS** | "rapid + and − taps mid-animation are all applied in order"; "Undo tapped while the check is still drawing reverts it"; "a failed save shows its message and no success: no check, no wash, no \"+XP\""; the earlier rapid-tap tests (`phase10a`, `phase10b`, `day_one_flow`, `completion_sound_flow`) unchanged and passing | — |
+| M7 | No animation blocks navigation, delays logging or adds background activity | **PASS** | "taps work during Today's reveal and a celebration" (a tap on This week opens the review mid-reveal; the Journey tab opens under a bursting card); "once Today settles nothing animates, and no timer was added" (no ticker active after settling; `Timer` only in the two files that had it); the ambient loop's existing stop conditions unchanged | — |
+| M8 | Visual motion evidence through sanitized recordings or equivalent | **PASS** | eight sanitized recordings and their frame sheets (§ 27.6); the device state read back after each | emulator recordings; behaviour and order, not timing; no physical device |
+| M9 | No unacceptable rendering-performance regression in the qualified environment | **PASS** (emulator) | § 27.5: profile frame timings, three runs per tree plus one on the final head; cold launch, 16 launches per tree | disposable emulator only (Impeller OpenGLES on the host GPU); two long frames in the first run, not reproduced in three later runs; no physical-device qualification |
+| M10 | Owner signs off the motion and emotional-engagement experience | **PENDING OWNER** | §§ 27.1–27.7, the recordings (§ 27.6) | not reviewed by the owner; not marked passed |
