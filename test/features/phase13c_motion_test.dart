@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -441,6 +442,27 @@ void main() {
       await tester.pumpAndSettle();
 
       await reveal(tester, find.byTooltip('Complete No Junk Food'));
+      await tester.tap(find.byTooltip('Complete No Junk Food'));
+      await _until(tester, () => find.text('+15 XP').evaluate().isNotEmpty);
+      // It stays on its own card: never more than maxRiseAbove over the
+      // card's top edge, so it covers neither the header nor the card above.
+      final cardTop = tester.getRect(_tile('no_junk_food')).top;
+      var highest = double.infinity;
+      for (var i = 0; i < 60 && _xpRise().evaluate().isNotEmpty; i++) {
+        final chip = find
+            .ancestor(of: _xpRise(), matching: find.byType(DecoratedBox))
+            .first;
+        highest = math.min(highest, tester.getRect(chip).top);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(highest, lessThan(cardTop), reason: 'it rises across the edge');
+      expect(
+        highest,
+        greaterThanOrEqualTo(cardTop - XpGainFloat.maxRiseAbove - 0.01),
+      );
+      expect(XpGainFloat.maxRiseAbove, lessThan(WinterSpacing.sm));
+      await tester.tap(find.byTooltip('Undo No Junk Food'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Complete No Junk Food'));
       await _until(tester, () => find.text('+15 XP').evaluate().isNotEmpty);
       expect(

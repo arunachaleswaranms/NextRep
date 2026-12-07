@@ -53,6 +53,10 @@ class XpGainFloat extends ConsumerStatefulWidget {
   final String habitId;
   final Widget child;
 
+  /// How far above the card's top edge the chip ends: less than the
+  /// [WinterSpacing.sm] gap to the content above.
+  static const double maxRiseAbove = WinterSpacing.xs;
+
   @override
   ConsumerState<XpGainFloat> createState() => _XpGainFloatState();
 }
@@ -106,8 +110,16 @@ class _XpGainFloatState extends ConsumerState<XpGainFloat>
                     final fade = t < 0.15
                         ? t / 0.15
                         : 1 - const Interval(0.55, 1).transform(t);
+                    // A short rise, from just inside the card to across
+                    // its top edge: it ends [maxRiseAbove] above the
+                    // card, short of the header or the card above it.
                     return Transform.translate(
-                      offset: Offset(0, -WinterSpacing.xl * rise),
+                      offset: Offset(
+                        0,
+                        WinterSpacing.sm -
+                            (WinterSpacing.sm + XpGainFloat.maxRiseAbove) *
+                                rise,
+                      ),
                       child: Opacity(opacity: fade, child: child),
                     );
                   },
