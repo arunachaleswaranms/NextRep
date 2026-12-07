@@ -62,12 +62,51 @@ class HabitToggleTile extends StatelessWidget {
   /// Above this text scale the switch and menu move under the title.
   static const stackedTextScale = WinterLayout.largeTextScale;
 
+  /// The width the options menu and the switch take beside the name in the
+  /// one-row arrangement: a 48 dp menu button and Material 3's 60 dp
+  /// switch (pinned by a test).
+  static const double rowControlsWidth = WinterSizes.minTarget + 60;
+
+  /// The width of the widest word of [title] in [style], as laid out with
+  /// [scaler]: the least width the name needs to wrap only between words.
+  static double widestWordWidth(
+    String title,
+    TextStyle? style,
+    TextScaler scaler,
+    TextDirection direction,
+  ) {
+    var widest = 0.0;
+    for (final word in title.split(RegExp(r'\s+'))) {
+      if (word.isEmpty) continue;
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    // Sub-pixel rounding must never push the last letter onto a new line.
+    return widest.ceilToDouble() + 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final colors = context.winter;
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(1) > stackedTextScale;
+    final scaler = MediaQuery.textScalerOf(context);
+    final largeText = scaler.scale(1) > stackedTextScale;
+    final titleStyle = DefaultTextStyle.of(context).style
+        .merge(text.titleMedium);
+    // F3: the name gets at least its widest word's width, so a one-word name
+    // such as "Meditation" never breaks inside the word.
+    final nameWidth = widestWordWidth(
+      habit.title,
+      titleStyle,
+      scaler,
+      Directionality.of(context),
+    );
     final goals = switch (habit.type) {
       HabitType.count || HabitType.duration =>
         '${targetLabel(habit, habit.target)} · Minimum '
@@ -81,7 +120,7 @@ class HabitToggleTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(habit.title, style: text.titleMedium),
+          Text(habit.title, style: titleStyle),
           const SizedBox(height: WinterSpacing.xxs),
           Text(goals, style: text.bodyMedium),
           if (isBedtimeCheckIn(habit))
@@ -92,8 +131,9 @@ class HabitToggleTile extends StatelessWidget {
         ],
       ),
     );
+    final hasMenu = onEdit != null || onDelete != null || movable;
     final controls = [
-      if (onEdit != null || onDelete != null || movable)
+      if (hasMenu)
         _OptionsMenu(
           habit: habit,
           enabled: !dragging,
@@ -113,31 +153,57 @@ class HabitToggleTile extends StatelessWidget {
       ),
     ];
 
-    final Widget body = stacked
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final icon = HabitIcon(iconKey: habit.iconKey);
+    // One row (icon, name, menu, switch) when the name has room for its
+    // widest word there and the text is not large; otherwise the menu and
+    // switch move under the name. If even that leaves the name too narrow
+    // beside the icon, the name goes under the icon as well.
+    final Widget body = LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final rowRoom =
+            width -
+            HabitIcon.extent -
+            WinterSpacing.md -
+            (hasMenu
+                ? rowControlsWidth
+                : rowControlsWidth - WinterSizes.minTarget);
+        if (!largeText && nameWidth <= rowRoom) {
+          return Row(
             children: [
-              Row(
-                children: [
-                  HabitIcon(iconKey: habit.iconKey),
-                  const SizedBox(width: WinterSpacing.sm),
-                  Expanded(child: details),
-                ],
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: Row(mainAxisSize: MainAxisSize.min, children: controls),
-              ),
-            ],
-          )
-        : Row(
-            children: [
-              HabitIcon(iconKey: habit.iconKey),
+              icon,
               const SizedBox(width: WinterSpacing.md),
               Expanded(child: details),
               ...controls,
             ],
           );
+        }
+        final besideIcon =
+            nameWidth <= width - HabitIcon.extent - WinterSpacing.sm;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (besideIcon)
+              Row(
+                children: [
+                  icon,
+                  const SizedBox(width: WinterSpacing.sm),
+                  Expanded(child: details),
+                ],
+              )
+            else ...[
+              icon,
+              const SizedBox(height: WinterSpacing.sm),
+              details,
+            ],
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Row(mainAxisSize: MainAxisSize.min, children: controls),
+            ),
+          ],
+        );
+      },
+    );
 
     final card = Semantics(
       container: true,

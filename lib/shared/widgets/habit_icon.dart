@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// A habit's icon in its accent colour, keyed by `Habit.iconKey`. Custom
 /// artwork can replace the mapping later without changing the domain.
@@ -27,6 +28,9 @@ class HabitIcon extends StatelessWidget {
 
   /// Defaults to the habit's accent from [WinterHabitAccents].
   final Color? accent;
+
+  /// The badge's width and height.
+  static const double extent = 46;
 
   static const Map<String, IconData> _icons = {
     'workout': Icons.fitness_center_rounded,
@@ -59,14 +63,14 @@ class HabitIcon extends StatelessWidget {
     final colors = context.winter;
     final tint = accent ?? WinterHabitAccents.of(iconKey);
     return SizedBox.square(
-      dimension: 46,
+      dimension: extent,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           AnimatedContainer(
             duration: context.motion.standard,
-            width: 46,
-            height: 46,
+            width: extent,
+            height: extent,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: active ? 0.28 : 0.14),
               borderRadius: BorderRadius.circular(WinterRadii.button),
@@ -81,7 +85,7 @@ class HabitIcon extends StatelessWidget {
                   Positioned.fill(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(WinterRadii.button),
-                      child: TweenAnimationBuilder<double>(
+                      child: SettlingTweenBuilder<double>(
                         tween: Tween(end: fill.isNaN ? 0 : fill.clamp(0, 1)),
                         duration: context.motion.progress,
                         curve: WinterCurves.enter,
