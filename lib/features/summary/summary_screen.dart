@@ -132,7 +132,7 @@ class SummaryScreen extends ConsumerWidget {
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: context.motion.celebration * 3,
-                  curve: Curves.easeInOutCubic,
+                  curve: WinterCurves.move,
                   builder: (context, reveal, _) => WinterScene(
                     // An arc ended early (schema v7) didn't reach the summit:
                     // its trail stops at its last counted day.

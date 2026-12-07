@@ -5,6 +5,7 @@ import '../../domain/achievement/achievement_catalog.dart';
 import '../../domain/xp/xp.dart';
 import '../achievements/widgets/achievement_badge.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
+import 'celebration_burst.dart';
 import 'celebration_queue.dart';
 
 /// The card for one [CelebrationEvent]. Tapping it dismisses it.
@@ -46,13 +47,20 @@ class CelebrationCard extends StatelessWidget {
             focusNode: focusNode,
             borderRadius: BorderRadius.circular(WinterRadii.card),
             onTap: onDismiss,
-            child: Padding(
-              padding: const EdgeInsets.all(WinterSpacing.lg),
-              child: switch (event) {
-                final DayCelebration day => _DayContent(day),
-                final AchievementCelebration achievements =>
-                  _AchievementContent(achievements),
-              },
+            child: Stack(
+              children: [
+                // The major moment's burst, behind the words (Phase 13C
+                // motion addendum).
+                Positioned.fill(child: CelebrationBurst(color: accent)),
+                Padding(
+                  padding: const EdgeInsets.all(WinterSpacing.lg),
+                  child: switch (event) {
+                    final DayCelebration day => _DayContent(day),
+                    final AchievementCelebration achievements =>
+                      _AchievementContent(achievements),
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -147,7 +155,7 @@ class _AchievementContent extends StatelessWidget {
           // Badge reveal; immediate under reduced motion.
           tween: Tween(begin: 0.6, end: 1),
           duration: context.motion.celebration,
-          curve: Curves.easeOutBack,
+          curve: WinterCurves.emphasized,
           builder: (context, scale, child) =>
               Transform.scale(scale: scale, child: child),
           child: Wrap(

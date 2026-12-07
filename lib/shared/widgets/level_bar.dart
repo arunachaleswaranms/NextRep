@@ -64,7 +64,7 @@ class AnimatedCount extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<int>(
     tween: IntTween(end: value),
     duration: context.motion.standard,
-    curve: Curves.easeOut,
+    curve: WinterCurves.gentle,
     builder: (context, shown, _) => builder(context, shown),
   );
 }

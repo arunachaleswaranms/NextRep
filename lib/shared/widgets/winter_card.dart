@@ -47,27 +47,38 @@ class WinterCard extends StatelessWidget {
       ),
       // A tappable card shows keyboard focus as the ring, in place of its
       // edge (F2); Material's focus tint alone is about 1.4:1 on the glass.
-      child: WinterFocusRing(
-        builder: (context, focusNode, ring) => Material(
-          color: colors.glass,
-          shape: RoundedRectangleBorder(
-            borderRadius: radius,
-            side:
-                ring ??
-                BorderSide(
-                  color: highlighted
-                      ? glow.withValues(alpha: 0.75)
-                      : colors.glassBorder,
-                  width: highlighted ? 1.4 : 1,
-                ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            focusNode: focusNode,
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
+      // A completed card also takes a faint wash of its accent (Phase 13C
+      // motion addendum), easing in and out with the edge. It starts as it
+      // is, so a day that is already done doesn't replay it.
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: highlighted ? 1 : 0),
+        duration: context.motion.standard,
+        curve: WinterCurves.enter,
+        builder: (context, wash, child) => WinterFocusRing(
+          builder: (context, focusNode, ring) => Material(
+            color: Color.alphaBlend(
+              glow.withValues(alpha: WinterOpacity.completionWash * wash),
+              colors.glass,
+            ),
+            // The edge eases with the same motion setting (the default
+            // would animate even under reduced motion).
+            animationDuration: context.motion.standard,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side:
+                  ring ??
+                  BorderSide(
+                    color: highlighted
+                        ? glow.withValues(alpha: 0.75)
+                        : colors.glassBorder,
+                    width: highlighted ? 1.4 : 1,
+                  ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(focusNode: focusNode, onTap: onTap, child: child),
           ),
         ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

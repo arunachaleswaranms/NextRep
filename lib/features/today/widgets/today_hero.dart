@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/winter_tokens.dart';
+import '../../../domain/journey/arc_milestones.dart';
 import '../../../domain/progress/day_summary.dart';
 import '../../../domain/winter_arc/winter_arc_session.dart';
 import '../../../shared/formatting/arc_labels.dart';
 import '../../../shared/widgets/level_bar.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/status_chip.dart';
+import '../../../shared/widgets/winter_progress_bar.dart';
 import '../../../shared/winter_scene/scene_progress.dart';
 import '../../../shared/winter_scene/winter_scene.dart';
+import 'today_entrance.dart';
 
 /// The Winter Arc command center at the top of Today: the living winter
 /// world at today's stage, the day, today's completion, level and XP.
@@ -22,6 +25,9 @@ class TodayHero extends StatelessWidget {
 
   /// Height of the clear view of the scene in the middle of the hero.
   static const double sceneWindow = 92;
+
+  /// Width of the bar beside "Next: …" (component geometry).
+  static const double milestoneBarWidth = 56;
 
   final DaySummary summary;
 
@@ -62,10 +68,11 @@ class TodayHero extends StatelessWidget {
     final next = summary.position is ArcInProgress
         ? nextMilestoneLabel(scene.dayNumber)
         : null;
+    final toNext = next == null ? null : _towardsNext(scene.dayNumber);
 
     return AnimatedContainer(
       duration: context.motion.celebration,
-      curve: Curves.easeOutCubic,
+      curve: WinterCurves.enter,
       decoration: BoxDecoration(
         color: colors.glass,
         borderRadius: BorderRadius.circular(WinterRadii.xl),
@@ -88,7 +95,14 @@ class TodayHero extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Positioned.fill(child: WinterScene(scene: scene)),
+              // On Today's opening reveal the walked trail draws itself up
+              // to today (Phase 13C motion addendum); otherwise it is whole.
+              Positioned.fill(
+                child: TodayEntrance.trail(
+                  context,
+                  (reveal) => WinterScene(scene: scene, trailReveal: reveal),
+                ),
+              ),
               // Keeps the text readable over the illustration.
               Positioned.fill(
                 child: IgnorePointer(
@@ -228,39 +242,63 @@ class TodayHero extends StatelessWidget {
                     Expanded(child: LevelBar(level: summary.level)),
                   ],
                 ),
-                if (perfect.total > 0 || next != null) ...[
+                if (perfect.total > 0 || next != null)
                   const SizedBox(height: WinterSpacing.sm),
-                  Wrap(
-                    spacing: WinterSpacing.md,
-                    runSpacing: WinterSpacing.xs,
+                // The flame is decoration: spoken without it (C5).
+                if (perfect.total > 0)
+                  Semantics(
+                    label:
+                        'Perfect streak ${perfect.streak.current}, '
+                        'best ${perfect.streak.best}, '
+                        '${perfect.total} total',
+                    excludeSemantics: true,
+                    child: Text(
+                      '🔥 Perfect streak ${perfect.streak.current} · '
+                      'best ${perfect.streak.best} · '
+                      '${perfect.total} total',
+                      style: text.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                if (perfect.total > 0 && next != null)
+                  const SizedBox(height: WinterSpacing.xs),
+                // The next milestone, with a short bar of how far the climb
+                // from the last one has come (Phase 13C motion addendum).
+                // Its words are unchanged; the bar repeats them, so it isn't
+                // spoken. On the same line, so the hero keeps its height.
+                if (next != null && toNext != null)
+                  Row(
                     children: [
-                      // The flame is decoration: spoken without it (C5).
-                      if (perfect.total > 0)
-                        Semantics(
-                          label:
-                              'Perfect streak ${perfect.streak.current}, '
-                              'best ${perfect.streak.best}, '
-                              '${perfect.total} total',
-                          excludeSemantics: true,
-                          child: Text(
-                            '🔥 Perfect streak ${perfect.streak.current} · '
-                            'best ${perfect.streak.best} · '
-                            '${perfect.total} total',
-                            style: text.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.flag_rounded,
+                          size: 14,
+                          color: colors.warmLight,
                         ),
-                      if (next != null)
-                        Text(
+                      ),
+                      const SizedBox(width: WinterSpacing.xs),
+                      Expanded(
+                        child: Text(
                           'Next: $next',
                           style: text.bodySmall?.copyWith(
                             color: colors.textSecondary,
                           ),
                         ),
+                      ),
+                      const SizedBox(width: WinterSpacing.sm),
+                      SizedBox(
+                        width: TodayHero.milestoneBarWidth,
+                        child: ExcludeSemantics(
+                          child: WinterProgressBar(
+                            value: toNext,
+                            semanticsLabel: 'Progress to the next milestone',
+                            color: colors.warmLight,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ],
               ],
             ),
           ),
@@ -268,6 +306,16 @@ class TodayHero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// How far Day [dayNumber] is from the last milestone reached to the next,
+/// `0..1` (Day 9: 2 of the 7 days from First Camp to Forest Camp). Derived
+/// from the day alone, as the "Next:" line is.
+double _towardsNext(int dayNumber) {
+  final reached = ArcMilestone.forDay(dayNumber);
+  final next = reached.next;
+  if (next == null) return 1;
+  return (dayNumber - reached.day) / (next.day - reached.day);
 }
 
 class _Chip extends StatelessWidget {

@@ -102,7 +102,7 @@ class _WinterSceneState extends ConsumerState<WinterScene>
           // Light warms (or cools) smoothly after a persisted change.
           tween: Tween(end: scene.warmth),
           duration: context.motion.celebration,
-          curve: Curves.easeOutCubic,
+          curve: WinterCurves.enter,
           builder: (context, warmth, _) {
             final lit = scene.withWarmth(warmth);
             return LayoutBuilder(

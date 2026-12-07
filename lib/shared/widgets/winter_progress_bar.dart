@@ -62,7 +62,7 @@ class WinterProgressBar extends StatelessWidget {
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: clampedValue),
         duration: duration,
-        curve: Curves.easeOutCubic,
+        curve: WinterCurves.enter,
         builder: (context, shown, _) => LinearProgressIndicator(
           value: shown,
           minHeight: WinterSizes.progressBar,

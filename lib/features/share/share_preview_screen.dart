@@ -251,7 +251,7 @@ class _Preview extends StatelessWidget {
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: context.motion.standard,
-            curve: Curves.easeOutCubic,
+            curve: WinterCurves.enter,
             builder: (context, t, child) => Opacity(
               opacity: t,
               child: Transform.scale(scale: 0.98 + 0.02 * t, child: child),

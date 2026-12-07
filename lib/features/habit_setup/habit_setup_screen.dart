@@ -352,7 +352,9 @@ class _Lifted extends StatelessWidget {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
-        final t = reduced ? 1.0 : Curves.easeOut.transform(animation.value);
+        final t = reduced
+            ? 1.0
+            : WinterCurves.gentle.transform(animation.value);
         return Transform.scale(
           scale: 1 + 0.02 * t,
           child: Material(

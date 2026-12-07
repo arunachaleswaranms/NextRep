@@ -10,12 +10,20 @@ class HabitIcon extends StatelessWidget {
     required this.iconKey,
     this.active = false,
     this.accent,
+    this.fill,
   });
 
   final String iconKey;
 
   /// Fills the badge (e.g. when completed) and adds a small check.
   final bool active;
+
+  /// How full the badge is towards today's target, `0..1`, for a count or
+  /// minutes habit (Phase 13C motion addendum): Water's glass fills as
+  /// glasses are logged. It rises from the bottom and eases to a new value
+  /// (immediate under reduced motion); a first build shows the value as it
+  /// is, so nothing replays. Null draws no fill.
+  final double? fill;
 
   /// Defaults to the habit's accent from [WinterHabitAccents].
   final Color? accent;
@@ -66,9 +74,35 @@ class HabitIcon extends StatelessWidget {
                 color: tint.withValues(alpha: active ? 0.8 : 0.3),
               ),
             ),
-            child: Icon(
-              _icons[iconKey] ?? Icons.check_circle_outline_rounded,
-              color: tint,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (fill case final fill?)
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(WinterRadii.button),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: fill.isNaN ? 0 : fill.clamp(0, 1)),
+                        duration: context.motion.progress,
+                        curve: WinterCurves.enter,
+                        builder: (context, level, _) => Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: level,
+                            widthFactor: 1,
+                            child: ColoredBox(
+                              color: tint.withValues(alpha: 0.16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Icon(
+                  _icons[iconKey] ?? Icons.check_circle_outline_rounded,
+                  color: tint,
+                ),
+              ],
             ),
           ),
           if (active)

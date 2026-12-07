@@ -150,14 +150,22 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                     ),
                     _ViewSwitch(view: view, onChanged: _show),
                     Expanded(
+                      // Both views stay built (and keep their scroll); the
+                      // one chosen fades in (Phase 13C motion addendum).
                       child: IndexedStack(
                         index: view.index,
                         children: [
-                          JourneyPath(journey: value),
+                          _FadeInWhenShown(
+                            shown: view == JourneyView.path,
+                            child: JourneyPath(journey: value),
+                          ),
                           if (_calendarBuilt)
-                            ArcCalendarView(
-                              journey: value,
-                              historical: widget.sessionId != null,
+                            _FadeInWhenShown(
+                              shown: view == JourneyView.calendar,
+                              child: ArcCalendarView(
+                                journey: value,
+                                historical: widget.sessionId != null,
+                              ),
                             )
                           else
                             const SizedBox.shrink(),
@@ -190,6 +198,55 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
       ArcEnded(:final lastDayNumber) => lastDayNumber,
     },
     totalDays: journey.position.totalDays,
+  );
+}
+
+/// Fades [child] in each time it becomes the [shown] view of Journey's
+/// Path / Calendar switch. Keeps its state either way; a first build, a
+/// refresh or a rebuild doesn't fade. Immediate under reduced motion.
+class _FadeInWhenShown extends StatefulWidget {
+  const _FadeInWhenShown({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  State<_FadeInWhenShown> createState() => _FadeInWhenShownState();
+}
+
+class _FadeInWhenShownState extends State<_FadeInWhenShown>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _opacity = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_FadeInWhenShown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.shown && !oldWidget.shown) {
+      final duration = context.motion.standard;
+      if (duration == Duration.zero) {
+        _opacity.value = 1;
+      } else {
+        _opacity
+          ..value = 0
+          ..animateTo(1, duration: duration, curve: WinterCurves.enter);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    alwaysIncludeSemantics: true,
+    child: widget.child,
   );
 }
 

@@ -36,7 +36,7 @@ class ProgressRing extends StatelessWidget {
           TweenAnimationBuilder<double>(
             tween: Tween(end: ratio),
             duration: context.motion.standard,
-            curve: Curves.easeOutCubic,
+            curve: WinterCurves.enter,
             builder: (context, value, _) => CircularProgressIndicator(
               value: value,
               semanticsLabel: semanticsLabel,

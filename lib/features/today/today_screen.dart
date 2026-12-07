@@ -39,10 +39,12 @@ import '../share/share_preview_screen.dart';
 import '../sound/sound_origin_scope.dart';
 import '../sound/sound_settings_screen.dart';
 import 'today_controller.dart';
+import 'xp_gain.dart';
 import 'widgets/habit_progress_tile.dart';
 import 'widgets/minimum_day.dart';
 import 'widgets/this_week_line.dart';
 import 'widgets/time_before_tile.dart';
+import 'widgets/today_entrance.dart';
 import 'widgets/today_hero.dart';
 import '../../shared/widgets/winter_menu.dart';
 import '../../shared/widgets/winter_snack.dart';
@@ -174,6 +176,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       afterXp: commit.xpAfter,
     );
     final perfect = commit.settlement.ledger.perfectDayGranted;
+    // The habit cards' "+XP" rise: only for XP this commit actually granted.
+    ref.read(xpGainProvider.notifier).granted(commit.settlement.ledger);
     final summary = ref.read(todayControllerProvider).value;
     ref
         .read(celebrationQueueProvider.notifier)
@@ -319,15 +323,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.listen(arcRefreshProvider, (_, _) => _controller.refresh());
     return Scaffold(
       body: WinterBackground(
-        child: SafeArea(
-          child: switch (today) {
-            AsyncData(:final value) => _content(context, value),
-            AsyncError(:final error, :final stackTrace) => FailureView(
-              failure: toAppFailure(error, stackTrace),
-              onRetry: () => ref.invalidate(todayControllerProvider),
-            ),
-            _ => const LoadingView(),
-          },
+        // The opening reveal plays once per app session, when the day is
+        // first shown (Phase 13C motion addendum).
+        child: TodayEntrance(
+          ready: today is AsyncData,
+          child: SafeArea(
+            child: switch (today) {
+              AsyncData(:final value) => _content(context, value),
+              AsyncError(:final error, :final stackTrace) => FailureView(
+                failure: toAppFailure(error, stackTrace),
+                onRetry: () => ref.invalidate(todayControllerProvider),
+              ),
+              _ => const LoadingView(),
+            },
+          ),
         ),
       ),
     );
@@ -380,82 +389,101 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           ],
         ),
         const SizedBox(height: WinterSpacing.xs),
-        TodayHero(summary: summary),
-        // This week, from the Weekly Review's own read model. Weekly
-        // Focus (Phase 13G) goes directly below it; nothing is reserved
-        // on screen until then.
-        if (summary.position is ArcInProgress)
-          ThisWeekLine(today: summary.date),
-        if (scheduled != null)
-          Padding(
-            padding: const EdgeInsets.only(top: WinterSpacing.md),
-            child: PauseScheduledBanner(
-              frozenFrom: scheduled.frozenFrom,
-              today: summary.date,
-              busy: _cancellingPause,
-              cancelOffered: ArcPauseRules.cancelOfferedOn(
-                summary.session,
-                summary.date,
-              ),
-              onCancel: () => _cancelPause(summary),
-            ),
-          ),
-        AnimatedSize(
-          duration: context.motion.standard,
-          child: summary.mode.isMinimum
-              ? Padding(
+        EntranceReveal(
+          part: EntrancePart.hero,
+          child: TodayHero(summary: summary),
+        ),
+        EntranceReveal(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // This week, from the Weekly Review's own read model. Weekly
+              // Focus (Phase 13G) goes directly below it; nothing is reserved
+              // on screen until then.
+              if (summary.position is ArcInProgress)
+                ThisWeekLine(today: summary.date),
+              if (scheduled != null)
+                Padding(
                   padding: const EdgeInsets.only(top: WinterSpacing.md),
-                  child: MinimumDayBanner(
-                    onReturnToFullTargets: summary.canReturnToFullTargets
-                        ? _confirmReturnToFullTargets
-                        : null,
+                  child: PauseScheduledBanner(
+                    frozenFrom: scheduled.frozenFrom,
+                    today: summary.date,
+                    busy: _cancellingPause,
+                    cancelOffered: ArcPauseRules.cancelOfferedOn(
+                      summary.session,
+                      summary.date,
+                    ),
+                    onCancel: () => _cancelPause(summary),
                   ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        const SizedBox(height: WinterSpacing.lg),
-        Row(
-          children: [
-            Expanded(child: Text("Today's habits", style: text.titleMedium)),
-            Text(
-              '${completion.completed} of ${completion.total} done',
-              style: text.bodyMedium,
-            ),
-          ],
-        ),
-        const SizedBox(height: WinterSpacing.sm),
-        for (final entry in summary.entries) ...[
-          if (entry.habit.type.isClockTime)
-            TimeBeforeHabitTile(
-              key: ValueKey(entry.habit.id),
-              entry: entry,
-              enabled: summary.isTrackable,
-              streak: summary.streakFor(entry.habit.id).current,
-              onSetTime: (time) =>
-                  _perform(entry.habit, HabitAction.setTime, time: time),
-              onClear: () => _perform(entry.habit, HabitAction.clearTime),
-            )
-          else
-            HabitProgressTile(
-              key: ValueKey(entry.habit.id),
-              entry: entry,
-              enabled: summary.isTrackable,
-              minimum: summary.mode.isMinimum,
-              streak: summary.streakFor(entry.habit.id).current,
-              onAction: (action) => _perform(entry.habit, action),
-            ),
-          const SizedBox(height: WinterSpacing.sm),
-        ],
-        if (summary.canSwitchToMinimum) ...[
-          const SizedBox(height: WinterSpacing.sm),
-          RoughDayCard(onTap: () => _openMinimumDay(summary)),
-        ],
-        // Focus Guard is app-level and visual only: it never affects the
-        // day's habits, XP or streaks. Shown only while it is on (its
-        // meter, or what needs attention); omitted where unsupported.
-        const Padding(
-          padding: EdgeInsets.only(top: WinterSpacing.sm),
-          child: FocusGuardCard(),
+                ),
+              AnimatedSize(
+                duration: context.motion.standard,
+                child: summary.mode.isMinimum
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: WinterSpacing.md),
+                        child: MinimumDayBanner(
+                          onReturnToFullTargets: summary.canReturnToFullTargets
+                              ? _confirmReturnToFullTargets
+                              : null,
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              const SizedBox(height: WinterSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text("Today's habits", style: text.titleMedium),
+                  ),
+                  Text(
+                    '${completion.completed} of ${completion.total} done',
+                    style: text.bodyMedium,
+                  ),
+                ],
+              ),
+              const SizedBox(height: WinterSpacing.sm),
+              for (final entry in summary.entries) ...[
+                XpGainFloat(
+                  key: ValueKey('xp-${entry.habit.id}'),
+                  habitId: entry.habit.id,
+                  child: entry.habit.type.isClockTime
+                      ? TimeBeforeHabitTile(
+                          key: ValueKey(entry.habit.id),
+                          entry: entry,
+                          enabled: summary.isTrackable,
+                          streak: summary.streakFor(entry.habit.id).current,
+                          onSetTime: (time) => _perform(
+                            entry.habit,
+                            HabitAction.setTime,
+                            time: time,
+                          ),
+                          onClear: () =>
+                              _perform(entry.habit, HabitAction.clearTime),
+                        )
+                      : HabitProgressTile(
+                          key: ValueKey(entry.habit.id),
+                          entry: entry,
+                          enabled: summary.isTrackable,
+                          minimum: summary.mode.isMinimum,
+                          streak: summary.streakFor(entry.habit.id).current,
+                          onAction: (action) => _perform(entry.habit, action),
+                        ),
+                ),
+                const SizedBox(height: WinterSpacing.sm),
+              ],
+              if (summary.canSwitchToMinimum) ...[
+                const SizedBox(height: WinterSpacing.sm),
+                RoughDayCard(onTap: () => _openMinimumDay(summary)),
+              ],
+              // Focus Guard is app-level and visual only: it never affects the
+              // day's habits, XP or streaks. Shown only while it is on (its
+              // meter, or what needs attention); omitted where unsupported.
+              const Padding(
+                padding: EdgeInsets.only(top: WinterSpacing.sm),
+                child: FocusGuardCard(),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -474,21 +502,26 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         // paused date tracks, shares or edits habits.
         const _TodayHeader(actions: [TrophyButton(), _SettingsMenu()]),
         const SizedBox(height: WinterSpacing.sm),
-        PausedArcCard(
-          position: paused,
-          today: summary.date,
-          onResume: () => _openResume(summary),
-          // Restart from the paused screen (spec § 9.7); the Restart
-          // screen re-checks everything, including the clock guard.
-          onRestart:
-              ArcRestartRules.blockerOn(summary.session, summary.date) == null
-              ? () => context.push(AppRoutes.restartArc(summary.session.id))
-              : null,
-          restartLabel: RestartCopy.entry(summary.session),
+        EntranceReveal(
+          part: EntrancePart.hero,
+          child: PausedArcCard(
+            position: paused,
+            today: summary.date,
+            onResume: () => _openResume(summary),
+            // Restart from the paused screen (spec § 9.7); the Restart
+            // screen re-checks everything, including the clock guard.
+            onRestart:
+                ArcRestartRules.blockerOn(summary.session, summary.date) == null
+                ? () => context.push(AppRoutes.restartArc(summary.session.id))
+                : null,
+            restartLabel: RestartCopy.entry(summary.session),
+          ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(top: WinterSpacing.md),
-          child: FocusGuardCard(),
+        const EntranceReveal(
+          child: Padding(
+            padding: EdgeInsets.only(top: WinterSpacing.md),
+            child: FocusGuardCard(),
+          ),
         ),
       ],
     );

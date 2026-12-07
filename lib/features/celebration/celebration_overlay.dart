@@ -82,10 +82,17 @@ class _CelebrationOverlayState extends ConsumerState<CelebrationOverlay> {
               ),
               child: AnimatedSwitcher(
                 duration: context.motion.standard,
+                // A major moment arrives with a small overshoot (Phase 13C
+                // motion addendum); immediate under reduced motion.
                 transitionBuilder: (child, animation) => FadeTransition(
                   opacity: animation,
                   child: ScaleTransition(
-                    scale: Tween(begin: 0.94, end: 1.0).animate(animation),
+                    scale: animation.drive(
+                      Tween(
+                        begin: 0.92,
+                        end: 1.0,
+                      ).chain(CurveTween(curve: WinterCurves.emphasized)),
+                    ),
                     child: child,
                   ),
                 ),
