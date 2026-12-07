@@ -861,7 +861,7 @@ void main() {
                   )
                   .first,
             ),
-            containsSemantics(
+            isSemantics(
               customActions: [
                 if (index > 0) const CustomSemanticsAction(label: 'Move up'),
                 if (index < habits.length - 1)
