@@ -55,14 +55,27 @@ const _frame = Duration(milliseconds: 16);
 
 /// A 360 × 800 dp phone; [tall] makes it 360 × 1,400 dp so every habit
 /// card is on screen at once (F1 taps several while a chip rises).
-void _phone(WidgetTester tester, {double text = 1, bool tall = false}) {
+void _phone(
+  WidgetTester tester, {
+  double text = 1,
+  bool tall = false,
+  bool bold = false,
+  bool landscape = false,
+}) {
   tester.view
-    ..physicalSize = Size(1080, tall ? 4200 : 2400)
+    ..physicalSize = landscape
+        ? const Size(2400, 1080)
+        : Size(1080, tall ? 4200 : 2400)
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   if (text != 1) {
     tester.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+  if (bold) {
+    // Android's "Bold text": `Text` draws every string in bold.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(boldText: true);
   }
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }
@@ -736,11 +749,12 @@ void main() {
       }
     }
 
-    for (final text in [1.0, 2.0]) {
-      testWidgets('Habit Setup at 360 dp, $text×: every habit name wraps '
+    for (final (text, bold) in [(1.0, false), (2.0, false), (2.0, true)]) {
+      final layout = '$text×${bold ? ', bold text' : ''}';
+      testWidgets('Habit Setup at 360 dp, $layout: every habit name wraps '
           'only between words; handles, switches, menus and targets '
           'unchanged', (tester) async {
-        _phone(tester, text: text);
+        _phone(tester, text: text, bold: bold);
         final handle = tester.ensureSemantics();
         final app = _newApp();
         at(app, _day1);
@@ -787,6 +801,10 @@ void main() {
             (w) => w is HabitToggleTile && w.habit.id == habit.id,
           );
           await showIn(tester, tile);
+          // The setting reaches the tile. (The test font's bold glyphs are as
+          // wide as its regular ones, so the bold widths themselves are
+          // checked on the emulator, § 28.4.)
+          expect(MediaQuery.boldTextOf(tester.element(tile)), bold);
           final title = find.descendant(
             of: tile,
             matching: find.text(habit.title),
@@ -794,7 +812,7 @@ void main() {
           expectWordsUnbroken(
             tester,
             title,
-            '${habit.title} at $text×',
+            '${habit.title} at $layout',
             allowWide: text > 1,
           );
           // The name never gets less than its widest word, or the whole
@@ -814,7 +832,7 @@ void main() {
           expect(
             paragraph.constraints.maxWidth,
             greaterThanOrEqualTo(math.min(needed, body.width) - 1),
-            reason: '${habit.title} at $text×',
+            reason: '${habit.title} at $layout',
           );
           // Its controls are still all there, at full size.
           final handleBox = tester.getSize(
@@ -850,7 +868,7 @@ void main() {
                   const CustomSemanticsAction(label: 'Move down'),
               ],
             ),
-            reason: '${habit.title} at $text×',
+            reason: '${habit.title} at $layout',
           );
           expect(
             find.descendant(of: tile, matching: find.byType(Switch)),
@@ -885,7 +903,7 @@ void main() {
         await tester.tapAt(const Offset(4, 4));
         await tester.pumpAndSettle();
 
-        await expectA11yGuidelines(tester, reason: 'Habit Setup at $text×');
+        await expectA11yGuidelines(tester, reason: 'Habit Setup at $layout');
         handle.dispose();
         await _close(tester);
       });
@@ -947,92 +965,109 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('Journey at 360 dp and 2× text: every chapter heading, '
-        'title and status is in full, wrapped between words, inside a card '
-        'its row fits', (tester) async {
-      _phone(tester, text: 2);
-      // The Base Camp row below Chapter 1 (v1.3, a fixed 112 dp) overflows
-      // in the test font's square glyphs at 2×; it is checked on the
-      // emulator instead. Every other error still fails the test.
-      final errors = <FlutterErrorDetails>[];
-      final onError = FlutterError.onError;
-      final app = _newApp();
-      await startRolling(app, _day1);
-      await _launch(tester, app, route: AppRoutes.journey);
+    for (final (label, text, bold, landscape) in [
+      ('360 dp and 2× text', 2.0, false, false),
+      ('360 dp, 2× and bold text', 2.0, true, false),
+      ('landscape (800 × 360 dp), 1×', 1.0, false, true),
+      ('landscape (800 × 360 dp), 2× and bold text', 2.0, true, true),
+    ]) {
+      testWidgets('Journey at $label: every chapter heading, '
+          'title and status is in full, wrapped between words, inside a card '
+          'its row fits', (tester) async {
+        _phone(tester, text: text, bold: bold, landscape: landscape);
+        // The Base Camp row below Chapter 1 (v1.3, a fixed 112 dp) overflows
+        // in the test font's square glyphs at 2×; it is checked on the
+        // emulator instead. Every other error still fails the test.
+        final errors = <FlutterErrorDetails>[];
+        final onError = FlutterError.onError;
+        final app = _newApp();
+        await startRolling(app, _day1);
+        await _launch(tester, app, route: AppRoutes.journey);
 
-      final path = find.byType(JourneyPath);
-      final scrollable = find.descendant(
-        of: path,
-        matching: find.byType(Scrollable),
-      );
-      for (var n = 1; n <= 6; n++) {
-        // The path is a lazy list: scroll each chapter's card into view.
-        final card = find.bySemanticsLabel(RegExp('^Chapter $n, '));
-        final heading = find.textContaining(RegExp('^CHAPTER $n · DAYS'));
-        final ensureSemantics = tester.ensureSemantics();
-        // Only while scrolling (the rows build then): an expect must never
-        // run with the handler replaced.
-        FlutterError.onError = errors.add;
-        try {
-          // Up or down the trail, whichever way the card is.
-          for (final step in [200.0, -200.0]) {
-            if (heading.evaluate().isNotEmpty) break;
-            for (var i = 0; i < 80 && heading.evaluate().isEmpty; i++) {
-              await tester.drag(scrollable, Offset(0, step));
-              await tester.pump();
+        final path = find.byType(JourneyPath);
+        // The setting reaches the path (bold widths: emulator, § 28.4).
+        expect(MediaQuery.boldTextOf(tester.element(path)), bold);
+        final scrollable = find.descendant(
+          of: path,
+          matching: find.byType(Scrollable),
+        );
+        for (var n = 1; n <= 6; n++) {
+          // The path is a lazy list: scroll each chapter's card into view.
+          final card = find.bySemanticsLabel(RegExp('^Chapter $n, '));
+          // Built rows in the list's cache region count as offstage; they are
+          // found too (a short landscape path can step over a card), then
+          // scrolled into view.
+          final heading = find.textContaining(
+            RegExp('^CHAPTER $n · DAYS'),
+            skipOffstage: false,
+          );
+          final ensureSemantics = tester.ensureSemantics();
+          // Only while scrolling (the rows build then): an expect must never
+          // run with the handler replaced.
+          FlutterError.onError = errors.add;
+          try {
+            // Up or down the trail, whichever way the card is.
+            for (final step in [200.0, -200.0]) {
+              if (heading.evaluate().isNotEmpty) break;
+              for (var i = 0; i < 80 && heading.evaluate().isEmpty; i++) {
+                await tester.drag(scrollable, Offset(0, step));
+                await tester.pump();
+              }
             }
+            await tester.ensureVisible(heading);
+            await tester.pumpAndSettle();
+          } finally {
+            FlutterError.onError = onError;
           }
-          await tester.ensureVisible(heading);
-          await tester.pumpAndSettle();
-        } finally {
-          FlutterError.onError = onError;
+          final paragraph = tester.renderObject<RenderParagraph>(heading);
+          expect(paragraph.didExceedMaxLines, isFalse, reason: 'chapter $n');
+          expect(
+            paragraph.text.toPlainText().replaceAll('⁠', ''),
+            matches(RegExp(r'^CHAPTER \d · DAYS \d+–\d+$')),
+          );
+          if (!landscape) {
+            expect(
+              _lines(paragraph),
+              greaterThan(1),
+              reason: 'chapter $n wraps at 2× rather than being cut short',
+            );
+          }
+          expectWordsUnbroken(tester, heading, 'chapter $n');
+          // The whole card, heading, title and status, inside its row.
+          final cardRect = tester.getRect(card);
+          final row = find
+              .ancestor(of: heading, matching: find.byType(Stack))
+              .first;
+          final rowRect = tester.getRect(row);
+          expect(cardRect.top, greaterThanOrEqualTo(rowRect.top), reason: '$n');
+          expect(
+            cardRect.bottom,
+            lessThanOrEqualTo(rowRect.bottom),
+            reason: '$n',
+          );
+          // The title and the status too: in full, inside the card.
+          final lines = find.descendant(
+            of: find.ancestor(of: heading, matching: find.byType(Column)).first,
+            matching: find.byType(RichText),
+          );
+          expect(lines, findsNWidgets(3));
+          for (final line in lines.evaluate()) {
+            final paragraph = line.renderObject! as RenderParagraph;
+            final what = '${paragraph.text.toPlainText()} (chapter $n)';
+            expect(paragraph.didExceedMaxLines, isFalse, reason: what);
+            expect(paragraph.maxLines, isNull, reason: what);
+            final r = tester.getRect(find.byWidget(line.widget));
+            expect(r.bottom, lessThanOrEqualTo(cardRect.bottom), reason: what);
+          }
+          ensureSemantics.dispose();
         }
-        final paragraph = tester.renderObject<RenderParagraph>(heading);
-        expect(paragraph.didExceedMaxLines, isFalse, reason: 'chapter $n');
-        expect(
-          paragraph.text.toPlainText().replaceAll('⁠', ''),
-          matches(RegExp(r'^CHAPTER \d · DAYS \d+–\d+$')),
-        );
-        expect(
-          _lines(paragraph),
-          greaterThan(1),
-          reason: 'chapter $n wraps at 2× rather than being cut short',
-        );
-        expectWordsUnbroken(tester, heading, 'chapter $n');
-        // The whole card, heading, title and status, inside its row.
-        final cardRect = tester.getRect(card);
-        final row = find
-            .ancestor(of: heading, matching: find.byType(Stack))
-            .first;
-        final rowRect = tester.getRect(row);
-        expect(cardRect.top, greaterThanOrEqualTo(rowRect.top), reason: '$n');
-        expect(
-          cardRect.bottom,
-          lessThanOrEqualTo(rowRect.bottom),
-          reason: '$n',
-        );
-        // The title and the status too: in full, inside the card.
-        final lines = find.descendant(
-          of: find.ancestor(of: heading, matching: find.byType(Column)).first,
-          matching: find.byType(RichText),
-        );
-        expect(lines, findsNWidgets(3));
-        for (final line in lines.evaluate()) {
-          final paragraph = line.renderObject! as RenderParagraph;
-          final what = '${paragraph.text.toPlainText()} (chapter $n)';
-          expect(paragraph.didExceedMaxLines, isFalse, reason: what);
-          expect(paragraph.maxLines, isNull, reason: what);
-          final r = tester.getRect(find.byWidget(line.widget));
-          expect(r.bottom, lessThanOrEqualTo(cardRect.bottom), reason: what);
-        }
-        ensureSemantics.dispose();
-      }
-      expect([
-        for (final e in errors)
-          if (!e.toString().contains('_TrailheadRow')) e.toString(),
-      ], isEmpty);
-      await _close(tester);
-    });
+        expect([
+          for (final e in errors)
+            if (!e.toString().contains('_TrailheadRow')) e.toString(),
+        ], isEmpty);
+        await _close(tester);
+      });
+    }
 
     testWidgets('at 1× the chapter rows keep their v1.3 height where the '
         'heading fits on one line', (tester) async {
