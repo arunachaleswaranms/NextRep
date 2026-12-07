@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-07 (Phase 13E1 merged; Phase 13C proposed with its motion addendum, PR open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-07 (Phase 13E1 merged; Phase 13C proposed with its motion addendum and final review corrections F1–F3, PR #37 open). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -137,6 +137,18 @@ PROPOSED** (PR open, not merged).
   toward the next milestone; Journey's view fade and marker press; pages
   open in place under reduced motion. All after the save, never
   replayed, off under reduced motion; Flutter APIs only, no new timer.
+- **Final review corrections (§ 28):**
+  - **F1:** a revoked award's "+XP" chip clears at once; a failed Undo
+    revokes nothing.
+  - **F2:** every effect, press feedback included, settles when reduced
+    motion turns on mid-run; nothing replays when motion returns.
+  - **F3:** Habit Setup names such as "Meditation" wrap only between
+    words at 360 dp. Journey chapter headings, titles and statuses wrap
+    in full at 2×, with measured row heights. Both are measured in bold
+    when Bold text is on.
+  - Both layout items leave the 13D handoff.
+  - The landscape Journey strip (about 60 dp, unchanged since v1.3) is
+    recorded for the owner.
 - **Unchanged:** rules, stored values, routes, Today's tracking calls,
   celebration eligibility,
   dependencies, permissions (7), components (19), signing, version
@@ -145,10 +157,12 @@ PROPOSED** (PR open, not merged).
   conflict); **C13 PENDING OWNER**. R1 (13C part) and R2–R5 PASS; R1
   for the settings-screen tiles is 13D's. M1–M9 PASS (M9 on a disposable
   emulator in profile mode: no frame-timing or cold-launch regression);
-  **M10 PENDING OWNER**. 2,913 Flutter tests and 87 JVM tests
-  pass; analyze clean; debug, release and iOS simulator builds. Emulator
-  evidence at 2× / 360 dp, landscape, 3-button navigation and high
-  contrast, plus eight motion recordings, kept outside the repository.
+  **M10 PENDING OWNER**. 2,934 Flutter tests (2,913 + 21 correction
+  tests) and 87 JVM tests pass; analyze clean; debug, release and iOS
+  simulator builds; release permission and component audit passed.
+  Emulator evidence at 2× / 360 dp, landscape, 3-button navigation, Bold
+  text and high contrast, plus ten motion recordings, kept outside the
+  repository.
   Physical TalkBack and physical-device performance NOT RUN (not
   authorized).
 - **Gate 13C:** decisions C-G1–C-G12, all **PENDING OWNER**

@@ -16,7 +16,7 @@ reveal, completion feedback, reward effects for the existing celebration
 events and smoother Journey transitions, all after the save and all off
 under reduced motion. It is presentation only, like the rest of 13C.
 
-**Status: PROPOSED** (branch `phase/13c-v1.4-core-ui-ux`; PR open, not merged).
+**Status: PROPOSED** (branch `phase/13c-v1.4-core-ui-ux`; [PR #37](https://github.com/arunachaleswaranms/NextRep/pull/37) open, not merged).
 Gate 13C is pending: C13 (copy sign-off), M10 (motion sign-off) and every
 Gate 13C decision (C-G1–C-G12) are PENDING OWNER. v1.4.0 is not released.
 
@@ -696,7 +696,7 @@ unless another file is named. Device images are under
 | C9 | Today's "This week" line opens the current week's review; Journey remembers Path / Calendar until the app is closed | **PASS** | C9 "This week" group (Day 1, settled days only, singular, new week, last week, late Seasonal join, scheduled versus active pause; activation through semantics); C9 Journey group (tabs, pushed screens, new session; past Arcs keep their own choice) | — |
 | C10 | Summary links to Insights; its buttons follow DS2 | **PASS** | "C10: Summary links to Insights; its buttons are 48 or 56 dp"; device `80`–`82` | — |
 | C11 | **No rule, stored value or tracking call changes**: domain and repository tests unchanged; Today's actions reach `HabitTrackingService` exactly as before (call-site review in the PR) | **PASS** | § 19; "C11: + / − and the check reach the tracking service as before; Undo still reverts"; no file under `test/domain`, `test/data` or `test/core` changed; `lib/domain`, `lib/data`, `lib/core` unchanged against `origin/main`, and in `lib/app` only the theme's motion tokens and page transitions (§ 23, § 27) | — |
-| C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape); after F3 (§ 28.3): `phase13c_corrections_test.dart` "Habit Setup at 360 dp, 1× / 2×…", "Journey at 360 dp and 2× text: every chapter heading, title and status is in full…" (the lazily built chapter cards scrolled into view), and device `corrections/01`–`16` | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels; the Base Camp row in the test font, § 28.3), each confirmed on the device; landscape not re-captured after F3 (§ 28.4) |
+| C12 | The layout sweep covers every changed screen; emulator check at 2× / 360 dp and landscape for Today, setup and Journey [device] | **PASS** | `test/integration/phase13c_layout_test.dart`: 19 scenes × 7 layouts (133 cases) and three guideline passes (§ 16); emulator `50`–`53c` (Today, Journey 2×), `100`–`105` (setup 2×), `55`, `56`, `106`–`108` (landscape); after F3 (§ 28.3): `phase13c_corrections_test.dart` "Habit Setup at 360 dp, 1× / 2×…", "Journey at 360 dp and 2× text: every chapter heading, title and status is in full…" (the lazily built chapter cards scrolled into view), and device `corrections/01`–`16` and `corrections/final/` (portrait and landscape, 1×, 2×, Bold text, high-contrast text; § 28.4) | widget-test exclusions in § 16 (app-bar titles; the Journey path's two-line labels; the Base Camp row in the test font, § 28.3), each confirmed on the device; in landscape the Journey path is a strip, so chapter cards are proved there by widget tests (§ 24 item 24) |
 | C13 | The owner signs off the copy | **PENDING OWNER** | § 14.2 lists every new and changed string | not reviewed by the owner; not marked passed |
 
 ## 21. DS and X regression results
@@ -761,7 +761,7 @@ runs the CI steps in order. Results:
 | `test/integration/phase13c_layout_test.dart` | 136 | 19 scenes × 7 layouts, plus three guideline passes (§ 16) |
 | `test/features/phase13c_motion_test.dart` | 21 | M1–M7 and the addendum's § 8 (§ 27.8) |
 | `integration_test/phase13c_motion_performance_test.dart` | 1 (device, profile) | M9 frame timings; informational, not in `flutter test` (§ 27.5) |
-| `test/features/phase13c_corrections_test.dart` | 16 | F1–F3 (§ 28); its results are in § 28.6 |
+| `test/features/phase13c_corrections_test.dart` | 21 | F1–F3 (§ 28); its results are in § 28.6 |
 
 **Historical tests changed, and why.** No expectation was weakened, no
 coverage removed, no timeout raised. Each change follows a copy or
@@ -795,6 +795,7 @@ place), not in the tests.
 | `test/integration/setup_layout_test.dart` | expects "Review" | Habit Setup's primary label |
 | `test/integration/phase12h_layout_test.dart` | three header actions (Settings, More) instead of Sound & Feedback's button | the Today header (C1) |
 | `test/app/design_system_source_test.dart` (§ 28) | three exceptions removed (`habit_icon.dart`'s `SizedBox` `dimension` / `width` / `height: 46`) | F3 names the icon's size `HabitIcon.extent`, so the literals the scan excused are gone; the scan is stricter, not looser |
+| `test/features/phase13c_motion_test.dart` (§ 28) | M5's reduced-motion check reads the painted `Transform` under each `PressFeedback` instead of `AnimatedScale.scale` | F2 makes `PressFeedback` paint its scale through a settling tween; the expectation (scale 1 under reduced motion while pressed) is the same, and it now reads the painted value rather than the target |
 | `test/features/journey_ended_arc_test.dart` (§ 28) | its `_offsetOfDay` helper takes the row extents from `JourneyPath.layoutOf` (the path's own layout) instead of building `JourneyPathLayout` itself | F3 makes the chapter row's height follow its measured text; the helper's expectations (which day sits where after an Arc ends) are unchanged |
 
 The four historical iOS integration smokes (`integration_test/phase3_smoke_test.dart`–`phase6_smoke_test.dart`)
@@ -930,6 +931,18 @@ are stale on `main` too and were not repaired (assigned to 13H).
 23. **F1 clears, it does not reverse.** A revoked "+XP" chip disappears
     at once (no reverse animation), as under reduced motion; the level
     bar and XP count roll back to the saved value as before.
+24. **Pre-existing: in landscape the Journey path is a strip.** On a
+    360 dp-tall landscape screen the header (up to half the height) and
+    the Path / Calendar switch leave the path about 60 dp, so no chapter
+    card is ever seen whole there (`final/land-journey-*`, and
+    `after/56` before the corrections). Unchanged since v1.3 and not
+    part of F3: F3's chapter cards are proved in landscape by widget
+    tests (§ 28.3, § 28.4). A landscape arrangement of the Journey
+    header is a design decision for the owner (§ 25).
+25. **Bold text is checked on the device only.** The widget-test font's
+    bold glyphs are as wide as its regular ones, so the bold measurement
+    (§ 28.3) is verified on the emulator (`final/*-bold-*`), not by a
+    failing-without-it widget test.
 
 ## 25. Phase 13D handoff
 
@@ -946,6 +959,9 @@ are stale on `main` too and were not repaired (assigned to 13H).
   About "SETTINGS" card and the two duplicated titles.
 - R1 for the settings screens' list tiles (`control_contrast_test.dart`
   pins the gap).
+- Observed, not assigned (owner to decide): the Journey path keeps
+  only about 60 dp in landscape under its header and view switch
+  (§ 24 item 24), unchanged since v1.3.
 - Before adopting 13B's `SettingsRow` family, draw its ring with
   `WinterRingOverlay` instead of the tile's `shape` (which grows the row
   by 4 dp on focus), and add its rows to a "focus moves nothing" check
@@ -969,7 +985,7 @@ None of these is approved; each awaits the owner.
 | C-G6 | Journey session-local selection | in-memory provider; resets on a new app session (§ 9) | C9 tests | none: nothing stored | approve | PENDING OWNER |
 | C-G7 | Core-screen copy removals | E3 (2nd), E7, E8, E9, E23 (2nd), E26 promo, E45, E48 removed; E32 kept as a conflict (§ 14) | C4 tests; copy table | low: no class-C item touched | approve the removals; decide E32 in 13D | PENDING OWNER |
 | C-G8 | Completion Undo: persist, or a true 4 s timeout | unchanged: it persists until used, dismissed, replaced or the tab changes (§ 24) | the C11 test pins it (still offered after 6 s) | persisting: a stale Undo can stay up; a timeout: an Undo can vanish before a slow user reaches it (an accessibility cost) | keep persistent Undo for v1.4; revisit only with a timeout long enough for accessibility | PENDING OWNER |
-| C-G9 | Accessibility closure and 13D obligations | R1 (13C part)–R5 closed; R1's settings tiles to 13D (§ 15) | `phase13c_focus_test.dart`, the layout sweep, the device checks (§ 16) | medium until 13D closes R1 | accept 13C's part; carry R1 (settings) to 13D | PENDING OWNER |
+| C-G9 | Accessibility closure and 13D obligations | R1 (13C part)–R5 closed; R1's settings tiles to 13D (§ 15) | `phase13c_focus_test.dart`, the layout sweep, the device checks (§ 16); the corrections' findings (§ 28.7) | medium until 13D closes R1 | accept 13C's part; carry R1 (settings) to 13D | PENDING OWNER |
 | C-G10 | Interim Settings navigation and its replacement | a gear menu of the existing routes, no new route (§ 13) | C1 tests; `after/05` | low: temporary; every old entry point kept | approve until 13D's hub | PENDING OWNER |
 | C-G11 | Authorization to proceed to Phase 13D | — | this record, the PR and its CI | — | proceed after the owner reviews C13, M10 and the decisions above | PENDING OWNER |
 | C-G12 | Motion and emotional-engagement layer (M10) | Today's reveal, completion feedback, "+XP" on awards, celebration bursts, milestone bar, Journey fade, reduced-motion page transitions (§ 27) | M1–M7 tests and the F1–F3 corrections (§ 28); recordings (§ 27.6, § 28.4); frame timings (§ 27.5, § 28.5) | low: presentation only, after the save, off under reduced motion (also when turned on mid-effect); a revoked award's chip is cleared; two long first-run frames seen once on the emulator (§ 27.5) | review the recordings (and, if wished, a build); approve or ask for changes | PENDING OWNER |
@@ -1237,6 +1253,22 @@ pubspec.yaml pubspec.lock android ios` is empty). The deferrals of
 | `828b2aa` | F3: give setup names and chapter headings the room they need |
 | `45065d8` | the 16 regression tests (`test/features/phase13c_corrections_test.dart`) |
 | `11415bf` | F3: show chapter titles and status lines in full (found on the device while qualifying F3) |
+| `ebdde72` | this record (first version) |
+| `a8194ec` | F2: press feedback settles too (the follow-up brief's "press-scale effects return to normal") |
+| `ce2724f` | tests: press feedback mid-press and mid-spring-back; custom multi-word and long single-word names; Move up / Move down on every tile |
+| `b20c352` | F3: names and chapter text are measured in bold when Android's Bold text is on (found while extending the tests) |
+| `4305af9` | tests: Bold text and landscape layouts for the setup tiles and chapter cards |
+| `b38f4d3` | tests: `isSemantics` instead of the deprecated `containsSemantics` |
+
+**Controller audit (F2).** Every `AnimationController` in `lib/`:
+`TodayEntrance` (whose controller `EntranceReveal` reads), `XpGainFloat`,
+`DrawnCheck`, `ValuePulse`, `CelebrationBurst`, Journey's
+`_FadeInWhenShown` (all settled by the mixin below) and the scene's
+ambient loop in `winter_scene.dart` (unchanged: it re-checks reduced
+motion on every build and stops at once). Every `TweenAnimationBuilder`
+(10 files) is replaced by the settling one, and `PressFeedback`'s
+`AnimatedScale` too. What remains are Flutter's own short implicit
+transitions (§ 24 item 22).
 
 ### 28.1 F1: a revoked award cancels its "+XP"
 
@@ -1287,6 +1319,10 @@ end. `TweenAnimationBuilder` behaves the same.
   `XpGainFloat` (chip removed), `CelebrationBurst` (finished, so nothing
   drawn) and Journey's view fade (the selected view fully visible).
   Turning motion back **off** calls nothing, so nothing replays.
+- `PressFeedback` (cards, + / −, Journey markers) paints its scale
+  through a settling tween instead of `AnimatedScale`: held or springing
+  back, it is at its normal size in the next frame. Under reduced motion
+  it never scales, as before.
 - `SettlingTweenBuilder`, a `TweenAnimationBuilder` that also jumps to
   its end when its duration becomes zero mid-run, replaces every
   `TweenAnimationBuilder` in `lib/` (card wash, badge fill, progress bars
@@ -1312,6 +1348,13 @@ and checks nothing replays:
 | "a completion: the check, wash and badge show their saved state at once, the \"+XP\" chip and pulse stop; no replay later" | Water's + mid-pulse: scale 1 and the badge at 1/8 at once; No Junk Food's completion mid-draw: check drawn, wash at its end, chip gone, controllers idle, completion stored; with motion back on, 30 frames replay nothing; an Undo under reduced motion reverts at once |
 | "a celebration's burst disappears at once and never comes back" | a Perfect Day card 100 ms into its burst: the burst stops, no ticker remains, the card stays; with motion back on it doesn't replay |
 | "Journey shows the selected view in full at once" | Path → Calendar 60 ms into the fade: Calendar at opacity 1 at once; no replay when motion returns |
+| "press feedback is at its normal size at once, held or springing back" | a held card (scale below 1) is at 1 in the next frame; a released card 30 ms into its spring-back too; nothing replays; a cancelled press saves nothing |
+
+Reduced motion set **before** the app opens is covered by § 27's M5
+tests, unchanged and passing (no reveal, burst, chip, pulse or press
+scale; state at once). One of them read `AnimatedScale.scale` (the
+target); it now reads the painted `Transform` under `PressFeedback`, the
+same value (§ 22).
 
 ### 28.3 F3: Habit Setup tiles and Journey chapter cards at 360 dp
 
@@ -1327,8 +1370,12 @@ by a test), and the text isn't large, the tile is laid out exactly as
 before. Otherwise the name and details get the full width, beside the
 icon where the word fits there, else under it, and the menu and switch
 follow on their own row, aligned to the end. Order, drag handles,
-selection, labels, focus rings and 48 dp targets are unchanged;
-`HabitIcon.extent` names the icon's 46 dp.
+selection, labels, focus rings and 48 dp targets are unchanged, and so
+are Move up / Move down (menu and screen-reader actions, on the card's
+unchanged `Semantics`); `HabitIcon.extent` names the icon's 46 dp. With
+Android's **Bold text** on, the word is measured in bold, as `Text`
+draws it (`b20c352`). Names are never truncated and text scaling is
+never reduced.
 
 **Chapter card defect.** The heading ("CHAPTER 2 · DAYS 15–30") was one
 line with an ellipsis in a row of fixed height, so at 2× it read
@@ -1340,8 +1387,8 @@ seen cut short at 2×.
 without a line limit; a word joiner keeps "15–30" together. The chapter
 row's height is measured (`_ChapterRow.extentFor`) from the heading,
 title and the tallest of the status lines a chapter can show, at the
-card's width and the current text scale, and is never below v1.3's
-104 dp. The path's fixed per-kind extents (which keep "today" centred
+card's width, the current text scale and, with Bold text on, in bold,
+and is never below v1.3's 104 dp. The path's fixed per-kind extents (which keep "today" centred
 and the lazy list cheap) take that height through
 `JourneyPath.layoutOf`. At 1× where the heading fits, the row is 104 dp
 as before.
@@ -1350,10 +1397,10 @@ as before.
 
 | Test | Shows |
 |---|---|
-| "Habit Setup at 360 dp, 1× / 2×: every habit name wraps only between words; handles, switches, menus and targets unchanged" (2 tests) | the actual tiles of the setup list, up to 12 templates scrolled into view: every word on one line, the name's width at least its widest word (or the whole body), drag handle ≥ 48 dp, switch and menu present; Meditation's switch toggles and its menu opens; `expectA11yGuidelines` |
+| "Habit Setup at 360 dp, 1× / 2× / 2× and bold text: every habit name wraps only between words; handles, switches, menus and targets unchanged" (3 tests) | the actual tiles of a 12-habit setup list (the defaults, two custom habits, "Evening mobility and breathing routine" and "Visualisation", and templates), each scrolled into view: every word on one line, the name's width at least its widest word (or the whole body), drag handle ≥ 48 dp, switch and menu present, Move up / Move down offered to screen readers (none past either end); Meditation's switch toggles and its menu opens; `expectA11yGuidelines` |
 | "the one-row arrangement reserves exactly the menu and switch's width" | `rowControlsWidth` equals the rendered menu + switch |
 | "Meditation gets one row only where its name fits: on a wide screen it keeps the one-row arrangement" | the adaptive rule does not change wide layouts |
-| "Journey at 360 dp and 2× text: every chapter heading, title and status is in full, wrapped between words, inside a card its row fits" | the lazily built chapter cards 1–6, scrolled into view in both directions: heading on more than one line, no text exceeds its lines, no word broken, the card inside its row |
+| "Journey at 360 dp and 2× text / 360 dp, 2× and bold text / landscape (800 × 360 dp), 1× / landscape, 2× and bold text: every chapter heading, title and status is in full, wrapped between words, inside a card its row fits" (4 tests) | the lazily built chapter cards 1–6, scrolled into view in both directions (built rows in the cache region are found too, then brought into view): no text exceeds its lines or has a line limit, no word broken, the card inside its row; in portrait at 2× the heading wraps |
 | "at 1× the chapter rows keep their v1.3 height where the heading fits on one line" | row 104 dp, heading one line |
 
 **Widget-test font.** Flutter's test font draws every glyph as a square,
@@ -1368,8 +1415,15 @@ fits (§ 24 item 21).
 **Mutation check.** Each fix was reverted in turn on a scratch copy and
 the new tests run: ignoring revocations (3 failures), clearing every
 chip on any revocation (2), treating a failed save as a revocation (1),
-disabling the settle mixin (4), disabling the tween settle (1), forcing
-the one-row tile (1), unmeasured chapter rows (1). None passed.
+disabling the settle mixin (4), disabling the tween settle (1, plus the
+press test's spring-back half), forcing the one-row tile (1), unmeasured
+chapter rows (1), removing the tile's Move down action (2). None passed.
+**One exception:** dropping the bold measurement (tile or chapter) fails
+no widget test. The test font's bold glyphs are exactly as wide as its
+regular ones (measured: "Meditation" 160 px either way), so a layout
+test can't see the difference; the bold tests check that the setting
+reaches the tile and the path and that nothing breaks, and the bold
+widths themselves are verified on the emulator with Roboto (§ 28.4).
 
 ### 28.4 Device evidence
 
@@ -1395,11 +1449,50 @@ Files under `~/nextrep-qualification/phase13c/corrections/` (its
 | `motion/10-f2-reduced-motion-mid-effect.mp4` | F2: the chip rising at 2.1–2.3 s; animation scales set to 0 at 2.4 s; the chip gone and the check and wash final in the next captured frame; then + under reduced motion changes at once |
 | `motion/frames/09-…`, `10-…` | contact sheets of the two clips' frames |
 
+**Final build, every configuration** (`corrections/final/`). After the
+follow-up commits, a profile build of `4305af9` (the final code; same
+entrypoint, never committed):
+`~/nextrep-qualification/phase13c/corrections/final-qual-profile.apk`,
+SHA-256 `6574ecb1f82c32c098c309972118bf3a9e57662a1f3a3d713cc693744a88143b`.
+Same AVD and fixture; rotation set with `wm user-rotation lock`, Bold
+text with `font_weight_adjustment 300`, high-contrast text with
+`high_text_contrast_enabled 1`. Every image was reviewed:
+
+| Files (`final/`) | Configuration | Observed |
+|---|---|---|
+| `setup-1x-00`, `-03`, `-06` | portrait, 1× | short names keep the one-row tile; **"Meditation" whole on one line**, menu and switch under it; every name breaks only between words ("Sleep / Before / Target") |
+| `setup-2x-00`, `-03`, `-07` | portrait, 2× | every name whole; Meditation, its menu and switch; handles present |
+| `setup-2x-bold-00`, `-03`, `-07` | portrait, 2×, Bold text | the same, in bold |
+| `setup-2x-high-contrast-end` | portrait, 2×, high-contrast text | Meditation whole; the actions below readable |
+| `land-setup-1x-00`, `-03` | landscape, 1× | one-row tiles where names fit (Meditation on one row: it fits at 800 dp) |
+| `land-setup-2x-00`, `-07`, `land-setup-2x-bold-06`, `-07` | landscape, 2× (and Bold text) | two-row tiles; every name whole |
+| `journey-2x-00`, `-04` | portrait, 2× | today; **Chapter 2: "CHAPTER 2 · / DAYS 15–30", "First Ascent", "2 of 16 full days"** in full |
+| `journey-2x-e4`, `-e5` | portrait, 2× | **Chapter 1: "CHAPTER 1 · / DAYS 1–14", "Frozen Forest", "10 of 14 full / days"**; Base Camp fits |
+| `journey-2x-bold-00`, `-04`, `-e4`, `-e5` | portrait, 2×, Bold text | the same cards in full, heavier text, each inside its row |
+| `journey-2x-high-contrast-ch2` | portrait, 2×, high-contrast text | Chapter 2's card in full |
+| `land-journey-1x-today`, `-u10`, `land-journey-2x-today` | landscape, 1× and 2× | the path fits only a strip (about 60 dp on the device) under the header, so a chapter card is seen in part as it scrolls past (`-u10`); see below |
+
+**Landscape Journey (pre-existing, recorded, not changed).** Since v1.3
+the Journey header may take up to half the height and the Path /
+Calendar switch sits under it, so on a 360 dp-tall landscape screen the
+path keeps only a strip (88 dp in the widget test's 800 × 360 dp view,
+which has no system bars; about 60 dp on the device at 1× and 2×;
+`after/56-journey-landscape`, taken before the corrections, shows the
+same strip). No chapter card, at any text size, fits
+in it whole, so the device can't show F3B whole in landscape. The
+landscape widget tests prove the layout instead: each card is built,
+laid out in full and inside its row (§ 28.3). Changing the Journey
+header's landscape arrangement is outside F3 (§ 24 item 24).
+
 Images from builds before the final F3 commit are kept in
-`superseded/`, not used as evidence. Landscape was not re-captured
-(`wm size` didn't rotate the app); the wide-screen widget test covers
-the one-row case. The emulator's font and animation scales were
-restored afterwards. Recordings show behaviour and order, not timing.
+`superseded/` (and the first landscape captures, on `ce2724f`, in
+`superseded/ce2724f/`); none is used as evidence. Images `01`–`16` and
+the two recordings above are on `11415bf`: its layout and motion code
+differs from the final code only in `PressFeedback` (a settling tween
+instead of `AnimatedScale`) and the bold-only measurement, neither of
+which those images exercise. The emulator's rotation, font scale, bold
+and high-contrast text and animation scales were restored afterwards.
+Recordings show behaviour and order, not timing.
 
 ### 28.5 Performance recheck
 
@@ -1435,35 +1528,117 @@ the final tree has no more long frames (4 → 0 over 100 ms opening Today,
 4 → 2 while logging, 1 → 1 scrolling). The corrections add work only at
 layout (the tile's word measurement; the chapter row's text measurement
 once per path layout) and when reduced motion turns on; neither shows
-in these flows. **M9 stays PASS (emulator)**, with § 27.5's limits.
+in these flows.
+
+**One more run on the final code (`4305af9`).** After the follow-up
+commits (press feedback through a settling tween; the bold-only
+measurement) the same test ran once more on the final code, under the
+same load (load average up to 13). It passed:
+- opening Today: 58 frames, raster average 48.0 ms, worst 126.6 ms;
+- logging: 1,364 frames, raster average 35.1 ms;
+- Journey: 208 frames, raster average 38.4 ms;
+- scrolling: 167 frames, raster average 40.4 ms.
+
+Build time was over budget in 4 of 1,797 frames, and 5 frames were over
+100 ms. Every figure is inside the range of the six runs above; the base
+`49356ea`'s first run had the same opening-Today raster average (47.7 ms)
+and 4 frames over 100 ms in that flow. One run on a loaded host is a
+sanity check, not a comparison; raw output is in
+`perf/perf-head-4305af9.*`.
+
+**M9 stays PASS (emulator)**, with § 27.5's limits.
 
 ### 28.6 Test results
 
-Run on the final code (`11415bf`, plus this record and a comment
-fix in the new test file) with the same local script as § 22:
+**Final run** on `4305af9` (the final code) with a local script that
+runs the CI steps in order, then the release audit CI runs:
 
 | Step | Result |
 |---|---|
+| `flutter pub get` | exit 0; `pubspec.yaml` and `pubspec.lock` unchanged |
 | `dart format --set-exit-if-changed .` | 459 files, 0 changed |
-| `flutter analyze` | **No issues found** |
-| `flutter test` (whole suite) | **2,929 passed, 0 failed, 0 skipped** (2,913 before the corrections + the 16 tests of `phase13c_corrections_test.dart`) |
+| `flutter analyze` | 1 info: `containsSemantics` is deprecated (a new test). Fixed in `b38f4d3` (`isSemantics`, the same matcher underneath); then **No issues found**. That file's 21 tests re-ran and passed, and removing a tile's Move down action still fails them |
+| `flutter test` (whole suite) | **2,934 passed, 0 failed, 0 skipped**: the 2,913 baseline + the 21 tests of `phase13c_corrections_test.dart` |
+| `flutter build apk --debug` | built |
+| `flutter build apk --release` (CI fallback signing; no signing material in this worktree) | built, 68,502,869 bytes |
 | JVM (`:app:testDebugUnitTest`) | **87 passed**, 0 failed, 0 errors, 0 skipped |
-| Profile frame timings (device) | 6 runs, all passed (§ 28.5) |
+| Release permission and component audit (CI's own script, run locally) | passed: exactly the 7 expected permissions; no accessibility, VPN or notification-listener service; no foreground service or WebView activity; Focus Guard provider present and not exported; R8 keeps the WorkManager and Focus Guard constructors; 6 sounds stored uncompressed |
+| Badging | `com.nextrep.nextrep`, versionCode 4, versionName 1.3.0 |
+| `flutter build ios --simulator --debug` | built (`Runner.app`) |
+| Profile frame timings (device) | 6 alternating runs plus 1 on the final code, all passed (§ 28.5) |
 | Invariants | `git diff --stat 49356ea -- lib/domain lib/data lib/core lib/app pubspec.yaml pubspec.lock android ios integration_test` empty: no domain, tracking, XP, persistence, schema, dependency, permission, native or version change |
 
-CI on the final head is recorded in the PR.
+An earlier run on `11415bf` had 2,929 tests passing (16 correction tests
+then). CI on the final head is recorded in the PR.
 
-**Historical tests changed by the corrections:** two, listed in § 22's
-table with their reasons: `design_system_source_test.dart` lost three
-exceptions that no longer match anything (the scan is stricter), and
-`journey_ended_arc_test.dart`'s position helper reads the path's own
-layout. No expectation was weakened, no timeout raised and no test
-removed. The 21 motion tests of § 27 pass unchanged.
+**New tests (21, `test/features/phase13c_corrections_test.dart`):**
+- F1: 6;
+- F2: 5 (the four effects and press feedback);
+- F3: 10:
+  - Habit Setup at 1×, 2× and 2× bold;
+  - the reserved controls width;
+  - wide screens;
+  - Journey in four layouts;
+  - 1× rows.
 
-### 28.7 Gate and matrices after the corrections
+**Historical tests changed by the corrections:** three, listed in § 22's
+table with their reasons:
+- `design_system_source_test.dart` lost three exceptions that no longer
+  match anything, so the scan is stricter;
+- `journey_ended_arc_test.dart`'s position helper reads the path's own
+  layout;
+- one M5 check in `phase13c_motion_test.dart` reads the painted press
+  scale instead of `AnimatedScale`'s target.
 
-C1–C11 and M1–M9 stay **PASS**, with the added evidence above (§ 20,
-§ 27.8). C12 now also has the F3 tests and device images. **C13 and M10
-remain PENDING OWNER**, and every Gate 13C decision (C-G1–C-G12)
-remains PENDING OWNER (§ 26). Limitations 15 and 16 are fixed; items
-21–23 are new (§ 24). The PR stays open and unmerged.
+No expectation was weakened, no timeout raised and no test removed. The
+21 motion tests of § 27 pass.
+
+### 28.7 Accessibility findings after the corrections
+
+- **Reduced motion** now holds when it is turned on mid-effect, as well
+  as before opening the app (F2). Semantics, labels and values are the
+  same in both states.
+- **Text scaling:** names and chapter text are never truncated, and
+  scaling is never reduced. At 2× every setup name and chapter line is
+  in full (tests and device).
+- **Bold text (new finding):** the F3 measurements first ignored
+  Android's Bold text, which draws `Text` in bold; they now measure in
+  bold. The fix is verified on the device (§ 24 item 25).
+- **High-contrast text:** the corrected tile and card are readable on
+  the device.
+- **Screen readers:** Move up / Move down stay on every setup tile in
+  both arrangements, and each chapter card's spoken label is unchanged.
+- **Touch targets and guidelines:** 48 dp targets and drag handles are
+  unchanged; `expectA11yGuidelines` passes on Habit Setup at 1×, 2× and
+  2× bold.
+- **Keyboard:** the focus tests (`phase13c_focus_test.dart`) pass
+  unchanged.
+- **Not run:** physical TalkBack (not authorized) and device keyboard
+  rings (§ 15).
+
+### 28.8 Gate and matrices after the corrections
+
+**C1–C13.** C1–C11 stay **PASS**, with the added evidence above (§ 20).
+C12 stays **PASS** and now also has:
+- the F3 tests in portrait, landscape and Bold text;
+- the device images in `corrections/` and `corrections/final/`.
+
+**C13 remains PENDING OWNER.**
+
+**M1–M10.** M1–M9 stay **PASS** (§ 27.8):
+- M5 and M6 gain the F1 and F2 tests;
+- M8 gains the two recordings;
+- M9 gains the recheck in § 28.5.
+
+**M10 remains PENDING OWNER.**
+
+Every Gate 13C decision (C-G1–C-G12) remains **PENDING OWNER** (§ 26).
+
+**Limitations (§ 24).** Items 15 and 16 are fixed. Items 21–25 are new;
+two of them are pre-existing observations.
+
+**13D handoff (§ 25).** The two layout items leave it, because both are
+demonstrably fixed. The landscape Journey strip is recorded there for
+the owner.
+
+The PR stays open and unmerged.
