@@ -9,6 +9,7 @@ import 'mountain_layer.dart';
 import 'scene_progress.dart';
 import 'sky_layer.dart';
 import 'snow_layer.dart';
+import '../widgets/reduced_motion.dart';
 
 /// The cinematic Winter Arc world: sky, aurora, mountains, camp light, the
 /// trail and snowfall, at the stage described by [scene].
@@ -98,7 +99,7 @@ class _WinterSceneState extends ConsumerState<WinterScene>
     final scene = widget.scene;
     return ExcludeSemantics(
       child: IgnorePointer(
-        child: TweenAnimationBuilder<double>(
+        child: SettlingTweenBuilder<double>(
           // Light warms (or cools) smoothly after a persisted change.
           tween: Tween(end: scene.warmth),
           duration: context.motion.celebration,

@@ -16,6 +16,7 @@ import 'share_card_data.dart';
 import 'widgets/share_cards.dart';
 import '../../shared/widgets/winter_snack.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// One share card ready to export: the card and what goes with its PNG.
 final class ShareCardContent {
@@ -248,7 +249,7 @@ class _Preview extends StatelessWidget {
           maxHeight * canvas.aspectRatio,
         );
         return Center(
-          child: TweenAnimationBuilder<double>(
+          child: SettlingTweenBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: context.motion.standard,
             curve: WinterCurves.enter,

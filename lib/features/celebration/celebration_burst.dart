@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// A celebration card's one-off burst (Phase 13C motion addendum): a soft
 /// glow and a ring of snow-crystal sparkles that spread from behind the
@@ -11,7 +12,8 @@ import '../../app/theme/winter_tokens.dart';
 ///
 /// It plays once, when the card appears; a rebuild doesn't replay it. It
 /// is decorative: no semantics, no touches, and nothing under reduced
-/// motion. The pattern is fixed, not random.
+/// motion (turned on mid-burst, it disappears at once and never comes back).
+/// The pattern is fixed, not random.
 class CelebrationBurst extends StatefulWidget {
   const CelebrationBurst({super.key, required this.color});
 
@@ -22,7 +24,7 @@ class CelebrationBurst extends StatefulWidget {
 }
 
 class CelebrationBurstState extends State<CelebrationBurst>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
   late final AnimationController _burst = AnimationController(
     vsync: this,
     duration: WinterDurations.reward,
@@ -40,6 +42,11 @@ class CelebrationBurstState extends State<CelebrationBurst>
     _started = true;
     if (context.motion.decorative) _burst.forward();
   }
+
+  // Setting the value stops the burst and repaints: the painter draws
+  // nothing once it isn't animating.
+  @override
+  void settleForReducedMotion() => _burst.value = _burst.upperBound;
 
   @override
   void dispose() {

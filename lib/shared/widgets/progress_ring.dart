@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// Circular completion indicator with a centred percentage label.
 class ProgressRing extends StatelessWidget {
@@ -33,7 +34,7 @@ class ProgressRing extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          TweenAnimationBuilder<double>(
+          SettlingTweenBuilder<double>(
             tween: Tween(end: ratio),
             duration: context.motion.standard,
             curve: WinterCurves.enter,

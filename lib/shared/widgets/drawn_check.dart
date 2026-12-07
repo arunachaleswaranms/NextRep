@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// A completion check that draws itself (Phase 13C motion addendum): an
 /// open ring when not done; when [checked] turns true the ring fills with
@@ -12,7 +13,8 @@ import '../../app/theme/winter_tokens.dart';
 /// It shows [checked] as given and never decides anything: the caller
 /// passes the saved state, so nothing is drawn before a completion is
 /// stored. It starts in its final state, so opening a day that is already
-/// done draws nothing again. Under reduced motion it changes at once.
+/// done draws nothing again. Under reduced motion it changes at once; turned
+/// on mid-draw, it shows the saved state at once.
 ///
 /// At rest it looks like the icons it replaces (an open ring, a filled
 /// circle with a tick); it has no semantics of its own: the control around
@@ -44,7 +46,7 @@ class DrawnCheck extends StatefulWidget {
 }
 
 class DrawnCheckState extends State<DrawnCheck>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
   late final AnimationController _progress = AnimationController(
     vsync: this,
     value: widget.checked ? 1 : 0,
@@ -53,6 +55,10 @@ class DrawnCheckState extends State<DrawnCheck>
   /// How far the check is drawn, from 0 (open ring) to 1 (done).
   @visibleForTesting
   double get progress => _progress.value;
+
+  /// Whether the check is drawing or clearing now.
+  @visibleForTesting
+  bool get animating => _progress.isAnimating;
 
   @override
   void didUpdateWidget(DrawnCheck oldWidget) {
@@ -73,6 +79,9 @@ class DrawnCheckState extends State<DrawnCheck>
       );
     }
   }
+
+  @override
+  void settleForReducedMotion() => _progress.value = widget.checked ? 1 : 0;
 
   @override
   void dispose() {

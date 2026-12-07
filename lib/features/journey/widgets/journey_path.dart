@@ -15,6 +15,7 @@ import '../../../shared/winter_scene/scene_progress.dart';
 import '../../../shared/winter_scene/sky_layer.dart';
 import 'day_detail_sheet.dart';
 import 'journey_marker.dart';
+import '../../../shared/widgets/reduced_motion.dart';
 
 /// Shared by every row label, rather than built per row.
 final _dayMonth = DateFormat('d MMM');
@@ -460,7 +461,7 @@ class _DayRow extends StatelessWidget {
           ),
         ),
         if (milestone != null)
-          TweenAnimationBuilder<double>(
+          SettlingTweenBuilder<double>(
             // A milestone lights up once the trail reaches it.
             tween: Tween(end: reached ? 1 : 0),
             duration: context.motion.celebration,

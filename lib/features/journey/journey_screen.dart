@@ -15,6 +15,7 @@ import '../../shared/formatting/arc_labels.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/level_bar.dart';
 import '../../shared/widgets/loading_view.dart';
+import '../../shared/widgets/reduced_motion.dart';
 import '../../shared/widgets/winter_card.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
 import '../../shared/winter_scene/scene_progress.dart';
@@ -203,7 +204,8 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
 
 /// Fades [child] in each time it becomes the [shown] view of Journey's
 /// Path / Calendar switch. Keeps its state either way; a first build, a
-/// refresh or a rebuild doesn't fade. Immediate under reduced motion.
+/// refresh or a rebuild doesn't fade. Immediate under reduced motion, and
+/// reduced motion turned on mid-fade shows the view in full at once.
 class _FadeInWhenShown extends StatefulWidget {
   const _FadeInWhenShown({required this.shown, required this.child});
 
@@ -215,7 +217,7 @@ class _FadeInWhenShown extends StatefulWidget {
 }
 
 class _FadeInWhenShownState extends State<_FadeInWhenShown>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
   late final AnimationController _opacity = AnimationController(
     vsync: this,
     value: 1,
@@ -235,6 +237,9 @@ class _FadeInWhenShownState extends State<_FadeInWhenShown>
       }
     }
   }
+
+  @override
+  void settleForReducedMotion() => _opacity.value = 1;
 
   @override
   void dispose() {

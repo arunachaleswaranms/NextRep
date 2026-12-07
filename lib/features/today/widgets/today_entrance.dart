@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/winter_tokens.dart';
+import '../../../shared/widgets/reduced_motion.dart';
 
 /// Whether Today's opening reveal has played in this app session. Memory
 /// only: a fresh launch plays it once more.
@@ -21,7 +22,8 @@ final todayEntranceMemoryProvider = Provider<TodayEntranceMemory>(
 /// ([ready]); a tab change, a refresh, a provider update or a rebuild never
 /// restarts it. It plays no sound and never blocks a tap: the content is
 /// laid out, hit-testable and in the semantics tree from the first frame.
-/// Under reduced motion it doesn't play.
+/// Under reduced motion it doesn't play, and reduced motion turned on while
+/// it plays shows the content in full at once.
 class TodayEntrance extends ConsumerStatefulWidget {
   const TodayEntrance({super.key, required this.ready, required this.child});
 
@@ -71,7 +73,7 @@ class TodayEntrance extends ConsumerStatefulWidget {
 }
 
 class _TodayEntranceState extends ConsumerState<TodayEntrance>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
   late final AnimationController _reveal = AnimationController(
     vsync: this,
     duration: TodayEntrance._total,
@@ -98,6 +100,9 @@ class _TodayEntranceState extends ConsumerState<TodayEntrance>
     memory.played = true;
     if (context.motion.decorative) _reveal.forward(from: 0);
   }
+
+  @override
+  void settleForReducedMotion() => _reveal.value = 1;
 
   @override
   void dispose() {

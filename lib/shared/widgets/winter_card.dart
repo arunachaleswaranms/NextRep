@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
 import 'winter_focus_ring.dart';
+import 'reduced_motion.dart';
 
 /// Rounded glass surface used for list rows and panels over the scene.
 ///
@@ -50,7 +51,7 @@ class WinterCard extends StatelessWidget {
       // A completed card also takes a faint wash of its accent (Phase 13C
       // motion addendum), easing in and out with the edge. It starts as it
       // is, so a day that is already done doesn't replay it.
-      child: TweenAnimationBuilder<double>(
+      child: SettlingTweenBuilder<double>(
         tween: Tween(end: highlighted ? 1 : 0),
         duration: context.motion.standard,
         curve: WinterCurves.enter,

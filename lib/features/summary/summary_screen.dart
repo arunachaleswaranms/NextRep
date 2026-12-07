@@ -21,6 +21,7 @@ import '../arc_restart/restart_labels.dart';
 import 'summary_controller.dart';
 import '../../shared/widgets/winter_action_button.dart';
 import '../../shared/widgets/winter_menu.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// End-of-Arc summary of arc [sessionId]: the summit, warm and fully
 /// revealed, with the arc's results derived from its stored history. The
@@ -129,7 +130,7 @@ class SummaryScreen extends ConsumerWidget {
             children: [
               // Summit reveal: the walked trail draws itself to the top.
               Positioned.fill(
-                child: TweenAnimationBuilder<double>(
+                child: SettlingTweenBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: context.motion.celebration * 3,
                   curve: WinterCurves.move,

@@ -7,6 +7,7 @@ import '../achievements/widgets/achievement_badge.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
 import 'celebration_burst.dart';
 import 'celebration_queue.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// The card for one [CelebrationEvent]. Tapping it dismisses it.
 class CelebrationCard extends StatelessWidget {
@@ -151,7 +152,7 @@ class _AchievementContent extends StatelessWidget {
           )?.copyWith(fontSize: text.titleMedium?.fontSize),
         ),
         const SizedBox(height: WinterSpacing.md),
-        TweenAnimationBuilder<double>(
+        SettlingTweenBuilder<double>(
           // Badge reveal; immediate under reduced motion.
           tween: Tween(begin: 0.6, end: 1),
           duration: context.motion.celebration,
