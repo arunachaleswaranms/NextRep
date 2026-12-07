@@ -204,8 +204,7 @@ const _ui = ['lib/features', 'lib/shared', 'lib/app/theme'];
 
 void main() {
   group('M1: one shared motion system', () {
-    test('the tokens follow the motion guidance and all collapse to zero '
-        'under reduced motion', () {
+    test('the new tokens follow the motion guidance', () {
       bool within(Duration d, int lo, int hi) =>
           d.inMilliseconds >= lo && d.inMilliseconds <= hi;
       expect(within(WinterDurations.press, 80, 120), isTrue);
