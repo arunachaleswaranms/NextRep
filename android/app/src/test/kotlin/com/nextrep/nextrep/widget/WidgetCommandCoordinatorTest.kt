@@ -58,6 +58,7 @@ class WidgetCommandCoordinatorTest {
         render = {
             renders += 1
             trace += "render"
+            RenderOutcome(1, 1, 0)
         },
         executor = executor,
         trace = { trace += it },
@@ -152,7 +153,7 @@ class WidgetCommandCoordinatorTest {
 
         for (fail in listOf<(FaultyOps) -> Unit>({ it.failWrite = true }, { it.partialWrite = true }, { it.failRename = true })) {
             val faulty = FaultyOps().also(fail)
-            val c = WidgetCommandCoordinator(AtomicSnapshotStore(files, faulty), { renders += 1 }, executor)
+            val c = WidgetCommandCoordinator(AtomicSnapshotStore(files, faulty), { renders += 1; RenderOutcome(1, 1, 0) }, executor)
             c.attach(FakeSource().apply { answers += BuildResult.Built(day2) })
             c.requestPublish("resume")
             executor.runAll()
@@ -310,7 +311,7 @@ class WidgetCommandCoordinatorTest {
                     return BuildResult.Built(day1)
                 }
             }
-            val c = WidgetCommandCoordinator(AtomicSnapshotStore(files, SystemFileOps { }), { }, pool)
+            val c = WidgetCommandCoordinator(AtomicSnapshotStore(files, SystemFileOps { }), { RenderOutcome(0, 0, 0) }, pool)
             c.attach(slow)
             val start = System.nanoTime()
             c.requestPublish("launch")

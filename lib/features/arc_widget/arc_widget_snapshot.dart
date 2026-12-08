@@ -193,36 +193,57 @@ final class ArcWidgetSnapshot {
 /// Builds the snapshot from storage, as of the clock's local date. Read
 /// only: it never closes out an arc or writes anything (the close-out
 /// check runs elsewhere and triggers its own publication).
+/// Runs a snapshot's reads as one unit (see [ArcWidgetSnapshotService]).
+typedef ArcWidgetReads = Future<Map<String, Object?>> Function(
+  Future<Map<String, Object?>> Function() reads,
+);
+
+Future<Map<String, Object?>> _separately(
+  Future<Map<String, Object?>> Function() reads,
+) => reads();
+
 final class ArcWidgetSnapshotService {
+  /// [together] runs the reads of one [build] as one database transaction
+  /// (the app passes `AppDatabase.transaction`). Drift runs transactions on
+  /// its one connection one at a time, so no write (a habit, Water, a
+  /// restore) can commit between them: the session resolution, the
+  /// records and Water's `updated_at` are all from the same state, and
+  /// Water's value and its stamp always belong together (13E2 review, § 7).
+  /// The repositories' own transactions nest inside it as savepoints. It
+  /// writes nothing.
   ArcWidgetSnapshotService({
     required WinterArcRepository sessions,
     required this._progress,
     required this._clock,
+    this._together = _separately,
   }) : _arcs = CurrentArcService(sessions);
 
   final CurrentArcService _arcs;
   final ProgressRepository _progress;
   final Clock _clock;
+  final ArcWidgetReads _together;
 
   /// The snapshot for today ([Clock.today], read once).
-  Future<Map<String, Object?>> build() async {
+  Future<Map<String, Object?>> build() {
     final today = _clock.today();
-    final resolution = await _arcs.resolve();
-    final home = switch (ArcWidgetSnapshot.homeOf(resolution)) {
-      'active' || 'completed' || 'ended' => resolution.home,
-      _ => null,
-    };
-    return ArcWidgetSnapshot.build(
-      resolution: resolution,
-      generatedOn: today,
-      records: home == null ? null : await _progress.loadArc(home.id),
-      waterUpdatedAt: home == null
-          ? null
-          : await _progress.progressUpdatedAt(
-              home.id,
-              builtInWaterHabitId,
-              today,
-            ),
-    );
+    return _together(() async {
+      final resolution = await _arcs.resolve();
+      final home = switch (ArcWidgetSnapshot.homeOf(resolution)) {
+        'active' || 'completed' || 'ended' => resolution.home,
+        _ => null,
+      };
+      return ArcWidgetSnapshot.build(
+        resolution: resolution,
+        generatedOn: today,
+        records: home == null ? null : await _progress.loadArc(home.id),
+        waterUpdatedAt: home == null
+            ? null
+            : await _progress.progressUpdatedAt(
+                home.id,
+                builtInWaterHabitId,
+                today,
+              ),
+      );
+    });
   }
 }

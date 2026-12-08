@@ -52,6 +52,7 @@ void main() {
       'ArcWidgetSizing.kt',
       'AtomicSnapshotStore.kt',
       'MidnightAlarm.kt',
+      'SerialRenderer.kt',
       'StrictJson.kt',
       'WidgetChannel.kt',
       'WidgetCommandCoordinator.kt',
@@ -109,6 +110,37 @@ void main() {
       isNot(contains('AtomicSnapshotStore')),
     );
     expect(file('ArcProgressRenderer.kt'), isNot(contains('coordinator')));
+    expect(file('SerialRenderer.kt'), isNot(contains('File')));
+  });
+
+  test('every render and alarm change goes through the one serial renderer '
+      '(13E2 review, F2)', () {
+    // Views reach the launcher only from the renderer's host.
+    expect(_filesMatching(kotlin, 'updateAppWidget'), {
+      '$_widgetDir/ArcProgressRenderer.kt',
+    });
+    // The alarm is scheduled or cancelled only by the host, which the
+    // serial renderer calls under its lock.
+    expect(
+      _filesMatching(kotlin, RegExp(r'MidnightAlarm\.(schedule|cancel)')),
+      {'$_widgetDir/ArcProgressRenderer.kt'},
+    );
+    final serial = file('SerialRenderer.kt');
+    expect(
+      RegExp(
+        r'fun (renderAll|renderOne|instancesRemoved)\([^)]*\)[^=]*= synchronized\(lock\)',
+      ).allMatches(serial).length,
+      3,
+    );
+    // The provider and the coordinator never render or touch the alarm directly.
+    final provider = file('ArcProgressWidgetProvider.kt');
+    expect(provider, isNot(contains('MidnightAlarm.schedule')));
+    expect(provider, isNot(contains('MidnightAlarm.cancel')));
+    expect(provider, isNot(contains('updateAppWidget')));
+    expect(
+      file('WidgetCommandCoordinator.kt'),
+      isNot(contains('AppWidgetManager')),
+    );
   });
 
   test('the command marker is never created or deleted (13E3 owns it)', () {
@@ -302,6 +334,25 @@ void main() {
       'lib/features/backup/backup_controller.dart',
       'lib/features/summary/arc_removal.dart',
     });
+    // The app's snapshot builder reads in one transaction (13E2 review,
+    // § 7), and the builder itself writes nothing.
+    expect(
+      dart['lib/features/arc_widget/arc_widget_platform.dart'],
+      contains(
+        'together: (reads) => ref.read(appDatabaseProvider).transaction(reads)',
+      ),
+    );
+    final builder =
+        dartCode['lib/features/arc_widget/arc_widget_snapshot.dart']!;
+    for (final api in [
+      'insert',
+      'update(',
+      'delete(',
+      'customStatement',
+      'commitDay',
+    ]) {
+      expect(builder, isNot(contains(api)), reason: api);
+    }
     // No domain service knows about widgets.
     expect(
       _filesMatching({

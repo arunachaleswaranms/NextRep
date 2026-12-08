@@ -52,12 +52,31 @@ internal interface SnapshotSource {
  *   needs a new render token and a reminder reconcile (M4, M5); until
  *   then a marker, if one exists, keeps today uncertain on every render.
  *
+ * Failure boundaries (13E2 review, F3):
+ *
+ * * **A job never ends the process or the queue.** Anything a job's
+ *   storage, build or render step throws is caught, traced (stage and
+ *   exception class only) and ends that job; the next job runs.
+ * * **Every invalidation answers exactly once.** [invalidate]'s `done`
+ *   is called once, whatever fails: `true` only once the snapshot's
+ *   deletion is established (its hold is then on), `false` otherwise (no
+ *   hold is taken). The invalidation render's outcome doesn't change the
+ *   answer: the file is gone, so every later render, in this process or
+ *   the next, shows "Open NextRep". A render that couldn't be delivered
+ *   is traced, and the launcher may keep the previous view until the
+ *   next render (the release's publish).
+ * * **No hold outlives its operation.** A hold ends with its [release]
+ *   (Dart releases after the operation, and after a failed or timed-out
+ *   invalidation, which the queue orders after the late deletion), or
+ *   with the engine ([detach]).
+ *
  * Nothing here blocks the main thread: requests only enqueue, and the
  * engine's reply arrives on the main thread without needing [lock].
  */
 internal class WidgetCommandCoordinator(
     private val store: AtomicSnapshotStore,
-    private val render: () -> Unit,
+    /** Renders every instance through the process's [SerialRenderer]; never throws (its outcome says how it went). */
+    private val render: (reason: String) -> RenderOutcome,
     private val executor: Executor,
     private val trace: (String) -> Unit = {},
     private val buildTimeoutMs: Long = BUILD_TIMEOUT_MS,
@@ -103,7 +122,7 @@ internal class WidgetCommandCoordinator(
         }
         if (enqueue) {
             trace("P queued ($reason)")
-            executor.execute { publishJob() }
+            executor.execute { job("P") { publishJob() } }
         }
     }
 
@@ -117,6 +136,30 @@ internal class WidgetCommandCoordinator(
         executor.execute { invalidateJob(hold, reason, done) }
     }
 
+    /** Runs one job's body; whatever it throws ends this job only, never the thread or the process. */
+    private inline fun job(kind: String, body: () -> Unit) {
+        try {
+            body()
+        } catch (e: Exception) {
+            trace("$kind failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun rendered(reason: String) {
+        val outcome = try {
+            render(reason)
+        } catch (e: Exception) {
+            RenderOutcome(0, 0, 0, "render ${e.javaClass.simpleName}")
+        }
+        trace(
+            if (outcome.ok) {
+                "$reason rendered (${outcome.delivered} of ${outcome.instances})"
+            } else {
+                "$reason render not delivered: ${outcome.error} (${outcome.delivered} of ${outcome.instances})"
+            },
+        )
+    }
+
     /**
      * Ends [hold] (if it was taken; never another), after any job in
      * progress, and asks for a publish.
@@ -124,8 +167,10 @@ internal class WidgetCommandCoordinator(
     fun release(hold: Long, reason: String) {
         trace("release queued ($reason)")
         executor.execute {
-            val held = synchronized(lock) { holds.remove(hold) }
-            trace(if (held) "hold released ($reason)" else "release: no such hold ($reason)")
+            job("release") {
+                val held = synchronized(lock) { holds.remove(hold) }
+                trace(if (held) "hold released ($reason)" else "release: no such hold ($reason)")
+            }
             requestPublish("release:$reason")
         }
     }
@@ -170,32 +215,43 @@ internal class WidgetCommandCoordinator(
         when (val result = store.publish(bytes)) {
             StoreResult.Done -> {
                 trace("P published ${checked.snapshot.generatedOn} ${bytes.size}B")
-                render()
-                trace("P rendered")
+                rendered("P")
             }
             is StoreResult.Failed -> {
                 trace("P failed: ${result.stage} ${result.error}")
                 // After the rename the new file is what renders read; a
                 // missing directory sync is reported, never hidden.
-                if (result.stage == StoreStage.DIRECTORY_SYNC) render()
+                if (result.stage == StoreStage.DIRECTORY_SYNC) rendered("P")
             }
         }
     }
 
     private fun invalidateJob(hold: Long, reason: String, done: (Boolean) -> Unit) {
         trace("X start ($reason)")
-        when (val result = store.invalidate()) {
-            StoreResult.Done -> {
-                synchronized(lock) { holds += hold }
-                trace("X deleted; hold on")
-                render()
-                done(true)
-            }
-            is StoreResult.Failed -> {
-                trace("X failed: ${result.stage} ${result.error}")
-                render()
-                done(false)
-            }
+        val result = try {
+            store.invalidate()
+        } catch (e: Exception) {
+            // Not established: the operation must not run (the file may
+            // still be there).
+            StoreResult.Failed(StoreStage.DELETE, e.javaClass.simpleName)
+        }
+        val deleted = result == StoreResult.Done
+        if (deleted) {
+            synchronized(lock) { holds += hold }
+            trace("X deleted; hold on")
+        } else {
+            val failed = result as StoreResult.Failed
+            trace("X failed: ${failed.stage} ${failed.error}")
+        }
+        // Withdraw what the widgets show before answering, so the
+        // operation starts only after this render was handed over.
+        rendered("X")
+        try {
+            done(deleted)
+        } catch (e: Exception) {
+            // Dart then times out, refuses the operation and releases the
+            // hold (its release runs after this job).
+            trace("X answer failed: ${e.javaClass.simpleName}")
         }
     }
 

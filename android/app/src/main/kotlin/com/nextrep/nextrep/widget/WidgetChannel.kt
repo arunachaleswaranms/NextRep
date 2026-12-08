@@ -25,10 +25,7 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
     private val channel = MethodChannel(messenger, NAME)
     private val main = Handler(Looper.getMainLooper())
     private val coordinator = WidgetJobs.coordinator(context)
-    private val pending = mutableSetOf<CountDownLatch>()
-
-    @Volatile
-    private var disposed = false
+    private val waits = BuildWaits()
 
     init {
         channel.setMethodCallHandler(this)
@@ -57,49 +54,33 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
 
     override fun build(timeoutMs: Long): BuildResult {
         check(Looper.myLooper() != Looper.getMainLooper()) { "a build is never awaited on the main thread" }
-        if (disposed) return BuildResult.NotReady
-        val latch = CountDownLatch(1)
-        val outcome = AtomicReference<BuildResult>(BuildResult.NotReady)
-        synchronized(pending) { pending += latch }
-        main.post {
-            if (disposed) {
-                latch.countDown()
-                return@post
+        return waits.await(timeoutMs) { reply ->
+            main.post {
+                if (waits.disposed) {
+                    reply(BuildResult.NotReady)
+                    return@post
+                }
+                channel.invokeMethod(
+                    "buildSnapshot",
+                    null,
+                    object : MethodChannel.Result {
+                        override fun success(value: Any?) = reply(parse(value))
+
+                        override fun error(code: String, message: String?, details: Any?) =
+                            reply(BuildResult.Failed("dart error"))
+
+                        override fun notImplemented() = reply(BuildResult.NotReady)
+                    },
+                )
             }
-            channel.invokeMethod(
-                "buildSnapshot",
-                null,
-                object : MethodChannel.Result {
-                    override fun success(value: Any?) {
-                        outcome.set(parse(value))
-                        latch.countDown()
-                    }
-
-                    override fun error(code: String, message: String?, details: Any?) {
-                        outcome.set(BuildResult.Failed("dart error"))
-                        latch.countDown()
-                    }
-
-                    override fun notImplemented() {
-                        outcome.set(BuildResult.NotReady)
-                        latch.countDown()
-                    }
-                },
-            )
-        }
-        return try {
-            if (latch.await(timeoutMs, TimeUnit.MILLISECONDS)) outcome.get() else BuildResult.Failed("timeout")
-        } finally {
-            synchronized(pending) { pending -= latch }
         }
     }
 
     /** The engine is going away: no more builds; a waiting one ends now (a late reply is ignored). */
     fun dispose() {
-        disposed = true
         channel.setMethodCallHandler(null)
         coordinator.detach(this)
-        synchronized(pending) { pending.forEach { it.countDown() } }
+        waits.dispose()
     }
 
     companion object {
@@ -120,6 +101,49 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
                 "notReady" -> BuildResult.NotReady
                 else -> BuildResult.Failed("dart failed")
             }
+        }
+    }
+}
+
+/**
+ * The builds a [WidgetChannel] is waiting for (F2, F3). A build waits on
+ * the coordinator's thread for the engine's one reply, at most its
+ * timeout. A reply after the timeout, or after [dispose], reaches nobody:
+ * it can't complete a later build, and the job that asked has already
+ * written nothing. [dispose] ends every waiting build now, as not ready.
+ */
+internal class BuildWaits {
+    private val pending = mutableSetOf<CountDownLatch>()
+
+    @Volatile
+    var disposed = false
+        private set
+
+    /** Calls [ask] with a one-shot reply function and waits for its first reply, or [timeoutMs]. */
+    fun await(timeoutMs: Long, ask: (reply: (BuildResult) -> Unit) -> Unit): BuildResult {
+        val latch = CountDownLatch(1)
+        val outcome = AtomicReference<BuildResult?>(null)
+        synchronized(pending) {
+            if (disposed) return BuildResult.NotReady
+            pending += latch
+        }
+        return try {
+            ask { result ->
+                if (outcome.compareAndSet(null, result)) latch.countDown()
+            }
+            when {
+                !latch.await(timeoutMs, TimeUnit.MILLISECONDS) -> BuildResult.Failed("timeout")
+                else -> outcome.get() ?: BuildResult.NotReady // released by dispose()
+            }
+        } finally {
+            synchronized(pending) { pending -= latch }
+        }
+    }
+
+    fun dispose() {
+        synchronized(pending) {
+            disposed = true
+            pending.forEach { it.countDown() }
         }
     }
 }

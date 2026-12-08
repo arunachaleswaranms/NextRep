@@ -32,7 +32,7 @@ internal object WidgetJobs {
         }
         return WidgetCommandCoordinator(
             store = AtomicSnapshotStore(WidgetFiles(app.noBackupFilesDir), SystemFileOps(::syncDirectory)),
-            render = { ArcProgressRenderer.renderAll(app) },
+            render = { reason -> ArcProgressRenderer.renderAll(app, reason) },
             executor = executor,
             // Job names and stages only: never snapshot content. Silent in
             // release builds.

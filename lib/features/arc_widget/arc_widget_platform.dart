@@ -72,12 +72,14 @@ final arcWidgetPlatformProvider = Provider<ArcWidgetPlatform>(
   (ref) => DisabledArcWidgetPlatform(),
 );
 
-/// Builds the snapshot from storage (read only).
+/// Builds the snapshot from storage (read only), its reads in one
+/// transaction.
 final arcWidgetSnapshotServiceProvider = Provider<ArcWidgetSnapshotService>(
   (ref) => ArcWidgetSnapshotService(
     sessions: ref.watch(winterArcRepositoryProvider),
     progress: ref.watch(progressRepositoryProvider),
     clock: ref.watch(clockProvider),
+    together: (reads) => ref.read(appDatabaseProvider).transaction(reads),
   ),
 );
 

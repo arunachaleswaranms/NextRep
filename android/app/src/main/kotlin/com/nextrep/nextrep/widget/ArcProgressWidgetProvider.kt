@@ -12,7 +12,8 @@ import android.os.Bundle
  * Not exported, main process. It receives only the AppWidget service's
  * broadcasts, the system's time and time-zone changes (protected
  * broadcasts) and NextRep's own explicit midnight alarm. Every callback
- * only renders from the existing snapshot ([ArcProgressRenderer]): no
+ * only renders from the existing snapshot, through the process's one
+ * serial render path ([ArcProgressRenderer], [SerialRenderer]): no
  * database, no Flutter engine, no write or deletion of the snapshot or the
  * marker, no network, no tracking.
  *
@@ -26,14 +27,15 @@ class ArcProgressWidgetProvider : AppWidgetProvider() {
             // A clock or time-zone change (A16), or the next local midnight:
             // re-render every instance from the existing snapshot and
             // recompute the next midnight. Nothing is written or deleted.
-            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, MidnightAlarm.ACTION ->
-                ArcProgressRenderer.renderAll(context)
+            Intent.ACTION_TIME_CHANGED -> ArcProgressRenderer.renderAll(context, "time")
+            Intent.ACTION_TIMEZONE_CHANGED -> ArcProgressRenderer.renderAll(context, "timezone")
+            MidnightAlarm.ACTION -> ArcProgressRenderer.renderAll(context, "midnight")
             else -> super.onReceive(context, intent)
         }
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        ArcProgressRenderer.renderAll(context)
+        ArcProgressRenderer.renderAll(context, "update")
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -43,15 +45,17 @@ class ArcProgressWidgetProvider : AppWidgetProvider() {
         newOptions: Bundle?,
     ) {
         // The size is re-read from AppWidgetManager on every render.
-        ArcProgressRenderer.renderOne(context, appWidgetId)
+        ArcProgressRenderer.renderOne(context, appWidgetId, "resize")
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        // Nothing per instance is stored. The alarm goes with the last one.
-        if (ArcProgressRenderer.boundIds(context).isEmpty()) MidnightAlarm.cancel(context)
+        // Nothing per instance is stored. The alarm goes with the last one,
+        // decided under the render lock so that a render in progress can't
+        // re-arm it afterwards (F2).
+        ArcProgressRenderer.instancesRemoved(context, "deleted")
     }
 
     override fun onDisabled(context: Context) {
-        MidnightAlarm.cancel(context)
+        ArcProgressRenderer.instancesRemoved(context, "disabled")
     }
 }

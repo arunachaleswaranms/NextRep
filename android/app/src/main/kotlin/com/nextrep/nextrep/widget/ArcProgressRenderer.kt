@@ -5,12 +5,14 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.TextPaint
+import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
@@ -22,40 +24,59 @@ import kotlin.math.roundToInt
 
 /**
  * Builds the Arc Progress `RemoteViews` from the snapshot alone and updates
- * the bound instances. Read only (M6): it reads `snapshot.json` and checks
- * whether a marker exists, and never writes, renames or deletes either.
+ * the bound instances, through the process's one [SerialRenderer] (F2).
+ * Read only (M6): it reads `snapshot.json` and checks whether a marker
+ * exists, and never writes, renames or deletes either.
  */
 internal object ArcProgressRenderer {
+    private const val TAG = "NextRepWidget"
+
+    @Volatile
+    private var serial: SerialRenderer? = null
+
+    /** The process's one render path, created on first use. */
+    fun serial(context: Context): SerialRenderer =
+        serial ?: synchronized(this) {
+            serial ?: create(context.applicationContext).also { serial = it }
+        }
+
+    private fun create(app: Context): SerialRenderer {
+        val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        // States and instance counts only: never snapshot content. Silent in release builds.
+        return SerialRenderer(AndroidRenderHost(app)) { if (debuggable) Log.d(TAG, it) }
+    }
+
+    fun renderAll(context: Context, reason: String): RenderOutcome = serial(context).renderAll(reason)
+
+    fun renderOne(context: Context, appWidgetId: Int, reason: String): RenderOutcome =
+        serial(context).renderOne(appWidgetId, reason)
+
+    fun instancesRemoved(context: Context, reason: String) {
+        serial(context).instancesRemoved(reason)
+    }
+
     fun boundIds(context: Context): IntArray =
         AppWidgetManager.getInstance(context)
             .getAppWidgetIds(ComponentName(context, ArcProgressWidgetProvider::class.java))
 
-    /** Every bound instance, from one read of the files; keeps the midnight alarm in step. */
-    fun renderAll(context: Context) {
-        val manager = AppWidgetManager.getInstance(context)
-        val ids = boundIds(context)
-        if (ids.isEmpty()) {
-            MidnightAlarm.cancel(context)
-            return
+    private class AndroidRenderHost(private val app: Context) : RenderHost {
+        override fun boundIds(): IntArray = ArcProgressRenderer.boundIds(app)
+
+        override fun content(): ArcWidgetContent {
+            val reader = WidgetFileReader(WidgetFiles(app.noBackupFilesDir))
+            // The device's local date now, with the default time zone as it
+            // is now (a time-zone broadcast updates it before we run).
+            return ArcWidgetPresenter.present(reader.read(), reader.marker(), LocalDate.now())
         }
-        val content = currentContent(context)
-        for (id in ids) manager.updateAppWidget(id, views(context, content, manager.getAppWidgetOptions(id)))
-        MidnightAlarm.schedule(context)
-    }
 
-    /** One instance whose size changed; ignored unless it is bound to this provider. */
-    fun renderOne(context: Context, appWidgetId: Int) {
-        if (appWidgetId !in boundIds(context)) return
-        val manager = AppWidgetManager.getInstance(context)
-        manager.updateAppWidget(appWidgetId, views(context, currentContent(context), manager.getAppWidgetOptions(appWidgetId)))
-        MidnightAlarm.schedule(context)
-    }
+        override fun deliver(id: Int, content: ArcWidgetContent) {
+            val manager = AppWidgetManager.getInstance(app)
+            manager.updateAppWidget(id, views(app, content, manager.getAppWidgetOptions(id)))
+        }
 
-    private fun currentContent(context: Context): ArcWidgetContent {
-        val reader = WidgetFileReader(WidgetFiles(context.noBackupFilesDir))
-        // The device's local date now, with the default time zone as it is
-        // now (a time-zone broadcast updates it before we run).
-        return ArcWidgetPresenter.present(reader.read(), reader.marker(), LocalDate.now())
+        override fun scheduleMidnight() = MidnightAlarm.schedule(app)
+
+        override fun cancelMidnight() = MidnightAlarm.cancel(app)
     }
 
     /** The views for one instance at the sizes its options report. */
