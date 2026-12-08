@@ -11,6 +11,7 @@ prompt, and the eight offline contextual-help topics of
 
 **Status: QUALIFIED, PR OPEN, NOT MERGED** (branch
 `phase/13d-v1.4-settings-contextual-help`), awaiting Gate 13D (§ 25).
+The final independent review's findings F1–F3 are resolved (§ 26).
 Every Gate 13D decision is **PENDING OWNER**; D12 is **PENDING OWNER**.
 
 ## 1. Baseline verification and owner authorization
@@ -151,21 +152,34 @@ switch):
 
 | State | What the row says | Action |
 |---|---|---|
-| Android 13+, prompt possible | "NextRep needs permission to show this reminder. Android will ask you." ("iOS will ask you." on iOS) | the switch asks as before |
+| Android 13+ (a prompt is possible, or the check failed: unknown) | "NextRep needs notification permission to show this reminder. Android may ask you to allow it. You can also enable notifications in system settings." | **Open notification settings** (J3); the switch asks as before |
+| iOS | "NextRep needs notification permission to show this reminder. iOS may ask you to allow it. You can also enable notifications in the Settings app." | no button (iOS can't open the page from NextRep); the switch asks as before |
 | Refused this session, or Android 7–12 (no prompt exists) | "Notifications are off for NextRep. You can turn them on in system settings." | **Open notification settings** (J3) |
 | A reminder on, notifications off (E54, unchanged) | "Notifications are turned off for NextRep in system settings, so reminders can't appear." | Open notification settings |
 | Allowed | nothing | — |
 | The settings page can't open | snack: "Couldn't open system settings. Open your phone's Settings, then Apps, NextRep, Notifications." | — |
 
+**No wording promises a prompt (F1, § 26.1).** The platform check says
+only whether Android has a runtime prompt (API 33+); it can't say
+whether Android will show it again after earlier refusals (a permanent
+denial in an earlier app session is invisible to NextRep, and the
+in-memory refusal flag doesn't survive a restart). The first row is
+therefore conditional ("may ask") and names system settings, and the
+J3 button sits beside it wherever the page can be opened, so the
+recovery route is there even when Android shows nothing. On Focus
+Guard the button stays in step 4 only (the same screen, the same
+state), not repeated under the switch. A failed capability check reads
+as unknown (the conditional row) instead of failing the screen.
+
 Nothing is requested when a screen opens; the prompt appears only when
-the user turns a switch on (`phase13d_settings_test` D7, 6 tests; the
-scheduler fake counts requests). Returning from system settings re-reads
-the permission. **Emulator (API 36, R8 build):** rationale shown
-(`shots/05`), the real Android prompt on the switch (`06`), the refusal
-wording with J3 (`07`), J3 opened `AppNotificationSettingsActivity` for
-the app's own package (`08`), allowing there and returning removed the
-rationale without turning anything on (`09`). See § 23 for the
-previous-session permanent-denial limitation, observed in `32`–`33`.
+the user turns a switch on (`phase13d_settings_test` D7 / F1, 12 tests,
+and two Focus Guard tests; the scheduler fake counts requests).
+Returning from system settings re-reads the permission. **Emulator
+(API 36, R8 build, before F1):** the real Android prompt on the switch
+(`06`), the refusal wording with J3 (`07`), J3 opened
+`AppNotificationSettingsActivity` for the app's own package (`08`),
+allowing there and returning removed the rationale without turning
+anything on (`09`). **Emulator after F1 (API 24, 26, 34):** § 26.3.
 
 ## 7. Hydration Coach screen
 
@@ -192,13 +206,17 @@ one transactional change instead of the old two-picker sequence.
   write; an invalid one is refused inline in a live region (the
   existing message), nothing stored.
 - While the save is in flight Save shows "Saving…", a second tap does
-  nothing and the sheet can't be dismissed; a failed write keeps the
-  sheet and the draft and says why (retry possible).
-- **Cancel, system Back, Esc, a drag down or a tap outside store
-  nothing** (each tested after changing Start).
+  nothing and the sheet can't be dismissed by **any** route (F2,
+  § 26.2: Back, Esc and a tap outside are held by `PopScope`; a drag
+  or fling, on the content or the drag handle, is absorbed; the
+  handle's "Dismiss" action asks the route and is held too); a failed
+  write keeps the sheet and the draft and says why (retry possible).
+- **Cancel, system Back, Esc, a drag down (content or handle), the
+  handle's "Dismiss" action or a tap outside store nothing** before
+  Save (each tested after changing Start).
 - Reduced motion: the sheet is in place on its first frame. The heading
   takes focus when it opens.
-- Tests: `phase13d_settings_test` D6, 13 tests. Emulator: sheet (`11`),
+- Tests: `phase13d_settings_test` D6, 28 tests (13 + 15 for F2). Emulator: sheet (`11`),
   draft 9:00 AM (`12`), Back stored nothing (`13`), Save stored 9:00 AM
   – 8:00 PM (`14`), 9 PM start refused inline (`15`), 2× (`30`),
   landscape (`after/landscape-active-hours-sheet.png`); video
@@ -239,8 +257,8 @@ return refresh, app choice, the real notification prompt, help).
 |---|---|---|---|
 | J1 honest reliability | approved | **IMPLEMENTED**: "Checks run when Android allows; they can be delayed." under the switch; "about 15 minutes apart, but your phone may delay them" in help | J1–J5 tests; `shots/17` |
 | J2 guided prerequisites | approved | **IMPLEMENTED**: ordered four steps, switch names what's missing, filled budget Save | J2 tests (8 combinations); `16`, `17`, `23` |
-| J3 notification settings | approved | **IMPLEMENTED**: app notification page (API 26+), app details fallback / on 24–25 | JVM + Dart bridge tests; emulator API 36 `08`, `22` |
-| J4 app settings for background | approved | **IMPLEMENTED**: "Open NextRep's app settings" → app details page | JVM tests; emulator `18` (SpaActivity app info for the app's own package) |
+| J3 notification settings | approved | **IMPLEMENTED**: app notification page (API 26+), app details fallback / on 24–25; offered beside the conditional rationale too (F1) | JVM + Dart bridge tests; emulator API 36 `08`, `22`; **API 24, 26, 34** (§ 26.3) |
+| J4 app settings for background | approved | **IMPLEMENTED**: "Open NextRep's app settings" → app details page | JVM tests; emulator API 36 `18` (SpaActivity app info for the app's own package); **API 24, 26, 34** (§ 26.3) |
 | J5 battery guidance | approved | **IMPLEMENTED** in About Focus Guard, wording as approved, no guarantee | J5 test; `24` |
 | J6 Restricted-state detection | conditional | **NOT IMPLEMENTED** (needs separate approval; D-G10) | — |
 | J7 "Last checked" timestamp | conditional | **NOT IMPLEMENTED**, no native write path (D-G11) | — |
@@ -268,7 +286,7 @@ Diff: `MainActivity.kt` (+7: register / dispose one channel),
 | State refresh | Unchanged lifecycle model: screens re-read on resume; nothing is cached from the trip |
 | Components / permissions | **7 permissions, 19 components, unchanged**; no exported change; Focus Guard provider still non-exported; `:focus_guard` separation, WorkManager scheduling, R8 keep rules unchanged (CI audit replayed locally: `AUDIT_OK`) |
 | Storage / telemetry / background work | none added; nothing logged |
-| Version evidence | JVM tests for API 24–36 (24, 25; 26, 28, 31, 33–36; prompt from 33); **emulator only API 36** (the only system image installed). API 24/25 and 26–35 device behaviour **NOT RUN** (§ 23) |
+| Version evidence | JVM tests for API 24–36 (24, 25; 26, 28, 31, 33–36; prompt from 33); **emulator API 24, 26, 34** (F3, § 26.3) and **API 36**. API 25, 27–33 and 35 not run on an emulator; no physical device |
 
 ## 12. All eight help topics
 
@@ -327,9 +345,25 @@ the help widget. Every topic opens from its screen in the layout matrix
 | Duplicate titles / eyebrows | Data & Backup, About, Focus Guard eyebrows | A | removed | `phase5`, `design_system_screens` |
 
 New copy (all **PENDING OWNER**, D12): the hub's group names, rows and
-status strings (§ 3); `NotificationCopy` (§ 6); `ActiveHoursCopy`;
+status strings (§ 3); `NotificationCopy` (§ 6, revised by F1, below);
+`ActiveHoursCopy`;
 `FocusGuardCopy` step, state, J1, J4 and failure strings (§ 9); the
 eight help topics (§ 12).
+
+**Notification copy for sign-off (D12, revised by F1).** The spec's
+approved sentence (UI_UX_V1_4_SPEC.md § 2.22, "…Android will ask you")
+is superseded here, pending the owner, because it promises a prompt
+the platform may not show.
+
+| Key | Before F1 | Now | Where |
+|---|---|---|---|
+| `NotificationCopy.rationaleAndroid` | "NextRep needs permission to show this reminder. Android will ask you." | "NextRep needs notification permission to show this reminder. Android may ask you to allow it. You can also enable notifications in system settings." | Reminders (Daily, Evening reflection), Hydration Coach, Focus Guard switch; with **Open notification settings** except on Focus Guard (step 4 holds it) |
+| `NotificationCopy.rationaleIOS` | "NextRep needs permission to show this reminder. iOS will ask you." | "NextRep needs notification permission to show this reminder. iOS may ask you to allow it. You can also enable notifications in the Settings app." | the same rows on iOS (no button) |
+| `NotificationCopy.settingsRequired` | unchanged | "Notifications are off for NextRep. You can turn them on in system settings." | after a refusal this session; Android 7–12 |
+| `NotificationCopy.offWhileOn` (E54) | unchanged | "Notifications are turned off for NextRep in system settings, so reminders can't appear." | a reminder on, notifications off |
+| `NotificationCopy.openSettings` | unchanged | "Open notification settings" | J3 |
+| `NotificationCopy.settingsUnavailable` | unchanged | "Couldn't open system settings. Open your phone's Settings, then Apps, NextRep, Notifications." | J3 when no page opens |
+| `ReminderMessages` permission denied | unchanged | "Notifications weren't allowed, so the reminder stays off. You can allow them in system settings at any time." | snack after a refused turn-on |
 
 ## 14. Class-C visibility test mapping
 
@@ -439,10 +473,10 @@ emulator; they don't establish physical-device performance.
 | D1 | One-tap hub from all required states, accurate status | **PASS** | § 3, § 4; D1 tests; emulator `04`, `21`, `paused-today-to-settings-hub` |
 | D2 | Existing routes, notification and nudge destinations valid | **PASS** | `app_routes_test`, `phase11c`, `phase11e_combined_flow` |
 | D3 | Class-B migration + class-C visibility tests | **PASS** | § 13, § 14 |
-| D4 | Ordered Focus Guard prerequisites, missing items named, J3 works, no new permission | **PASS** | § 9, § 11; audit 7 / 19 |
+| D4 | Ordered Focus Guard prerequisites, missing items named, J3 works, no new permission | **PASS** | § 9, § 11; audit 7 / 19; J3 / J4 on API 24, 26, 34, 36 (§ 26.3) |
 | D5 | Honest timing, J1–J5 | **PASS** | § 10 |
-| D6 | Hydration Coach screen, one atomic active-hours operation | **PASS** | § 7, § 8 |
-| D7 | Rationale before Android's prompt | **PASS with limitation** | § 6; the previous-session permanent-denial case (§ 23) |
+| D6 | Hydration Coach screen, one atomic active-hours operation | **PASS** (F2 corrected: drags and the handle could dismiss mid-save) | § 7, § 8, § 26.2 |
+| D7 | Rationale before Android's prompt | **PASS** (F1: conditional wording, settings route beside it; no prompt promised) | § 6, § 13, § 26.1, § 26.3 |
 | D8 | About simplified, update safety visible | **PASS** | § 15; `phase11d` |
 | D9 | Data & Backup warnings preserved | **PASS** | § 15; `phase5`, `phase7_release_smoke` |
 | D10 | Constant offline help | **PASS** | § 12; source and content tests; 0 bytes on the emulator |
@@ -454,9 +488,9 @@ emulator; they don't establish physical-device performance.
 | Check | Result |
 |---|---|
 | `flutter pub get`, `dart format --set-exit-if-changed .`, `flutter analyze` | clean; 0 changed; **No issues found** |
-| `flutter test` (full suite) | **3,152 passed, 0 failed** (baseline 2,934; +218) |
-| New / extended Phase 13D tests | `phase13d_settings_test` 48, `phase13d_layout_test` 136, `android_system_settings_test` 6, `settings_rows_focus_test` 10, `settings_rows_semantics_test` 5, `contextual_help_test` +1 (28), `app_routes_test` +6 (31); CI step "Phase 13D tests" added |
-| JVM `:app:testDebugUnitTest` | **93 passed** (87 + 6), 0 failures |
+| `flutter test` (full suite) | **3,175 passed, 0 failed** after F1–F2 (3,152 before them; baseline 2,934) |
+| New / extended Phase 13D tests | `phase13d_settings_test` 71 (48 + 23 for F1 / F2), `phase13d_layout_test` 136, `android_system_settings_test` 6, `settings_rows_focus_test` 10, `settings_rows_semantics_test` 5, `contextual_help_test` +1 (28), `app_routes_test` +6 (31); CI step "Phase 13D tests" added |
+| JVM `:app:testDebugUnitTest` | **93 passed** (87 + 6), 0 failures (re-run after F1–F2; no native change) |
 | `flutter build apk --debug` / `--release` | ✓ both (release signed with the debug key: no `key.properties`) |
 | Release permission and component audit (CI step replayed) | **AUDIT_OK**: 7 permissions, 19 components, provider non-exported, keep rules intact |
 | `flutter build ios --simulator --debug` | ✓ |
@@ -489,15 +523,16 @@ the method-channel set gains `com.nextrep.nextrep/system_settings`.
 ## 23. Explicit limitations
 
 1. **Notification rationale after a permanent denial in an earlier
-   session.** Android reports a prompt as possible from API 33 without
-   saying whether it was permanently denied, so a new session shows
-   "Android will ask you" once; turning the switch on then shows no
-   prompt, and the row immediately switches to the settings wording
-   with J3 (nothing turns on, nothing wrong is stored; emulator `32`,
-   `33`). After one refusal in the current session the wording is
-   conservative (settings), although Android would ask once more.
-2. **API 24/25 and 26–35 not run on a device**; only API 36 (the
-   installed image). Version selection is JVM-tested.
+   session: resolved by F1.** Android still doesn't say whether it
+   will show its prompt, so NextRep can't; the wording now says
+   "may ask" and offers system settings beside it, so it is accurate
+   whether or not a prompt appears (emulator API 34, § 26.3). After one
+   refusal in the current session the wording leads with settings,
+   although Android would ask once more; that wording doesn't deny a
+   prompt either.
+2. **Older Android:** emulator API 24, 26 and 34 run (F3) besides 36;
+   API 25, 27–33 and 35 and every physical device **NOT RUN**, carried
+   to Phase 13H. Version selection is JVM-tested for 24–36.
 3. **Onboarding has no Settings or Sound entry** since About's SETTINGS
    card was removed (approved class-A removal); Sound is reachable once
    an Arc exists.
@@ -534,10 +569,188 @@ All **PENDING OWNER**; recommendations are not authorization.
 | D-G4 | Focus Guard checklist and permission wording (§ 9) | approve |
 | D-G5 | Generic Android background-use guidance (J4, J5) | approve |
 | D-G6 | Hydration Coach screen and active-hours editor (§ 7, § 8) | approve |
-| D-G7 | Reminder permission rationale (§ 6), with limitation § 23.1 | approve |
+| D-G7 | Reminder permission rationale (§ 6), with the F1 conditional wording (§ 13) | approve |
 | D-G8 | Data & Backup and About safety wording (§ 15) | approve |
 | D-G9 | Settings accessibility closure (§ 5, § 17) | approve; physical TalkBack stays open |
 | D-G10 | J6 Restricted-state detection | keep deferred until reliable evidence that the Restricted state is meaningful |
 | D-G11 | J7 "Last checked" timestamp | keep deferred unless the owner values it enough to approve a new native private-file write path |
 | D-G12 | Settings motion and overall polish (§ 16) | approve |
 | D-G13 | Proceed to Phase 13E2 | owner's call after merging |
+
+## 26. Final independent review corrections (F1–F3)
+
+The final independent review of PR #38 (head `09bc8a8`, CI 47985167845,
+both jobs passed) accepted the hub, navigation, J1–J5, contextual help,
+the security architecture, the copy classifications and the redesign in
+principle, and raised three findings. Only those were changed: no
+redesign, no new route, permission, component, dependency, native code,
+tracking rule, database or backup change, no version change. Commits
+`860bffb` (F1) and `d78324a` (F2) on the same branch and worktree.
+
+### 26.1 F1: accurate notification permission wording
+
+**Finding.** The rationale promised that Android or iOS "will ask".
+The platform check establishes only that a runtime prompt exists (API
+33+, iOS); Android doesn't show it again after repeated refusals, a
+permanent denial from an earlier app session is invisible to NextRep,
+and the in-memory refusal flag doesn't survive a restart.
+
+**Resolution** ([`notification_rationale.dart`](../lib/features/reminders/notification_rationale.dart)):
+
+- Android: "NextRep needs notification permission to show this
+  reminder. Android may ask you to allow it. You can also enable
+  notifications in system settings." iOS: "…iOS may ask you to allow
+  it. You can also enable notifications in the Settings app." (§ 13
+  inventory.)
+- **Open notification settings** is offered beside the conditional
+  wording as well, wherever the native action is supported (not on iOS,
+  which can't open the page; on Focus Guard once, in step 4).
+- A failed or unknown capability check reads as "may ask" (the wording
+  promises nothing either way) instead of failing the Reminders screen
+  (`ReminderSettingsController._promptAvailable`; the Android bridge and
+  Focus Guard already fell back that way).
+- Unchanged: the rationale shows before any request; only the user's
+  switch tap requests; reminder enablement, Focus Guard prerequisites,
+  denial handling (switch stays off, snack, settings wording for the
+  rest of the session), refresh on resume; nothing requested or enabled
+  automatically; no new persistent record.
+
+**Tests** (`phase13d_settings_test`, group "D7 / F1", plus two in
+"J1–J5"); every one also asserts that no text contains "will ask":
+
+| # | Case | Test | Result |
+|---|---|---|---|
+| 1 | First-time request | `1. first request (Android 13+)…`: conditional wording and the button beside both reminders, 0 requests; the tap asks once, granted → on, rationale gone | PASS |
+| 2 | Denied | `2. denied…`: 1 request, switch off, snack, settings wording; J3 opens, nothing stored; allowed there → resume refresh, still off | PASS |
+| 3 | Repeated refusal | `3. repeated refusal…`: three taps, three requests (each the user's), wording stays settings-first | PASS |
+| 4 | Permanent denial from an earlier session | `4. permanently denied in an earlier session…`: platform says "prompt possible", request returns "no" at once; the first wording already names settings with the button; switch stays off | PASS |
+| 5 | Fresh session after denial | `5. a fresh app session after a denial…`: relaunch over the same data → conditional wording + button again, 0 requests | PASS |
+| 6 | Android below 33 | `6. Android 7–12…`: settings wording + button from the start; a tap stays off | PASS |
+| 7 | Granted | `7. allowed: no rationale at all` | PASS |
+| 8 | Settings action unavailable | `8a.` page can't open → manual-path snack; `8b.` action unsupported → no button, wording still names settings | PASS |
+| 9 | Hydration Coach | `9. Hydration Coach…`: same rationale and button, refusal keeps it off, E54 once on | PASS |
+| 10 | Focus Guard | `F1 case 10…`: conditional wording under the switch, one button (step 4), refusal → on without nudges as before | PASS |
+| 11 | iOS | `11. iOS…` (`TargetPlatformVariant.only(iOS)`): iOS wording, no button, refusal handled as on Android | PASS |
+| 12 | Capability check fails | `12. a failed prompt check…` (Reminders) and `F1 case 12…` (Focus Guard): conditional wording, screen intact | PASS |
+
+### 26.2 F2: active-hours dismissal during an in-flight save
+
+**Finding.** The in-flight test covered system Back only.
+
+**Root cause, confirmed.** `PopScope(canPop: !_saving)` holds every
+route that asks the navigator (`maybePop`): system Back, Esc
+(`DismissIntent` → `_DismissModalAction`) and a tap outside
+(`ModalBarrier`). Flutter 3.47.5's modal bottom sheet closes on a drag
+or fling through `onClosing` → `Navigator.pop`, and its stock drag
+handle's "Dismiss" semantics action calls the same `onClosing`; neither
+consults `PopScope`. Run against the original sheet, the new tests
+failed for a drag and a fling on the content (the sheet closed
+mid-save, the caller saw a Cancel); the stock-handle paths share that
+`onClosing` (source), and their tests couldn't address the stock handle.
+
+**Fix** ([`active_hours_sheet.dart`](../lib/features/reminders/active_hours_sheet.dart)):
+the sheet is opened with `showDragHandle: false` and draws the same
+Material 3 handle itself (32 × 4 pill, 48 dp box, theme colour,
+"Dismiss" label) whose action asks the route (`maybePop`); while saving
+(only then), a `GestureDetector` over the whole sheet takes vertical
+drags, so the sheet's drag-to-dismiss never starts. No persistence,
+validation or scheduler change.
+
+**Dismissal-path results** (sheet harness, the save held open by a
+`Completer`; each path its own test, then all of them in one test that
+ends in a failure and a retry):
+
+| Path | Before Save | While saving | Outcome after the held save |
+|---|---|---|---|
+| Duplicate Save | — | ignored (disabled; still 1 save) | success → closes with the window |
+| Cancel | closes, stores nothing | ignored (disabled) | success → closes with the window |
+| System Back | closes, stores nothing | held | success → closes with the window |
+| Escape | closes, stores nothing | held | success → closes with the window |
+| Tap outside | closes, stores nothing | held | success → closes with the window |
+| Drag down on the content | closes, stores nothing | **held (was: closed)**, sheet doesn't move | success → closes with the window |
+| Fling down | (as drag) | **held (was: closed)** | success → closes with the window |
+| Drag down on the handle | closes, stores nothing | **held** | success → closes with the window |
+| Handle's "Dismiss" action | closes, stores nothing | **held** | success → closes with the window |
+
+- Exactly one save per Save tap, always the whole window (never Start
+  or End alone); no Cancel result after a successful write.
+- A failed write keeps the sheet, the draft (9:00 AM) and the error;
+  Save is enabled; a retry is a second separate save that closes on
+  success; after the failure (nothing in flight) a drag dismisses
+  normally, storing nothing more.
+- In the app (Hydration Coach, real controller and Drift): with the
+  reminder reconciliation held open, every path above leaves the sheet
+  and the screen in place; the stored window is the whole new one; one
+  reconciliation; the row then shows "9:00 AM – 8:00 PM" with no snack.
+  With scheduling failing, the window is stored, the sheet closes and
+  the snack says "Saved. Reminders couldn't be scheduled just now;
+  NextRep will try again the next time it opens."
+- Emulator (API 34, R8): the redrawn handle looks as before and reads
+  "Dismiss" (`api34/15`); dragging it before Save dismisses (`16`). The
+  in-flight window is too short to hold by hand on a device; it is
+  qualified by the widget tests above.
+
+### 26.3 F3: older Android native settings qualification
+
+Disposable AVDs from the installed Google APIs arm64 images
+(`NextRep13DF3_API24`, `_API26`, `_API34`, deleted afterwards), one R8
+release APK built from this branch's code under a temporary, uncommitted
+`.qualification` suffix (debug key; SHA-256
+`4794c7b18bbf3967a7f9bd8f5a5f9d85235aa34750ac23357a4440af80a2b289`), synthetic data
+(a fresh Rolling Arc from onboarding). The only NextRep package on each
+AVD was the `.qualification` build. No physical device. Evidence:
+`~/nextrep-qualification/13d-f3/api24/`, `api26/`, `api34/` (outside
+the repository).
+
+| Check | API 24 (7.0) | API 26 (8.0) | API 34 (14) | API 36 |
+|---|---|---|---|---|
+| Wording before any request | settings wording + J3 (no prompt mentioned) after notifications were blocked (`04`) | the same (`02`) | **"Android may ask you…" + J3** (`01`) | existing (§ 6, before F1) |
+| Turning a reminder on | **no dialog**, focus stayed in NextRep, switch off, snack (`05`) | **no dialog**, the same (`03`) | real `GrantPermissionsActivity` (`02`); Don't allow → settings wording (`03`); second prompt (`04`), Don't allow → `USER_FIXED`; third tap: no dialog, snack (`05`) | existing |
+| Fresh session after permanent denial | — | — | force-stop + relaunch: **"may ask" + J3** (`06`); tap: no dialog, settings wording (`07`) | existing `32`–`33` (old wording) |
+| J3 destination | `InstalledAppDetails`, `APPLICATION_DETAILS_SETTINGS package:…qualification` (app-details fallback; "Notifications: Blocked") (`06`) | `AppNotificationSettingsActivity`, `APP_NOTIFICATION_SETTINGS` + extra, NextRep's page (`04`) | `AppNotificationSettingsActivity`, NextRep's page (`08`) | existing `08`, `22` |
+| Opening grants nothing | Back unchanged: still blocked, rationale kept (`07`) | the same (`05`) | the same; `POST_NOTIFICATIONS: granted=false` (`09`) | existing |
+| Return and refresh | unblocked there → back: rationale gone, switches still off (`08`, `09`) | turned on there → back: gone, still off (`06`, `07`) | allowed there (`granted=true`) → back, same process: gone, still off (`11`, `12`) | existing |
+| J4 destination | `InstalledAppDetails` for the package (`10`) | the same (`08`) | `APPLICATION_DETAILS_SETTINGS` started by NextRep's uid, shown as `SpaActivity` app info for NextRep (`13`) | existing `18` |
+| Settings can't open (Settings app disabled on the AVD, re-enabled afterwards) | J4 (`11`) and J3 (`12`): no crash, the manual-path snacks | J4 (`09`): the same | J3 (`10`): the same | — |
+| Hydration Coach / Focus Guard | — | — | conditional rationale + J3 (`14`); Focus Guard: rationale under the switch, J3 once in step 4 (`17`), real prompt (`18`), Don't allow → on without nudges (`19`) | existing |
+| Crashes | none (`FATAL` absent from logcat) | none | none | — |
+
+Not run: API 25, 27–30, 32, 33 and 35 (no images installed) and API 31
+(installed, not run: API 24 and 26 already cover the range without a
+runtime prompt), OEM settings
+variants and any physical device: carried to Phase 13H with the
+OxygenOS item. Notifications were blocked on API 24 with the
+`POST_NOTIFICATION` app-op (what Android 7's "Block all" switch sets)
+and on API 26 through Android's own page; the app-details fallback on
+API 26+ (notification page missing) remains JVM-tested only.
+
+### 26.4 Status after the corrections
+
+- **D1–D12:** § 20 (D6 and D7 now PASS without limitation; D12
+  PENDING OWNER).
+- **J1–J15:** unchanged by F1–F3: J1–J5 IMPLEMENTED; J6, J7 conditional
+  and NOT IMPLEMENTED; J8–J10 deferred; J11–J14 prohibited and absent
+  (7 permissions, 19 components); J15 unchanged (93 JVM tests).
+- **Tests:** `flutter test` **3,175 passed, 0 failed** (3,152 + 23:
+  D7 / F1 6 → 12, Focus Guard +2, D6 13 → 28); `phase13d_layout_test`
+  136 passed (the reminders scene now reads "Android may ask you");
+  JVM **93 passed**; `dart format` 0 changed; `flutter analyze` no
+  issues; debug and release APKs built (debug key, no
+  `key.properties`); release permission / component audit replayed
+  locally: pass, **7 permissions, 19 components**; `flutter build ios
+  --simulator --debug` and the five live iOS smokes (`phase11e_ios`,
+  `phase7_release`, `day_one`, `phase2`, `phase11d_about`) re-run on
+  iPhone 17 Pro (iOS 27) after the copy change: **all PASS**.
+
+### 26.5 Remaining release obligations
+
+1. **Owner:** D12 copy sign-off (now including the F1 notification
+   copy, § 13) and every Gate 13D decision (§ 25); merge.
+2. **Phase 13H:** physical TalkBack U-1 / U-2; on-device Esc and
+   keyboard focus rings; physical-device and remaining Android versions
+   (API 25, 27–33, 35, OxygenOS) for the J3 / J4 pages and the
+   notification prompt; the landscape Journey viewport; the stale
+   `phase3`–`phase6` iOS smokes.
+3. **Release phase (13I and Gate P):** version, signing, the signed
+   upgrade rehearsal and publication. None of this is authorized now.
+4. Phase 13E2 is **not authorized**; J6 / J7 stay with D-G10 / D-G11.

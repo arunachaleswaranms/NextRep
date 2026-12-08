@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D qualified, PR open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D qualified, final review findings F1–F3 resolved, PR open). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -30,8 +30,9 @@ green, both jobs): the owner verified it ("Verified, merged, next."),
 accepting Gate 13C as a whole (decisions not individually stated;
 persistent completion Undo kept) and authorizing **Phase 13D** (Settings,
 contextual help and Focus Guard experience) only. **Phase 13D is
-qualified** (branch `phase/13d-v1.4-settings-contextual-help`, PR open,
-not merged), awaiting Gate 13D (D-G1–D-G13 and D12 pending owner). No
+qualified** (branch `phase/13d-v1.4-settings-contextual-help`, PR #38
+open, not merged; final independent review findings F1–F3 resolved),
+awaiting Gate 13D (D-G1–D-G13 and D12 pending owner). No
 other v1.4 phase is authorized.
 v1.4.0 is not published._
 
@@ -142,15 +143,26 @@ checkout is untouched). Disposable emulators with synthetic data only.
   copy migrations; the settings-row focus fix (R1 closed).
 - **Not implemented:** J6, J7 (conditional, D-G10 / D-G11); J8–J10
   deferred; J11–J14 absent.
-- **Results:** 3,152 Flutter tests (baseline 2,934), 93 JVM tests (87),
-  analyze clean, debug / release / iOS simulator builds, release audit
-  7 permissions / 19 components unchanged; version `1.3.0+4`, schema 7,
-  backup 4 unchanged. Four iOS smokes broken on `main` by 13C's setup
-  labels were refreshed; `phase3`–`phase6` stay deferred.
-- **Limitations:** the rationale can promise a prompt once after a
-  previous-session permanent denial; API 24–35 not run on a device;
-  physical TalkBack NOT RUN; the landscape Journey viewport remains a
-  pre-release item for 13H.
+- **Final review corrections** ([§ 26](docs/PHASE_13D.md#26-final-independent-review-corrections-f1f3)):
+  F1, the rationale no longer promises a prompt ("Android may ask you
+  to allow it. You can also enable notifications in system settings.",
+  with Open notification settings beside it; iOS equivalent; a failed
+  capability check reads as unknown); F2, a drag, fling or the drag
+  handle could close the active-hours sheet mid-save (they bypass
+  `PopScope`): the sheet now draws its own handle and absorbs drags
+  while saving, every dismissal path tested; F3, the settings bridge
+  run on disposable emulators API 24 (app-details fallback), 26
+  (notification page, no prompt) and 34 (prompt, denial, permanent
+  denial, fresh session, recovery), besides 36.
+- **Results:** 3,175 Flutter tests (3,152 before F1–F2; baseline
+  2,934), 93 JVM tests (87), analyze clean, debug / release / iOS
+  simulator builds, release audit 7 permissions / 19 components
+  unchanged; version `1.3.0+4`, schema 7, backup 4 unchanged. Four iOS
+  smokes broken on `main` by 13C's setup labels were refreshed;
+  `phase3`–`phase6` stay deferred.
+- **Limitations:** API 25, 27–33, 35 and physical devices not run (to
+  13H); physical TalkBack NOT RUN; the landscape Journey viewport
+  remains a pre-release item for 13H.
 
 ## Phase 13C (v1.4.0 core screen UI/UX redesign, merged)
 
@@ -1422,3 +1434,7 @@ disclosed in [PRIVACY.md](PRIVACY.md).
    including whether to adopt the spec corrections (E8, E9), the
    physical OxygenOS check in 13H (E10), and the risk acceptances E14
    and E15; merge. Phase 13C needs its own authorization.
+9. Phase 13D: Gate 13D (D-G1–D-G13) and D12 copy sign-off, including
+   the F1 notification copy
+   ([docs/PHASE_13D.md § 25–§ 26](docs/PHASE_13D.md#25-gate-13d-decisions));
+   merge. Phase 13E2 needs its own authorization.
