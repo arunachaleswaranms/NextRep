@@ -754,3 +754,32 @@ API 26+ (notification page missing) remains JVM-tested only.
 3. **Release phase (13I and Gate P):** version, signing, the signed
    upgrade rehearsal and publication. None of this is authorized now.
 4. Phase 13E2 is **not authorized**; J6 / J7 stay with D-G10 / D-G11.
+
+## 27. Gate 13D outcome (merge record)
+
+Recorded in Phase 13E2 (branch `phase/13e2-v1.4-arc-progress-widget`),
+from the owner's Phase 13E2 authorization and from GitHub. Nothing in
+Phase 13D's scope was changed for this record.
+
+| Item | Record |
+|---|---|
+| PR | #38, "Phase 13D: Settings, Contextual Help and Focus Guard Experience", **merged** 8 December 2026 06:31:18 UTC |
+| Reviewed final head | `5d4e54d0150f749c02e78659848ff7969b99aabb` |
+| Merge commit (`main`) | `aaf2d7d3c4c791f7341a85fc23853059ae730b3a` (squash) |
+| Final PR-head CI | [47996186646](https://github.com/arunachaleswaranms/NextRep/actions/runs/47996186646): "Format, analyze and test" and "Android builds and permission audit" both success, on `5d4e54d` |
+| Post-merge CI | [48002916524](https://github.com/arunachaleswaranms/NextRep/actions/runs/48002916524) (push, `aaf2d7d`): both jobs success |
+| Independent technical review | final approval after the F1–F3 corrections of § 26 |
+| Owner | merged PR #38, accepted Phase 13D as a whole and authorized **Phase 13E2** (the read-only Arc Progress widget) only. The individual D-G1–D-G13 and D12 decisions were not stated one by one and are not recorded as such |
+
+**Still conditional and not implemented:** J6 (Restricted battery-state
+detection) and J7 (a "Last checked" timestamp).
+
+**Carried forward** (not part of Phase 13E2):
+
+- physical TalkBack and physical keyboard qualification;
+- the remaining Android permission-flow coverage (API 25, 27–33, 35,
+  OxygenOS);
+- OEM-specific background behaviour;
+- the landscape Journey viewport;
+- the deferred `phase3`–`phase6` iOS integration smokes;
+- the existing motion performance obligations (physical devices).

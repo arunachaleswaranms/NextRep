@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D qualified, final review findings F1–F3 resolved, PR open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-08 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, authorized and in progress). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
 PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
 (Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
-(PR #33) are merged. `main` is `a2ec699`, version `1.3.0+4`. Phase 12I
+(PR #33) are merged. `main` is `aaf2d7d`, version `1.3.0+4`. Phase 12I
 qualified the release (Gate I **approved with documented deferrals**, 30
 Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
@@ -30,10 +30,11 @@ green, both jobs): the owner verified it ("Verified, merged, next."),
 accepting Gate 13C as a whole (decisions not individually stated;
 persistent completion Undo kept) and authorizing **Phase 13D** (Settings,
 contextual help and Focus Guard experience) only. **Phase 13D is
-qualified** (branch `phase/13d-v1.4-settings-contextual-help`, PR #38
-open, not merged; final independent review findings F1–F3 resolved),
-awaiting Gate 13D (D-G1–D-G13 and D12 pending owner). No
-other v1.4 phase is authorized.
+merged** (PR #38, `aaf2d7d`, 8 Dec 2026; final PR-head CI 47996186646 and
+post-merge CI 48002916524 green, both jobs) after its final independent
+review: the owner accepted it as a whole and authorized **Phase 13E2**
+(the read-only Arc Progress widget) only. No other v1.4 phase is
+authorized.
 v1.4.0 is not published._
 
 | | |
@@ -57,7 +58,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `a2ec699` (squash merge of PR #37, Phase 13C, 8 December 2026
+- `main`: `aaf2d7d` (squash merge of PR #38, Phase 13D, 8 December 2026
+  06:31 UTC, reviewed head `5d4e54d`; final PR-head CI run
+  [47996186646](https://github.com/arunachaleswaranms/NextRep/actions/runs/47996186646)
+  and post-merge CI run
+  [48002916524](https://github.com/arunachaleswaranms/NextRep/actions/runs/48002916524)
+  green, both jobs), on top of `a2ec699` (squash merge of PR #37, Phase 13C, 8 December 2026
   01:46 UTC, reviewed head `3562c9b`; PR-head CI run
   [47871851491](https://github.com/arunachaleswaranms/NextRep/actions/runs/47871851491)
   and post-merge CI run
@@ -122,7 +128,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
   open, not merged (Gate 13C pending).
 
-## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, PR open)
+## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, merged)
 
 See [docs/PHASE_13D.md](docs/PHASE_13D.md). Authorized by the owner after
 Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
@@ -130,7 +136,13 @@ Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
 implementation); branch `phase/13d-v1.4-settings-contextual-help`
 (worktree `~/labs/NextRep-13D`, no signing material; the trusted
 checkout is untouched). Disposable emulators with synthetic data only.
-**Status: QUALIFIED, PR OPEN, NOT MERGED; Gate 13D pending.**
+**Status: MERGED** (PR #38, `aaf2d7d`, 8 Dec 2026 06:31 UTC, reviewed
+head `5d4e54d`; final PR-head CI 47996186646 and post-merge CI
+48002916524 green, both jobs). The owner accepted Phase 13D as a whole
+after its final independent review and authorized Phase 13E2; the
+individual Gate 13D decisions were not stated one by one. J6 and J7 stay
+conditional and unimplemented. Merge record:
+[§ 27](docs/PHASE_13D.md#27-gate-13d-outcome-merge-record).
 
 - **Delivered:** the Settings hub (`/settings`, five groups, read-only
   statuses, opening it changes nothing), one Settings action from
@@ -1437,4 +1449,5 @@ disclosed in [PRIVACY.md](PRIVACY.md).
 9. Phase 13D: Gate 13D (D-G1–D-G13) and D12 copy sign-off, including
    the F1 notification copy
    ([docs/PHASE_13D.md § 25–§ 26](docs/PHASE_13D.md#25-gate-13d-decisions));
-   merge. Phase 13E2 needs its own authorization.
+   merge. Phase 13E2 needs its own authorization. (Done: PR #38 merged
+   as `aaf2d7d`; Phase 13D accepted as a whole; Phase 13E2 authorized.)
