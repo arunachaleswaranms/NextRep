@@ -384,4 +384,36 @@ void main() {
       expect(AppRoutes.reviewFromEditor, '/setup/review?from=editor');
     });
   });
+
+  // Phase 13D (D1): the Settings hub and Hydration Coach are app-level and
+  // reachable in every state, so no redirect ever applies to them.
+  group('Settings (Phase 13D)', () {
+    test('the hub and Hydration Coach have their own routes', () {
+      expect(AppRoutes.settings, '/settings');
+      expect(AppRoutes.hydrationCoach, '/settings/hydration');
+      expect(AppRoutes.reminders, startsWith('${AppRoutes.settings}/'));
+    });
+
+    for (final (name, resolution) in [
+      ('no Arc', none),
+      ('a setup', setupOnly),
+      ('an active Arc', active),
+      ('a completed Arc', completed),
+      ('a completed Arc and a setup', completedPlusSetup),
+    ]) {
+      test('$name: never redirected', () {
+        for (final route in [
+          AppRoutes.settings,
+          AppRoutes.hydrationCoach,
+          AppRoutes.reminders,
+          AppRoutes.focusGuard,
+          AppRoutes.soundSettings,
+          AppRoutes.dataBackup,
+          AppRoutes.about,
+        ]) {
+          expect(AppRoutes.redirect(resolution, route), isNull, reason: route);
+        }
+      });
+    }
+  });
 }
