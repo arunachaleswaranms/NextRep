@@ -138,6 +138,15 @@ class ArcWidgetSizingTest {
     }
 
     @Test
+    fun theShortDetailIsUsedWhenTheLongOneWouldBeCut() {
+        assertTrue(ArcWidgetSizing.fit(busy, 165, 94, 1f).shortDetail)
+        // A Pixel 2 × 2 (165 × 214 dp): the long form fits at 100 %, not at 200 %.
+        assertFalse(ArcWidgetSizing.fit(busy, 165, 214, 1f).shortDetail)
+        assertTrue(ArcWidgetSizing.fit(busy, 165, 214, 2f).shortDetail)
+        assertFalse(ArcWidgetSizing.fit(busy, 346, 214, 2f).shortDetail)
+    }
+
+    @Test
     fun theLargeLayoutAlwaysKeepsItsDateHeader() {
         val fit = ArcWidgetSizing.fit(busy, 165, 214, 2f)
         assertEquals(ArcLayout.LARGE, fit.layout)

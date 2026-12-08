@@ -89,7 +89,7 @@ internal object ArcProgressRenderer {
         val views = RemoteViews(context.packageName, layout)
         views.setTextViewText(R.id.arc_title, content.title)
         views.setInt(R.id.arc_title, "setMaxLines", fit.titleLines)
-        val detail = if (fit.layout == ArcLayout.NARROW) content.detailShort else content.detail
+        val detail = if (fit.shortDetail) content.detailShort else content.detail
         views.setTextViewText(R.id.arc_detail, detail ?: "")
         views.setViewVisibility(R.id.arc_detail, if (fit.showDetail) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.arc_date, content.dateLabel ?: "")

@@ -39,6 +39,8 @@ internal data class ArcFit(
     val layout: ArcLayout,
     val titleLines: Int,
     val showDetail: Boolean,
+    /** The detail's short form ("4/6 today"): always when narrow, else when the long one would be cut. */
+    val shortDetail: Boolean,
     val showDate: Boolean,
     /** The "NextRep" word beside the mark in the large layout's header (the date there always shows). */
     val showWordmark: Boolean,
@@ -70,6 +72,7 @@ internal object ArcWidgetSizing {
     private const val HORIZONTAL_PADDING_DP = 28f // 14 dp each side
     private const val LINE = 1.25f // line height per text size
     private const val CHAR_WIDTH = 0.56f // average glyph width per text size (bold, conservative)
+    private const val REGULAR_CHAR_WIDTH = 0.5f // the same for regular weight (measured ≈ 0.46)
     private const val BAR_DP = 10f // 6 dp bar + 4 dp gap
     private const val GAP_DP = 3f
     private const val MARK_DP = 18f
@@ -93,6 +96,8 @@ internal object ArcWidgetSizing {
         val inner = widthDp - HORIZONTAL_PADDING_DP
         val height = heightDp.toFloat()
         val header = maxOf(line(SMALL_SP), MARK_DP) + GAP_DP
+        val shortDetail = layout == ArcLayout.NARROW ||
+            (content.detail?.length ?: 0) * DETAIL_SP * scale * REGULAR_CHAR_WIDTH > inner
 
         // Rows 1–3 for one placement of the wide layout's date.
         class Plan(val titleLines: Int, val used: Float, val showDetail: Boolean, val showDate: Boolean)
@@ -143,6 +148,6 @@ internal object ArcWidgetSizing {
         val showHabitsBar = hasHabits && layout == ArcLayout.LARGE && take(BAR_DP)
         val showWordmark = layout == ArcLayout.LARGE &&
             textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + textWidth(content.dateLabel, SMALL_SP) + MARK_DP + 16f <= inner
-        return ArcFit(layout, titleLines, plan.showDetail, plan.showDate, showWordmark, showArcRow, showArcBar, showHabitsBar, showBadge)
+        return ArcFit(layout, titleLines, plan.showDetail, shortDetail, plan.showDate, showWordmark, showArcRow, showArcBar, showHabitsBar, showBadge)
     }
 }
