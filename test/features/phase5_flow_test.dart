@@ -128,7 +128,8 @@ void main() {
     await tester.pumpWidget(_app(seeded.db, seeded.clock, files: files));
     await tester.pumpAndSettle();
     await _openDataBackupFromHistory(tester);
-    expect(find.text('DATA & BACKUP'), findsOneWidget);
+    // Phase 13D: the eyebrow repeated the title (class A).
+    expect(find.text('DATA & BACKUP'), findsNothing);
     expect(
       find.text(
         'Backups are stored wherever you choose. NextRep does not upload '

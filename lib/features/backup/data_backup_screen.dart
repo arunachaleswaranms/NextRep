@@ -204,7 +204,6 @@ class DataBackupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final activity = ref.watch(backupControllerProvider);
     final colors = context.winter;
-    final text = Theme.of(context).textTheme;
     final busy = activity != null;
     return Scaffold(
       appBar: AppBar(
@@ -217,14 +216,8 @@ class DataBackupScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(WinterSpacing.lg),
             children: [
-              Text(
-                'DATA & BACKUP',
-                style: text.labelLarge?.copyWith(
-                  color: colors.accentSecondary,
-                  letterSpacing: 3,
-                ),
-              ),
-              const SizedBox(height: WinterSpacing.md),
+              // Phase 13D: the "DATA & BACKUP" eyebrow repeated the title
+              // (class A); every warning below stays where it was.
               _Action(
                 icon: Icons.upload_file_rounded,
                 title: 'Export Backup',

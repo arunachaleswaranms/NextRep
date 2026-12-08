@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nextrep/app/dependencies.dart';
+import 'package:nextrep/app/router/app_router.dart';
 import 'package:nextrep/data/drift_feedback_preferences_repository.dart';
 import 'package:nextrep/domain/backup/backup_codec.dart';
 import 'package:nextrep/domain/feedback/completion_sound.dart';
@@ -513,7 +516,10 @@ void main() {
       await shutDown(tester);
     });
 
-    testWidgets('no Arc: About from onboarding', (tester) async {
+    testWidgets('no Arc: About no longer lists it (its SETTINGS card was '
+        'removed in Phase 13D); the screen still works without an Arc', (
+      tester,
+    ) async {
       await phoneSize(tester);
       final app = TestApp(
         memoryDatabase(),
@@ -526,7 +532,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(OnboardingScreen), findsOneWidget);
       await tapShown(tester, find.text('About NextRep'));
-      await tapShown(tester, find.text('Sound & Feedback'));
+      expect(find.byType(AboutScreen), findsOneWidget);
+      expect(find.text('Sound & Feedback'), findsNothing);
+      expect(find.text('SETTINGS'), findsNothing);
+      // Its route, opened over About as any push would.
+      unawaited(
+        GoRouter.of(tester.element(find.byType(AboutScreen)))
+            .push(AppRoutes.soundSettings),
+      );
+      await tester.pumpAndSettle();
       expect(find.byType(SoundSettingsScreen), findsOneWidget);
       // Works without an Arc: change and store.
       await tap(tester, sw());

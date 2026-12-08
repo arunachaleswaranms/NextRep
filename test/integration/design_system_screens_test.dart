@@ -30,7 +30,7 @@ const _withArc = [
 /// A text each screen shows, so a redirect can't pass for the screen.
 const _shows = {
   AppRoutes.onboarding: 'WINTER ARC',
-  AppRoutes.about: 'ABOUT NEXTREP',
+  AppRoutes.about: 'Every rep counts.',
   AppRoutes.reminders: 'Daily reminder',
   // Phase 13D: the eyebrow that repeated the title is gone.
   AppRoutes.focusGuard: 'Stay aware of time spent in selected apps.',

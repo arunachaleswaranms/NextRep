@@ -489,7 +489,15 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('ABOUT NEXTREP'), findsOneWidget);
+      // Phase 13D: one title, in the app bar; no eyebrow.
+      expect(find.text('ABOUT NEXTREP'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('About NextRep'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('NEXTREP'), findsOneWidget);
       expect(find.text('Every rep counts.'), findsOneWidget);
       expect(
@@ -918,8 +926,17 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.getSemantics(find.text('ABOUT NEXTREP')),
-        matchesSemantics(isHeader: true, label: 'ABOUT NEXTREP'),
+        tester.getSemantics(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('About NextRep'),
+          ),
+        ),
+        matchesSemantics(
+          isHeader: true,
+          namesRoute: true,
+          label: 'About NextRep',
+        ),
       );
 
       await _tap(tester, _button(_check));

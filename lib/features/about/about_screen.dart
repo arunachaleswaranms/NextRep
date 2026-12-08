@@ -47,11 +47,10 @@ class AboutScreen extends ConsumerWidget {
     // lives exactly as long as About is open, even while its card is
     // scrolled out of the list.
     final check = ref.watch(updateCheckControllerProvider);
-    final colors = context.winter;
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('About'),
+        title: const Text('About NextRep'),
         backgroundColor: Colors.transparent,
       ),
       extendBodyBehindAppBar: true,
@@ -60,17 +59,8 @@ class AboutScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(WinterSpacing.lg),
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'ABOUT NEXTREP',
-                  style: text.labelLarge?.copyWith(
-                    color: colors.accentSecondary,
-                    letterSpacing: 3,
-                  ),
-                ),
-              ),
-              const SizedBox(height: WinterSpacing.md),
+              // Phase 13D: one title, "About NextRep" (the app bar said
+              // "About" and an eyebrow "ABOUT NEXTREP").
               const _Identity(),
               const _SectionLabel('YOUR VERSION'),
               _VersionCard(installed: installed),
@@ -94,16 +84,8 @@ class AboutScreen extends ConsumerWidget {
                 ),
               const _SectionLabel('PRIVACY'),
               _PrivacyCard(updatesOffered: updatesOffered),
-              const _SectionLabel('SETTINGS'),
-              WinterCard(
-                padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
-                child: ListTile(
-                  onTap: () => context.push(AppRoutes.soundSettings),
-                  leading: const Icon(Icons.volume_up_outlined),
-                  title: const Text('Sound & Feedback'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                ),
-              ),
+              // The SETTINGS card (Sound & Feedback) is gone: the Settings
+              // hub lists every setting (Phase 13D, class A).
               const _SectionLabel('OFFICIAL SOURCE'),
               WinterCard(
                 child: Column(
@@ -305,13 +287,8 @@ class _UpdatesCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: WinterSpacing.md),
-          const _Note(
-            icon: Icons.new_releases_outlined,
-            text:
-                'Updates are published on the official NextRep GitHub '
-                'Releases page.',
-          ),
-          const SizedBox(height: WinterSpacing.sm),
+          // E75's first line repeated E78 (Official source): removed in
+          // Phase 13D (class A). Lines 2 and 3 stay (class C).
           const _Note(
             icon: Icons.system_update_rounded,
             text:
