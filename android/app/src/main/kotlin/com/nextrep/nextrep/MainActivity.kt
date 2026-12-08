@@ -5,6 +5,7 @@ import com.nextrep.nextrep.focusguard.FocusGuardChannel
 import com.nextrep.nextrep.focusguard.FocusGuardNotifier
 import com.nextrep.nextrep.settings.SystemSettingsChannel
 import com.nextrep.nextrep.sound.CompletionSoundChannel
+import com.nextrep.nextrep.widget.WidgetChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -12,6 +13,7 @@ class MainActivity : FlutterActivity() {
     private var focusGuard: FocusGuardChannel? = null
     private var completionSounds: CompletionSoundChannel? = null
     private var systemSettings: SystemSettingsChannel? = null
+    private var widgets: WidgetChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -22,6 +24,9 @@ class MainActivity : FlutterActivity() {
         // NextRep's own notification and app settings pages (Phase 13D, J3
         // and J4): a separate channel; the others are unchanged.
         systemSettings = SystemSettingsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        // The Arc Progress widget's coordinator (Phase 13E2): a separate
+        // channel; the others are unchanged.
+        widgets = WidgetChannel(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -31,6 +36,8 @@ class MainActivity : FlutterActivity() {
         completionSounds = null
         systemSettings?.dispose()
         systemSettings = null
+        widgets?.dispose()
+        widgets = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
