@@ -25,6 +25,7 @@ import '../../features/journal/journal_screen.dart';
 import '../../features/journey/journey_screen.dart';
 import '../../features/new_arc/new_arc_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/reminders/hydration_coach_screen.dart';
 import '../../features/reminders/reminder_settings_screen.dart';
 import '../../features/review/weekly_review_screen.dart';
 import '../../features/shell/active_shell.dart';
@@ -68,6 +69,10 @@ abstract final class AppRoutes {
   /// Arc History when no arc is running (outside the tab shell).
   static const arcs = '/arcs';
   static const reminders = '/settings/reminders';
+
+  /// Hydration Coach's own screen (Phase 13D, spec § 2.23): on / off,
+  /// style, active hours. The Reminders screen keeps a row to it.
+  static const hydrationCoach = '/settings/hydration';
 
   /// Data & Backup: export, restore. Reachable in every state, including
   /// before the first arc (to restore on a new device).
@@ -309,6 +314,10 @@ GoRouter buildAppRouter({
       GoRoute(
         path: AppRoutes.reminders,
         builder: (context, state) => const ReminderSettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.hydrationCoach,
+        builder: (context, state) => const HydrationCoachScreen(),
       ),
       GoRoute(
         path: AppRoutes.soundSettings,

@@ -28,14 +28,22 @@ class HelpTopic {
 /// keyboard (Enter and Space activate it). Placed in an app bar's actions
 /// or at the end of a `SectionHeader`, at most one per section.
 class ContextualHelpButton extends StatelessWidget {
-  const ContextualHelpButton({super.key, required this.topic, this.focusNode});
+  const ContextualHelpButton({
+    super.key,
+    required this.topic,
+    this.focusNode,
+    this.figure,
+  });
 
   final HelpTopic topic;
   final FocusNode? focusNode;
 
+  /// Drawn above the points: see [ContextualHelpSheet.figure].
+  final WidgetBuilder? figure;
+
   @override
   Widget build(BuildContext context) {
-    void open() => ContextualHelpSheet.show(context, topic);
+    void open() => ContextualHelpSheet.show(context, topic, figure: figure);
     return Semantics(
       container: true,
       button: true,
@@ -75,12 +83,22 @@ class ContextualHelpButton extends StatelessWidget {
 /// newest route of an update, so "About {topic}" is announced once, never
 /// "Dialog" as well.
 class ContextualHelpSheet extends StatelessWidget {
-  const ContextualHelpSheet({super.key, required this.topic});
+  const ContextualHelpSheet({super.key, required this.topic, this.figure});
 
   final HelpTopic topic;
 
+  /// An optional figure drawn by the app above the points, such as the
+  /// Journey's day markers (Phase 13D, "About the Journey"). Built from
+  /// constant widgets in code: never an image or anything loaded at run
+  /// time, never a control.
+  final WidgetBuilder? figure;
+
   /// Opens [topic] over the current screen. Completes when it closes.
-  static Future<void> show(BuildContext context, HelpTopic topic) {
+  static Future<void> show(
+    BuildContext context,
+    HelpTopic topic, {
+    WidgetBuilder? figure,
+  }) {
     assert(
       topic.points.isNotEmpty && topic.points.length <= 6,
       'A help sheet has one to six points.',
@@ -97,7 +115,7 @@ class ContextualHelpSheet extends StatelessWidget {
       sheetAnimationStyle: context.motion.reduced
           ? AnimationStyle.noAnimation
           : null,
-      builder: (_) => ContextualHelpSheet(topic: topic),
+      builder: (_) => ContextualHelpSheet(topic: topic, figure: figure),
     );
   }
 
@@ -135,6 +153,10 @@ class ContextualHelpSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (figure case final figure?) ...[
+                      figure(context),
+                      const SizedBox(height: WinterSpacing.md),
+                    ],
                     for (final point in topic.points)
                       Padding(
                         padding: const EdgeInsets.only(

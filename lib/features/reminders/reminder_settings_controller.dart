@@ -8,6 +8,7 @@ import '../../core/errors/error_reporter.dart';
 import '../../core/utils/serial_queue.dart';
 import '../../domain/reminder/reminder_preferences.dart';
 import '../../domain/reminder/reminder_service.dart';
+import 'notification_rationale.dart';
 
 /// What the reminder settings show.
 final class ReminderSettingsView {
@@ -16,6 +17,7 @@ final class ReminderSettingsView {
     required this.permissionGranted,
     required this.arcActive,
     this.hydration = HydrationAvailability.available,
+    this.promptAvailable = true,
   });
 
   final ReminderPreferences preferences;
@@ -28,6 +30,10 @@ final class ReminderSettingsView {
 
   /// Whether Hydration Coach can run for the active arc.
   final HydrationAvailability hydration;
+
+  /// Whether the platform can show a notification prompt at all (Android
+  /// 13+, iOS): "may ask", never "will ask" (Phase 13D).
+  final bool promptAvailable;
 }
 
 final reminderSettingsProvider =
@@ -50,6 +56,9 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettingsView> {
       permissionGranted: await _permissionGranted(service),
       arcActive: active,
       hydration: await _hydrationAvailability(service),
+      promptAvailable: await ref
+          .watch(systemSettingsProvider)
+          .notificationPromptAvailable(),
     );
   }
 
@@ -90,8 +99,19 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettingsView> {
     ReminderPreferences Function(ReminderPreferences current) change,
   ) {
     final service = ref.read(reminderServiceProvider);
+    final prompt = ref.read(notificationPromptRefusedProvider.notifier);
     return _queue.run(() async {
       final result = await runAction('reminders', () => service.update(change));
+      // Remembered for this app session only: after a refusal the
+      // rationale stops promising a prompt (Phase 13D).
+      switch (result) {
+        case ActionSuccess(value: ReminderUpdate.permissionDenied):
+          prompt.refused();
+        case ActionSuccess() when await _permissionGranted(service):
+          prompt.allowed();
+        case ActionSuccess() || ActionFailure():
+          break;
+      }
       if (ref.mounted) ref.invalidateSelf();
       return result;
     });
