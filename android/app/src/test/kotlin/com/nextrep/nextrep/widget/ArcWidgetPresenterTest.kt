@@ -53,6 +53,7 @@ class ArcWidgetPresenterTest {
             assertEquals("$today", ArcWidgetState.STALE, c.state)
             assertEquals("Open NextRep to update", c.title)
             assertEquals("Last updated Tue 8 Dec", c.dateLabel)
+            assertEquals("Updated 8 Dec", c.dateShort)
             assertNull(c.habitsDone)
             assertNull(c.arcPercent)
         }

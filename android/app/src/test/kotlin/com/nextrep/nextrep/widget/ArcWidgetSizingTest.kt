@@ -137,11 +137,18 @@ class ArcWidgetSizingTest {
 
     @Test
     fun theDateWinsOverTheTitleWhenOnlyOneFits() {
-        // A Pixel 2 × 1 at 200 % with a stale date: the wrapped date fills
-        // it, so the title is left out rather than drawn clipped.
-        val stale = busy.copy(dateLabel = "Last updated Fri 20 Nov", title = "Open NextRep to update", detail = null)
+        // A Pixel 2 × 1 at 200 % with a stale date: even its short form
+        // fills it, so the title is left out rather than drawn clipped.
+        val stale = busy.copy(
+            dateLabel = "Last updated Fri 20 Nov",
+            dateShort = "Updated 20 Nov",
+            title = "Open NextRep to update",
+            detail = null,
+        )
         val fit = ArcWidgetSizing.fit(stale, 165, 94, 2f)
         assertTrue(fit.showDate)
+        assertTrue(fit.shortDate)
+        assertEquals(2, fit.dateLines)
         assertFalse(fit.showTitle)
         assertFalse(fit.showDetail)
         assertFalse(fit.showBadge)
@@ -151,9 +158,10 @@ class ArcWidgetSizingTest {
         assertTrue(active.showDate)
         // Without a date (unavailable, needs update) the title always shows.
         assertTrue(ArcWidgetSizing.fit(busy.copy(dateLabel = null), 110, 40, 2f).showTitle)
-        // Every size at 100 % shows both.
+        // Every size at 100 % shows both, with the full date.
         for ((w, h) in listOf(165 to 94, 346 to 94, 165 to 214)) {
             assertTrue(ArcWidgetSizing.fit(stale, w, h, 1f).showTitle)
+            assertFalse(ArcWidgetSizing.fit(stale, w, h, 1f).shortDate)
         }
     }
 

@@ -21,8 +21,10 @@ internal enum class ArcLayout {
  * In priority order:
  *
  * 1. The date (its own row when narrow, the title's row when wide, the
- *    header when large; up to three lines): every render is visibly
- *    dated (ANDROID_WIDGET_SPEC § 4.4), always.
+ *    header when large; up to three lines, or its short form "Updated
+ *    1 Dec" when the full "Last updated Tue 1 Dec" would crowd out the
+ *    title): every render is visibly dated (ANDROID_WIDGET_SPEC § 4.4),
+ *    always.
  * 2. The title's first line (the day line or the state's message). Only
  *    when it and the date can't both fit (a 2 × 1 at 200 % text, a stale
  *    date) is the title left out rather than drawn clipped.
@@ -46,6 +48,8 @@ internal data class ArcFit(
     /** The detail's short form ("4/6 today"): always when narrow, else when the long one would be cut. */
     val shortDetail: Boolean,
     val showDate: Boolean,
+    /** The date's short form ([ArcWidgetContent.dateShort]) where the full one doesn't fit well. */
+    val shortDate: Boolean,
     /** 1–3: a long date ("Last updated Tue 1 Dec") may wrap when narrow or large. */
     val dateLines: Int,
     /** The "NextRep" word beside the mark in the large layout's header (the date there always shows). */
@@ -126,25 +130,43 @@ internal object ArcWidgetSizing {
         val hasDate = content.dateLabel != null
         val shortDetail = layout == ArcLayout.NARROW || regularWidth(content.detail, DETAIL_SP) > inner
 
-        // 1. The title's first line and the date, always.
-        val showWordmark = layout == ArcLayout.LARGE &&
-            textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + regularWidth(content.dateLabel, SMALL_SP) + MARK_DP + 16f <= inner
-        val dateRoom = when (layout) {
-            ArcLayout.NARROW -> inner
-            ArcLayout.WIDE -> Float.MAX_VALUE // on the title's row, beside it
-            ArcLayout.LARGE -> inner - MARK_DP - 8f - if (showWordmark) textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + 8f else 0f
+        // 1. The date, always: the full label, or its short form
+        // ("Updated 1 Dec") where the full one would crowd out the title or
+        // not fit at all.
+        class DateFit(val text: String?) {
+            val wordmark = layout == ArcLayout.LARGE &&
+                textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + regularWidth(text, SMALL_SP) + MARK_DP + 16f <= inner
+            val room = when (layout) {
+                ArcLayout.NARROW -> inner
+                ArcLayout.WIDE -> Float.MAX_VALUE // on the title's row, beside it
+                ArcLayout.LARGE -> inner - MARK_DP - 8f - if (wordmark) textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + 8f else 0f
+            }
+            val lines = if (layout == ArcLayout.WIDE) 1 else wrappedLines(text, SMALL_SP, room).coerceAtMost(3)
+            val extent = when (layout) {
+                ArcLayout.NARROW -> if (text != null) GAP_DP + line(SMALL_SP) * lines else 0f
+                ArcLayout.WIDE -> 0f
+                ArcLayout.LARGE -> maxOf(line(SMALL_SP) * lines, MARK_DP) + GAP_DP
+            }
+            val leavesTitle get() = PADDING_DP + extent + line(titleSp) <= heightDp
+            val fits get() = PADDING_DP + extent <= heightDp
         }
-        val dateLines = if (layout == ArcLayout.WIDE) 1 else wrappedLines(content.dateLabel, SMALL_SP, dateRoom).coerceAtMost(3)
-        val dateHeight = when (layout) {
-            ArcLayout.NARROW -> if (hasDate) GAP_DP + line(SMALL_SP) * dateLines else 0f
-            ArcLayout.WIDE -> 0f
-            ArcLayout.LARGE -> maxOf(line(SMALL_SP) * dateLines, MARK_DP) + GAP_DP
+        val full = DateFit(content.dateLabel)
+        val date = if (
+            content.dateShort != content.dateLabel && !full.leavesTitle &&
+            DateFit(content.dateShort).let { it.leavesTitle || (it.fits && !full.fits) }
+        ) {
+            DateFit(content.dateShort)
+        } else {
+            full
         }
+        val shortDate = date !== full
+        val showWordmark = date.wordmark
+        val dateLines = date.lines
         val titleRoom = when (layout) {
-            ArcLayout.WIDE -> inner - MARK_DP - if (hasDate) regularWidth(content.dateLabel, SMALL_SP) + 8f else 0f
+            ArcLayout.WIDE -> inner - MARK_DP - if (hasDate) regularWidth(date.text, SMALL_SP) + 8f else 0f
             else -> inner
         }.coerceAtLeast(40f)
-        var used = PADDING_DP + dateHeight
+        var used = PADDING_DP + date.extent
 
         // 2. The title's first line.
         val showTitle = !hasDate || used + line(titleSp) <= height
@@ -188,6 +210,7 @@ internal object ArcWidgetSizing {
             showDetail = showDetail,
             shortDetail = shortDetail,
             showDate = hasDate,
+            shortDate = shortDate,
             dateLines = dateLines,
             showWordmark = showWordmark,
             showArcRow = showArcRow,

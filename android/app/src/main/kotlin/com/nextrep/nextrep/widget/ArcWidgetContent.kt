@@ -41,6 +41,8 @@ internal data class ArcWidgetContent(
     val badge: String?,
     /** "Tue 8 Dec", or "Last updated Tue 1 Dec" when stale; null without data. */
     val dateLabel: String?,
+    /** [dateLabel] where space is short: "Updated 1 Dec" when stale, else the same. */
+    val dateShort: String? = dateLabel,
     /** 0..100 for the Arc bar and "20% of Arc"; null when no bar applies. */
     val arcPercent: Int?,
     val habitsDone: Int?,
@@ -75,6 +77,7 @@ internal object ArcWidgetPresenter {
         }
         if (snapshot.needsUpdate) return message(ArcWidgetState.NEEDS_UPDATE, NEEDS_UPDATE, null, null)
         val stale = message(ArcWidgetState.STALE, OPEN_TO_UPDATE, null, "Last updated ${ArcDates.short(snapshot.generatedOn)}")
+            .copy(dateShort = "Updated ${ArcDates.dayMonth(snapshot.generatedOn)}")
         when (snapshot.home) {
             ArcSnapshot.Home.NONE -> return if (snapshot.covers(today)) message(ArcWidgetState.NO_ARC, NO_ARC, null, ArcDates.short(today)) else stale
             ArcSnapshot.Home.SETUP -> return if (snapshot.covers(today)) message(ArcWidgetState.SETUP, SETUP, SETUP_HINT, ArcDates.short(today)) else stale
@@ -197,4 +200,7 @@ internal object ArcDates {
 
     fun short(date: LocalDate): String =
         "${DAYS[date.dayOfWeek.value - 1]} ${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
+
+    /** "1 Dec". */
+    fun dayMonth(date: LocalDate): String = "${date.dayOfMonth} ${MONTHS[date.monthValue - 1]}"
 }

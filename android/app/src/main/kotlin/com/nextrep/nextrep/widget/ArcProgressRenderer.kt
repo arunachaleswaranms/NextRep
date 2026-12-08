@@ -97,7 +97,7 @@ internal object ArcProgressRenderer {
         val detail = if (fit.shortDetail) content.detailShort else content.detail
         views.setTextViewText(R.id.arc_detail, detail ?: "")
         views.setViewVisibility(R.id.arc_detail, if (fit.showDetail) View.VISIBLE else View.GONE)
-        views.setTextViewText(R.id.arc_date, content.dateLabel ?: "")
+        views.setTextViewText(R.id.arc_date, (if (fit.shortDate) content.dateShort else content.dateLabel) ?: "")
         views.setViewVisibility(R.id.arc_date, if (fit.showDate) View.VISIBLE else View.GONE)
         views.setInt(R.id.arc_date, "setMaxLines", fit.dateLines)
         views.setTextViewText(R.id.arc_badge, content.badge ?: "")
