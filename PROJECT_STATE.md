@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D proposed). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D qualified, PR open). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -30,8 +30,9 @@ green, both jobs): the owner verified it ("Verified, merged, next."),
 accepting Gate 13C as a whole (decisions not individually stated;
 persistent completion Undo kept) and authorizing **Phase 13D** (Settings,
 contextual help and Focus Guard experience) only. **Phase 13D is
-proposed** (branch `phase/13d-v1.4-settings-contextual-help`, PR open,
-not merged), awaiting Gate 13D. No other v1.4 phase is authorized.
+qualified** (branch `phase/13d-v1.4-settings-contextual-help`, PR open,
+not merged), awaiting Gate 13D (D-G1–D-G13 and D12 pending owner). No
+other v1.4 phase is authorized.
 v1.4.0 is not published._
 
 | | |
@@ -120,7 +121,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
   open, not merged (Gate 13C pending).
 
-## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, proposed)
+## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, PR open)
 
 See [docs/PHASE_13D.md](docs/PHASE_13D.md). Authorized by the owner after
 Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
@@ -128,7 +129,28 @@ Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
 implementation); branch `phase/13d-v1.4-settings-contextual-help`
 (worktree `~/labs/NextRep-13D`, no signing material; the trusted
 checkout is untouched). Disposable emulators with synthetic data only.
-**Status: IN PROGRESS.**
+**Status: QUALIFIED, PR OPEN, NOT MERGED; Gate 13D pending.**
+
+- **Delivered:** the Settings hub (`/settings`, five groups, read-only
+  statuses, opening it changes nothing), one Settings action from
+  Today (active and paused), History, Summary and the saved-setup hub;
+  Hydration Coach's own screen (`/settings/hydration`) with a
+  one-change active-hours sheet; a notification rationale beside each
+  reminder switch; Focus Guard's ordered four-step setup with J1–J5;
+  a two-method native bridge to NextRep's own notification and app
+  settings pages; the eight offline help topics and the class-B / A
+  copy migrations; the settings-row focus fix (R1 closed).
+- **Not implemented:** J6, J7 (conditional, D-G10 / D-G11); J8–J10
+  deferred; J11–J14 absent.
+- **Results:** 3,152 Flutter tests (baseline 2,934), 93 JVM tests (87),
+  analyze clean, debug / release / iOS simulator builds, release audit
+  7 permissions / 19 components unchanged; version `1.3.0+4`, schema 7,
+  backup 4 unchanged. Four iOS smokes broken on `main` by 13C's setup
+  labels were refreshed; `phase3`–`phase6` stay deferred.
+- **Limitations:** the rationale can promise a prompt once after a
+  previous-session permanent denial; API 24–35 not run on a device;
+  physical TalkBack NOT RUN; the landscape Journey viewport remains a
+  pre-release item for 13H.
 
 ## Phase 13C (v1.4.0 core screen UI/UX redesign, merged)
 
