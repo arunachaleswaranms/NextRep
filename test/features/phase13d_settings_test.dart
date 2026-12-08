@@ -869,6 +869,20 @@ void main() {
     const initial = HydrationWindow.defaults;
     final start = find.byKey(const ValueKey('active-hours-start'));
     final end = find.byKey(const ValueKey('active-hours-end'));
+    final handle = find.byKey(const ValueKey('active-hours-drag-handle'));
+    final nineToEight = HydrationWindow.tryCreate(
+      const ReminderTime(9, 0),
+      const ReminderTime(20, 0),
+    );
+
+    /// The drag handle's screen-reader "Dismiss" action.
+    VoidCallback handleDismiss(WidgetTester tester) => tester
+        .widget<Semantics>(
+          find.ancestor(of: handle, matching: find.byType(Semantics)).first,
+        )
+        .properties
+        .onTap!;
+
     Future<void> pickTime(WidgetTester tester, int hour, int minute) async {
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pumpAndSettle();
@@ -956,6 +970,10 @@ void main() {
       'a tap outside': (tester) => tester.tapAt(const Offset(10, 10)),
       'a drag down': (tester) =>
           tester.drag(find.text(ActiveHoursCopy.title), const Offset(0, 600)),
+      'a drag down on the drag handle': (tester) =>
+          tester.drag(handle, const Offset(0, 600)),
+      "the drag handle's Dismiss action": (tester) async =>
+          handleDismiss(tester)(),
     };
     for (final MapEntry(key: how, value: dismiss) in dismissals.entries) {
       testWidgets('$how after changing Start stores nothing', (tester) async {
@@ -1003,6 +1021,134 @@ void main() {
       expect(find.byType(ActiveHoursSheet), findsNothing);
       expect(sheet.saves, hasLength(1));
       expect(sheet.closed.single, sheet.saves.single);
+    });
+
+    // F2: every way out while the one save is in flight. None may close
+    // the sheet, start a second save or report a Cancel.
+    Finder inSheet(String text) => find.descendant(
+      of: find.byType(ActiveHoursSheet),
+      matching: find.text(text),
+    );
+    final inFlight = <String, Future<void> Function(WidgetTester tester)>{
+      'a second Save': (tester) =>
+          tester.tap(inSheet('Saving…'), warnIfMissed: false),
+      'Cancel': (tester) => tester.tap(inSheet('Cancel'), warnIfMissed: false),
+      'system Back': (tester) => tester.binding.handlePopRoute(),
+      'Escape': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+      'a tap outside': (tester) => tester.tapAt(const Offset(10, 10)),
+      'a drag down on the content': (tester) =>
+          tester.drag(inSheet(ActiveHoursCopy.title), const Offset(0, 600)),
+      'a fling down': (tester) => tester.fling(
+        inSheet(ActiveHoursCopy.rule),
+        const Offset(0, 400),
+        3000,
+      ),
+      'a drag down on the drag handle': (tester) =>
+          tester.drag(handle, const Offset(0, 600)),
+      "the drag handle's Dismiss action": (tester) async =>
+          handleDismiss(tester)(),
+    };
+
+    /// Opens the sheet, changes Start to 9:00 AM and taps Save, whose write
+    /// waits for [pending].
+    Future<({List<HydrationWindow> saves, List<HydrationWindow?> closed})>
+    saveHeld(
+      WidgetTester tester,
+      Future<ActionResult<Object?>> Function() pending, {
+      bool held = true,
+    }) async {
+      final sheet = await open(tester, answer: pending);
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await pickTime(tester, 9, 0);
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      if (held) expect(find.text('Saving…'), findsOneWidget);
+      return sheet;
+    }
+
+    for (final MapEntry(key: how, value: attempt) in inFlight.entries) {
+      testWidgets('F2, in flight: $how keeps the sheet; the save\'s own '
+          'result closes it', (tester) async {
+        final pending = Completer<ActionResult<Object?>>();
+        final sheet = await saveHeld(tester, () => pending.future);
+        final top = tester.getTopLeft(find.byType(ActiveHoursSheet));
+        await attempt(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(ActiveHoursSheet), findsOneWidget, reason: how);
+        expect(
+          tester.getTopLeft(find.byType(ActiveHoursSheet)),
+          top,
+          reason: '$how: the sheet did not move',
+        );
+        expect(find.text('Saving…'), findsOneWidget, reason: how);
+        expect(sheet.saves, [nineToEight], reason: 'one save, whole window');
+        expect(sheet.closed, isEmpty, reason: '$how: no Cancel outcome');
+
+        pending.complete(const ActionSuccess<Object?>(null));
+        await tester.pumpAndSettle();
+        expect(find.byType(ActiveHoursSheet), findsNothing, reason: how);
+        expect(sheet.saves, [nineToEight], reason: how);
+        expect(sheet.closed, [nineToEight], reason: '$how: the saved window');
+      });
+    }
+
+    testWidgets('F2, in flight then failed: every way out was held; the '
+        'draft and the error stay; Save can be retried; afterwards the '
+        'sheet dismisses normally again', (tester) async {
+      var answers = <Completer<ActionResult<Object?>>>[];
+      final sheet = await saveHeld(tester, () {
+        final c = Completer<ActionResult<Object?>>();
+        answers.add(c);
+        return c.future;
+      });
+      for (final MapEntry(key: how, value: attempt) in inFlight.entries) {
+        await attempt(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(ActiveHoursSheet), findsOneWidget, reason: how);
+      }
+      expect(sheet.saves, [nineToEight]);
+      answers.single.complete(
+        const ActionFailure<Object?>(PersistenceFailure('disk full')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsOneWidget);
+      expect(sheet.closed, isEmpty);
+      expect(find.text('9:00 AM'), findsOneWidget, reason: 'draft kept');
+      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+
+      // Retry: a second, separate save of the same whole window.
+      answers = [];
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text('Saving…'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.drag(handle, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsOneWidget);
+      expect(sheet.saves, [nineToEight, nineToEight]);
+      answers.single.complete(const ActionSuccess<Object?>(null));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsNothing);
+      expect(sheet.closed, [nineToEight]);
+    });
+
+    testWidgets('F2: after a failed save nothing is in flight, so a drag '
+        'down dismisses (storing nothing more)', (tester) async {
+      final sheet = await saveHeld(
+        tester,
+        () async =>
+            const ActionFailure<Object?>(PersistenceFailure('disk full')),
+        held: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
+      await tester.drag(handle, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsNothing);
+      expect(sheet.saves, hasLength(1));
+      expect(sheet.closed, [null]);
     });
 
     testWidgets('unchanged: Save closes without storing', (tester) async {
@@ -1101,6 +1247,85 @@ void main() {
           .load();
       expect(stored.hydrationWindow.start, const ReminderTime(9, 0));
       expect(stored.hydrationWindow.end, const ReminderTime(20, 0));
+      expect(find.text('9:00 AM – 8:00 PM'), findsOneWidget);
+      await _close(tester);
+    });
+    testWidgets('F2 in the app: while the write is in flight every way '
+        'out is held, over Hydration Coach too; one settings operation '
+        'stores the whole window; the row shows it', (tester) async {
+      _phone(tester);
+      final env = _Env(_newApp());
+      env.scheduler.granted = true;
+      await startRolling(env.app, _day1);
+      // A reminder is on, so the reconciliation schedules (and can wait).
+      await _storeReminders(env.app, (p) => p.copyWith(dailyEnabled: true));
+      await _launch(tester, env, AppRoutes.hydrationCoach);
+      await tapShown(tester, find.text('Active hours'));
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await pickTime(tester, 9, 0);
+
+      final gate = Completer<void>();
+      env.scheduler.scheduleGate = gate.future;
+      final scheduledBefore = env.scheduler.scheduleCalls;
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text('Saving…'), findsOneWidget);
+      for (final MapEntry(key: how, value: attempt) in inFlight.entries) {
+        await attempt(tester);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(ActiveHoursSheet), findsOneWidget, reason: how);
+        expect(find.byType(HydrationCoachScreen), findsOneWidget, reason: how);
+      }
+      // Never half a window: the stored one is the old or the new one
+      // whole (the settings write precedes the reconciliation).
+      final during = await DriftReminderPreferencesRepository(env.app.db)
+          .load();
+      expect(during.hydrationWindow, nineToEight);
+
+      gate.complete();
+      env.scheduler.scheduleGate = null;
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsNothing);
+      expect(find.byType(HydrationCoachScreen), findsOneWidget);
+      expect(env.scheduler.scheduleCalls - scheduledBefore, 1);
+      final stored = await DriftReminderPreferencesRepository(env.app.db)
+          .load();
+      expect(stored.hydrationWindow, nineToEight);
+      expect(stored.dailyEnabled, isTrue, reason: 'nothing else changed');
+      expect(find.text('9:00 AM – 8:00 PM'), findsOneWidget);
+      // Saved and scheduled: nothing to report, and no Cancel.
+      expect(find.byType(SnackBar), findsNothing);
+      await _close(tester);
+    });
+
+    testWidgets('F2 in the app: a stored window whose reminders could not '
+        'be scheduled closes the sheet and says exactly that', (tester) async {
+      _phone(tester);
+      final env = _Env(_newApp());
+      env.scheduler.granted = true;
+      await startRolling(env.app, _day1);
+      await _storeReminders(env.app, (p) => p.copyWith(dailyEnabled: true));
+      await _launch(tester, env, AppRoutes.hydrationCoach);
+      await tapShown(tester, find.text('Active hours'));
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      await pickTime(tester, 9, 0);
+      env.scheduler.failSchedule = true;
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActiveHoursSheet), findsNothing);
+      expect(
+        find.text(
+          "Saved. Reminders couldn't be scheduled just now; NextRep will "
+          'try again the next time it opens.',
+        ),
+        findsOneWidget,
+      );
+      final stored = await DriftReminderPreferencesRepository(env.app.db)
+          .load();
+      expect(stored.hydrationWindow, nineToEight);
       expect(find.text('9:00 AM – 8:00 PM'), findsOneWidget);
       await _close(tester);
     });

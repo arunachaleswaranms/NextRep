@@ -68,6 +68,9 @@ final class FakeReminderScheduler implements ReminderScheduler {
   bool failPermissionCheck = false;
   bool failSchedule = false;
 
+  /// While set, scheduling waits for it: a reconciliation still in flight.
+  Future<void>? scheduleGate;
+
   @override
   Future<bool> permissionGranted() async {
     if (failPermissionCheck) throw StateError('permission check failed');
@@ -83,6 +86,7 @@ final class FakeReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {
+    if (scheduleGate case final gate?) await gate;
     if (failSchedule) throw StateError('scheduling failed');
     scheduleCalls++;
     pending = List.unmodifiable(reminders);

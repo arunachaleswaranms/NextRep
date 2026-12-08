@@ -15,6 +15,13 @@ import '../../shared/widgets/winter_focus_ring.dart';
 /// hours) and stores it once; Cancel, back, Esc, a drag down or a tap
 /// outside store nothing. Nothing is saved after only one of the two
 /// times is chosen.
+///
+/// While that one save is in flight the sheet can't be dismissed by any
+/// route (Phase 13D, F2): Cancel and Save are disabled, [PopScope] holds
+/// Back, Esc and a tap outside (they all ask the route with `maybePop`),
+/// and vertical drags are absorbed. The modal sheet's own drag-to-dismiss
+/// and its stock drag handle pop the route without asking [PopScope], so
+/// the sheet draws its own handle, whose "Dismiss" action asks too.
 class ActiveHoursSheet extends StatefulWidget {
   const ActiveHoursSheet({
     super.key,
@@ -39,7 +46,8 @@ class ActiveHoursSheet extends StatefulWidget {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    showDragHandle: true,
+    // The sheet draws its own handle (see the class comment).
+    showDragHandle: false,
     backgroundColor: context.winter.surface,
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height * 0.9,
@@ -124,102 +132,154 @@ class _ActiveHoursSheetState extends State<ActiveHoursSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final colors = context.winter;
     return PopScope(
       // While the one save is in flight the sheet stays, so its outcome is
       // shown where it was asked for.
       canPop: !_saving,
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            WinterSpacing.gutterComfortable - WinterSpacing.md,
-            0,
-            WinterSpacing.gutterComfortable - WinterSpacing.md,
-            WinterSpacing.md,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      child: GestureDetector(
+        // While saving, a vertical drag anywhere on the sheet ends here, so
+        // the modal sheet's drag-to-dismiss never starts. Otherwise the
+        // callbacks are null and dragging down dismisses as usual.
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragStart: _saving ? (_) {} : null,
+        onVerticalDragUpdate: _saving ? (_) {} : null,
+        onVerticalDragEnd: _saving ? (_) {} : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _DragHandle(),
+            Flexible(child: _content(context)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = context.winter;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          WinterSpacing.gutterComfortable - WinterSpacing.md,
+          0,
+          WinterSpacing.gutterComfortable - WinterSpacing.md,
+          WinterSpacing.md,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.md),
+              child: _Heading(ActiveHoursCopy.title, style: text.titleLarge),
+            ),
+            const SizedBox(height: WinterSpacing.xs),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.md),
+              child: Text(ActiveHoursCopy.rule, style: text.bodyMedium),
+            ),
+            const SizedBox(height: WinterSpacing.sm),
+            SettingsNavRow(
+              key: const ValueKey('active-hours-start'),
+              title: ActiveHoursCopy.start,
+              status: _format(_start),
+              leading: const Icon(Icons.wb_twilight_rounded),
+              onTap: _saving ? null : _pickStart,
+            ),
+            SettingsNavRow(
+              key: const ValueKey('active-hours-end'),
+              title: ActiveHoursCopy.end,
+              status: _format(_end),
+              leading: const Icon(Icons.nights_stay_outlined),
+              onTap: _saving ? null : _pickEnd,
+            ),
+            if (_error case final error?)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: WinterSpacing.md,
+                padding: const EdgeInsets.fromLTRB(
+                  WinterSpacing.md,
+                  WinterSpacing.sm,
+                  WinterSpacing.md,
+                  0,
                 ),
-                child: _Heading(ActiveHoursCopy.title, style: text.titleLarge),
-              ),
-              const SizedBox(height: WinterSpacing.xs),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: WinterSpacing.md,
-                ),
-                child: Text(ActiveHoursCopy.rule, style: text.bodyMedium),
-              ),
-              const SizedBox(height: WinterSpacing.sm),
-              SettingsNavRow(
-                key: const ValueKey('active-hours-start'),
-                title: ActiveHoursCopy.start,
-                status: _format(_start),
-                leading: const Icon(Icons.wb_twilight_rounded),
-                onTap: _saving ? null : _pickStart,
-              ),
-              SettingsNavRow(
-                key: const ValueKey('active-hours-end'),
-                title: ActiveHoursCopy.end,
-                status: _format(_end),
-                leading: const Icon(Icons.nights_stay_outlined),
-                onTap: _saving ? null : _pickEnd,
-              ),
-              if (_error case final error?)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    WinterSpacing.md,
-                    WinterSpacing.sm,
-                    WinterSpacing.md,
-                    0,
+                child: Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.error_outline_rounded, color: colors.warning),
+                      const SizedBox(width: WinterSpacing.sm),
+                      Expanded(child: Text(error, style: text.bodyMedium)),
+                    ],
                   ),
-                  child: Semantics(
-                    liveRegion: true,
-                    container: true,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          color: colors.warning,
-                        ),
-                        const SizedBox(width: WinterSpacing.sm),
-                        Expanded(child: Text(error, style: text.bodyMedium)),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: WinterSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: WinterSpacing.md,
-                ),
-                child: OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  spacing: WinterSpacing.sm,
-                  overflowSpacing: WinterSpacing.sm,
-                  overflowAlignment: OverflowBarAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    FilledButton(
-                      style: context.buttons.compact,
-                      onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Saving…' : 'Save'),
-                    ),
-                  ],
                 ),
               ),
-            ],
+            const SizedBox(height: WinterSpacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.md),
+              child: OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: WinterSpacing.sm,
+                overflowSpacing: WinterSpacing.sm,
+                overflowAlignment: OverflowBarAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    style: context.buttons.compact,
+                    onPressed: _saving ? null : _save,
+                    child: Text(_saving ? 'Saving…' : 'Save'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The sheet's drag handle, drawn as the stock Material 3 one is (a 32 × 4
+/// pill in a 48 dp box, the theme's colour, "Dismiss" for screen readers).
+/// Unlike the stock handle, whose "Dismiss" action pops the route
+/// outright, this one asks the route ([Navigator.maybePop]), so it is held
+/// by the sheet's [PopScope] while a save is in flight (F2). Dragging it
+/// drags the sheet, as before.
+class _DragHandle extends StatelessWidget {
+  const _DragHandle();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).bottomSheetTheme;
+    final size = theme.dragHandleSize ?? const Size(32, 4);
+    return Center(
+      child: Semantics(
+        label: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        container: true,
+        button: true,
+        onTap: () => Navigator.maybePop(context),
+        child: SizedBox(
+          key: const ValueKey('active-hours-drag-handle'),
+          width: kMinInteractiveDimension,
+          height: kMinInteractiveDimension,
+          child: Center(
+            child: Container(
+              width: size.width,
+              height: size.height,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size.height / 2),
+                color:
+                    theme.dragHandleColor ??
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
       ),
