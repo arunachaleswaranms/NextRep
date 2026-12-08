@@ -57,8 +57,14 @@ final _day1 = LocalDate(2028, 1, 5);
 LocalDate _d(int n) => _day1.addDays(n - 1);
 const _video = 'org.example.video';
 
-const _askRationale =
-    'NextRep needs permission to show this reminder. Android will ask you.';
+/// The conditional rationale (F1): never a promise of a prompt.
+const _askRationale = NotificationCopy.rationaleAndroid;
+
+/// No wording on screen promises that the system will ask.
+void _expectNoPromise() {
+  expect(find.textContaining('will ask'), findsNothing);
+  expect(find.textContaining('will be asked'), findsNothing);
+}
 
 /// The fakes behind one launch: each records what the app asked of it.
 final class _Env {
@@ -71,7 +77,7 @@ final class _Env {
   )..nudges = false;
   final background = FakeFocusGuardBackgroundScheduler();
   final github = FakeGitHubClient();
-  final settings = FakeSystemSettings();
+  FakeSystemSettings settings = FakeSystemSettings();
   final player = FakeSoundPlayer();
   final haptics = <Object?>[];
 
@@ -579,87 +585,205 @@ void main() {
     });
   });
 
-  group('D7: notification rationale', () {
+  group('D7 / F1: notification rationale', () {
     Future<_Env> openReminders(
       WidgetTester tester, {
       bool prompt = true,
       bool granted = false,
+      bool grant = false,
+      FakeSystemSettings? settings,
+      TestApp? app,
     }) async {
       _phone(tester);
-      final env = _Env(_newApp());
+      final env = _Env(app ?? _newApp());
+      if (settings != null) env.settings = settings;
       env.settings.prompt = prompt;
-      env.scheduler.granted = granted;
-      await startRolling(env.app, _day1);
+      env.scheduler
+        ..granted = granted
+        ..grant = grant;
+      if (app == null) await startRolling(env.app, _day1);
       await _launch(tester, env, AppRoutes.reminders);
       return env;
     }
 
-    testWidgets('Android 13+: "Android will ask you" beside each reminder '
-        'that is off; nothing asked until a switch is turned on', (
-      tester,
-    ) async {
-      final env = await openReminders(tester);
+    final daily = find.descendant(
+      of: find.widgetWithText(SwitchListTile, 'Daily reminder'),
+      matching: find.byType(Switch),
+    );
+    const denied =
+        "Notifications weren't allowed, so the reminder stays off. "
+        'You can allow them in system settings at any time.';
+
+    testWidgets('1. first request (Android 13+): the conditional rationale '
+        'and the settings route beside each reminder that is off; nothing '
+        'is asked until a switch is turned on', (tester) async {
+      final env = await openReminders(tester, grant: true);
+      expect(
+        _askRationale,
+        'NextRep needs notification permission to show this reminder. '
+        'Android may ask you to allow it. You can also enable notifications '
+        'in system settings.',
+      );
       expect(find.text(_askRationale), findsNWidgets(2));
-      expect(find.text(NotificationCopy.openSettings), findsNothing);
+      // The settings route is there even while a prompt may still come.
+      expect(find.text(NotificationCopy.openSettings), findsNWidgets(2));
+      _expectNoPromise();
       expect(env.scheduler.permissionRequests, 0);
+      expect(env.settings.notificationPages, 0);
+
+      // The user's tap asks; allowed: the reminder is on, no rationale.
+      await tapShown(tester, daily);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(daily).value, isTrue);
+      expect(find.text(_askRationale), findsNothing);
+      expect(find.text(NotificationCopy.openSettings), findsNothing);
       await _close(tester);
     });
 
-    testWidgets('a refusal: the wording stops promising a prompt and offers '
-        "NextRep's notification settings (J3); opening them proves nothing", (
-      tester,
-    ) async {
+    testWidgets('2. denied: the reminder stays off, the wording leads with '
+        "system settings (J3); opening them proves nothing", (tester) async {
       final env = await openReminders(tester);
-      final daily = find.descendant(
-        of: find.widgetWithText(SwitchListTile, 'Daily reminder'),
-        matching: find.byType(Switch),
-      );
       await tapShown(tester, daily);
       expect(env.scheduler.permissionRequests, 1);
       expect(tester.widget<Switch>(daily).value, isFalse);
+      expect(find.text(denied), findsOneWidget);
       expect(find.text(_askRationale), findsNothing);
-      expect(find.text(NotificationCopy.settingsRequired), findsWidgets);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+      _expectNoPromise();
       await tapShown(tester, find.text(NotificationCopy.openSettings).first);
       expect(env.settings.notificationPages, 1);
       // Nothing was stored as allowed: still off, still explained.
       expect(tester.widget<Switch>(daily).value, isFalse);
       expect(find.text(NotificationCopy.settingsRequired), findsWidgets);
+      expect(
+        (await DriftReminderPreferencesRepository(
+          env.app.db,
+        ).load()).dailyEnabled,
+        isFalse,
+      );
 
-      // Allowed there: the screen reads it on return.
+      // Allowed there: the screen reads it on return; nothing turns on.
       env.scheduler.granted = true;
       await _resume(tester);
       expect(find.text(NotificationCopy.settingsRequired), findsNothing);
       expect(find.text(_askRationale), findsNothing);
+      expect(tester.widget<Switch>(daily).value, isFalse);
+      expect(env.scheduler.permissionRequests, 1);
       await _close(tester);
     });
 
-    testWidgets('Android 7–12 (no prompt): the settings wording from the '
-        'start', (tester) async {
-      await openReminders(tester, prompt: false);
+    testWidgets('3. repeated refusal: each turn-on is the user\'s own '
+        'request; the wording never comes back to a prompt', (tester) async {
+      final env = await openReminders(tester);
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        await tapShown(tester, daily);
+        expect(env.scheduler.permissionRequests, attempt);
+        expect(tester.widget<Switch>(daily).value, isFalse);
+        expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+        expect(find.text(_askRationale), findsNothing);
+        expect(find.text(NotificationCopy.openSettings), findsWidgets);
+        _expectNoPromise();
+        await tester.pump(const Duration(seconds: 6)); // the snack goes
+        await tester.pumpAndSettle();
+      }
+      await _close(tester);
+    });
+
+    testWidgets('4. permanently denied in an earlier session (Android shows '
+        'no prompt, NextRep can\'t know): the first wording already names '
+        'system settings and offers them; the turn-on is refused safely', (
+      tester,
+    ) async {
+      // The platform still reports a prompt as possible; the request
+      // returns "not allowed" at once, as for USER_FIXED.
+      final env = await openReminders(tester);
+      expect(find.text(_askRationale), findsNWidgets(2));
+      expect(find.text(NotificationCopy.openSettings), findsNWidgets(2));
+      _expectNoPromise();
+      await tapShown(tester, daily);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(daily).value, isFalse);
+      expect(find.text(denied), findsOneWidget);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+      await tapShown(tester, find.text(NotificationCopy.openSettings).first);
+      expect(env.settings.notificationPages, 1);
+      await _close(tester);
+    });
+
+    testWidgets('5. a fresh app session after a denial: the in-memory '
+        'refusal is gone, so the wording is the conditional one again, '
+        'which still promises nothing and still offers settings', (
+      tester,
+    ) async {
+      final first = await openReminders(tester);
+      await tapShown(tester, daily);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+      await _close(tester);
+
+      // A new launch over the same data (nothing about the refusal is
+      // stored).
+      final second = await openReminders(tester, app: first.app);
+      expect(second.scheduler.permissionRequests, 0);
+      expect(find.text(_askRationale), findsNWidgets(2));
+      expect(find.text(NotificationCopy.openSettings), findsNWidgets(2));
+      expect(find.text(NotificationCopy.settingsRequired), findsNothing);
+      _expectNoPromise();
+      expect(tester.widget<Switch>(daily).value, isFalse);
+      await _close(tester);
+    });
+
+    testWidgets('6. Android 7–12 (no runtime prompt): the settings wording '
+        'from the start, with the settings route', (tester) async {
+      final env = await openReminders(tester, prompt: false);
       expect(find.text(_askRationale), findsNothing);
       expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
-      expect(find.text(NotificationCopy.openSettings), findsWidgets);
+      expect(find.text(NotificationCopy.openSettings), findsNWidgets(2));
+      _expectNoPromise();
+      // The switch still only asks on the user's tap, and stays off.
+      await tapShown(tester, daily);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(daily).value, isFalse);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
       await _close(tester);
     });
 
-    testWidgets('allowed: no rationale at all', (tester) async {
+    testWidgets('7. allowed: no rationale at all', (tester) async {
       await openReminders(tester, granted: true);
       expect(find.text(_askRationale), findsNothing);
       expect(find.text(NotificationCopy.settingsRequired), findsNothing);
+      expect(find.text(NotificationCopy.openSettings), findsNothing);
       await _close(tester);
     });
 
-    testWidgets('a settings page that cannot open says where to go', (
+    testWidgets('8a. a settings page that cannot open says where to go', (
       tester,
     ) async {
-      final env = await openReminders(tester, prompt: false);
+      final env = await openReminders(tester);
       env.settings.opens = false;
       await tapShown(tester, find.text(NotificationCopy.openSettings).first);
+      expect(env.settings.notificationPages, 1);
       expect(find.text(NotificationCopy.settingsUnavailable), findsOneWidget);
+      expect(find.text(_askRationale), findsNWidgets(2));
       await _close(tester);
     });
 
-    testWidgets('Hydration Coach shows the same rationale beside its switch', (
+    testWidgets('8b. where no settings page can be opened at all, no button '
+        'is offered; the wording still names system settings', (tester) async {
+      final env = await openReminders(
+        tester,
+        settings: FakeSystemSettings(supported: false),
+      );
+      expect(find.text(_askRationale), findsNWidgets(2));
+      expect(find.text(NotificationCopy.openSettings), findsNothing);
+      await tapShown(tester, daily);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+      expect(find.text(NotificationCopy.openSettings), findsNothing);
+      expect(env.settings.notificationPages, 0);
+      await _close(tester);
+    });
+
+    testWidgets('9. Hydration Coach: the same rationale and settings route '
+        'beside its switch; a refusal keeps it off; E54 once on', (
       tester,
     ) async {
       _phone(tester);
@@ -668,9 +792,75 @@ void main() {
       await _launch(tester, env, AppRoutes.hydrationCoach);
       expect(find.byType(HydrationCoachScreen), findsOneWidget);
       expect(find.text(_askRationale), findsOneWidget);
+      expect(find.text(NotificationCopy.openSettings), findsOneWidget);
       expect(find.byTooltip('About Hydration Coach'), findsOneWidget);
       // E56 (class C) stays on the screen.
       expect(find.text(HydrationCopy.description), findsOneWidget);
+      expect(env.scheduler.permissionRequests, 0);
+      _expectNoPromise();
+
+      final coach = find.descendant(
+        of: find.widgetWithText(SwitchListTile, HydrationCopy.title),
+        matching: find.byType(Switch),
+      );
+      await tapShown(tester, coach);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(coach).value, isFalse);
+      expect(find.text(NotificationCopy.settingsRequired), findsOneWidget);
+      expect(find.text(_askRationale), findsNothing);
+      await tapShown(tester, find.text(NotificationCopy.openSettings));
+      expect(env.settings.notificationPages, 1);
+      await _close(tester);
+
+      // Stored on with notifications off (turned off in settings later):
+      // E54, unchanged.
+      final again = _Env(env.app);
+      await _storeReminders(env.app, (p) => p.copyWith(hydrationEnabled: true));
+      await _launch(tester, again, AppRoutes.hydrationCoach);
+      expect(find.text(NotificationCopy.offWhileOn), findsOneWidget);
+      expect(find.text(_askRationale), findsNothing);
+      expect(again.scheduler.permissionRequests, 0);
+      await _close(tester);
+    });
+
+    testWidgets('11. iOS: "iOS may ask you…", no settings button (none can '
+        'be opened), and a refusal is handled as on Android', (tester) async {
+      final env = await openReminders(
+        tester,
+        settings: FakeSystemSettings(supported: false),
+      );
+      expect(
+        NotificationCopy.rationaleIOS,
+        'NextRep needs notification permission to show this reminder. '
+        'iOS may ask you to allow it. You can also enable notifications in '
+        'the Settings app.',
+      );
+      expect(find.text(NotificationCopy.rationaleIOS), findsNWidgets(2));
+      expect(find.text(_askRationale), findsNothing);
+      expect(find.text(NotificationCopy.openSettings), findsNothing);
+      _expectNoPromise();
+      await tapShown(tester, daily);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(daily).value, isFalse);
+      expect(find.text(denied), findsOneWidget);
+      expect(find.text(NotificationCopy.settingsRequired), findsNWidgets(2));
+      expect(find.text(NotificationCopy.rationaleIOS), findsNothing);
+      await _close(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('12. a failed prompt check (unknown) neither takes the '
+        'screen down nor promises a prompt: the conditional wording and '
+        'the settings route', (tester) async {
+      final env = await openReminders(
+        tester,
+        settings: FakeSystemSettings()..failPromptCheck = true,
+      );
+      expect(env.settings.promptChecks, greaterThan(0));
+      expect(find.byType(ReminderSettingsScreen), findsOneWidget);
+      expect(find.text(_askRationale), findsNWidgets(2));
+      expect(find.text(NotificationCopy.openSettings), findsNWidgets(2));
+      _expectNoPromise();
+      expect(env.scheduler.permissionRequests, 0);
       await _close(tester);
     });
   });
@@ -679,7 +869,6 @@ void main() {
     const initial = HydrationWindow.defaults;
     final start = find.byKey(const ValueKey('active-hours-start'));
     final end = find.byKey(const ValueKey('active-hours-end'));
-
     Future<void> pickTime(WidgetTester tester, int hour, int minute) async {
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pumpAndSettle();
@@ -1078,6 +1267,66 @@ void main() {
       await showIn(tester, find.text('4 · Notifications'));
       expect(find.text(FocusGuardCopy.notificationsOn), findsOneWidget);
       expect(find.text(NotificationCopy.openSettings), findsNothing);
+      await _close(tester);
+    });
+
+    testWidgets('F1 case 10: the rationale under the switch is the '
+        'conditional one; the settings route is step 4\'s single button; a '
+        'refusal turns Focus Guard on without nudges, as before', (
+      tester,
+    ) async {
+      final env = await openFocusGuard(
+        tester,
+        access: UsageAccess.granted,
+        apps: true,
+      );
+      await showIn(tester, switchTile);
+      expect(find.text(_askRationale), findsOneWidget);
+      _expectNoPromise();
+      // Offered once on the screen (step 4), not repeated under the switch.
+      expect(find.text(NotificationCopy.openSettings), findsOneWidget);
+      expect(env.scheduler.permissionRequests, 0);
+
+      await tapShown(tester, switchTile);
+      expect(env.scheduler.permissionRequests, 1);
+      expect(tester.widget<Switch>(switchTile).value, isTrue);
+      expect(
+        find.text(
+          "Focus Guard is on. Notifications are off, so it can measure but "
+          "can't send its reminder.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_askRationale), findsNothing);
+      expect(find.text(NotificationCopy.openSettings), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('F1 case 12: a failed prompt check on Focus Guard reads as '
+        'the conditional wording', (tester) async {
+      _phone(tester);
+      final env = _Env(_newApp())
+        ..focusGuard = (FakeFocusGuardPlatform(
+          access: UsageAccess.granted,
+          apps: const [
+            LaunchableAppCandidate(packageName: _video, label: 'Video Stream'),
+          ],
+        )..nudges = false)
+        ..settings = (FakeSystemSettings()..failPromptCheck = true);
+      await startRolling(env.app, _day1);
+      await _storeFocusGuard(
+        env.app,
+        const FocusGuardSettings(
+          enabled: false,
+          dailyBudgetMinutes: 45,
+          selectedPackages: [_video],
+        ),
+      );
+      await _launch(tester, env, AppRoutes.focusGuard);
+      await showIn(tester, switchTile);
+      expect(env.settings.promptChecks, greaterThan(0));
+      expect(find.text(_askRationale), findsOneWidget);
+      _expectNoPromise();
       await _close(tester);
     });
 

@@ -8,6 +8,7 @@ import '../../core/errors/error_reporter.dart';
 import '../../core/utils/serial_queue.dart';
 import '../../domain/reminder/reminder_preferences.dart';
 import '../../domain/reminder/reminder_service.dart';
+import '../../domain/settings/system_settings.dart';
 import 'notification_rationale.dart';
 
 /// What the reminder settings show.
@@ -32,7 +33,8 @@ final class ReminderSettingsView {
   final HydrationAvailability hydration;
 
   /// Whether the platform can show a notification prompt at all (Android
-  /// 13+, iOS): "may ask", never "will ask" (Phase 13D).
+  /// 13+, iOS), or that couldn't be determined: "may ask", never "will
+  /// ask" (Phase 13D, F1).
   final bool promptAvailable;
 }
 
@@ -56,10 +58,25 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettingsView> {
       permissionGranted: await _permissionGranted(service),
       arcActive: active,
       hydration: await _hydrationAvailability(service),
-      promptAvailable: await ref
-          .watch(systemSettingsProvider)
-          .notificationPromptAvailable(),
+      promptAvailable: await _promptAvailable(
+        ref.watch(systemSettingsProvider),
+      ),
     );
+  }
+
+  /// A failing prompt check doesn't take the screen down either: unknown
+  /// reads as "may ask", whose wording promises nothing and names system
+  /// settings (F1).
+  static Future<bool> _promptAvailable(SystemSettings settings) async {
+    try {
+      return await settings.notificationPromptAvailable();
+    } catch (error, stackTrace) {
+      ErrorReporter.report(
+        toAppFailure(error, stackTrace),
+        context: 'reminders',
+      );
+      return true;
+    }
   }
 
   /// Like [_permissionGranted], a failing check doesn't take the screen

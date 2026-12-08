@@ -107,8 +107,9 @@ abstract final class FocusGuardCopy {
   };
 }
 
-/// Whether Android will show its notification prompt (Android 13+), read
-/// once per screen; nothing is asked for by reading it.
+/// Whether Android can show its notification prompt (Android 13+; "may
+/// ask", never "will ask"), read once per screen; nothing is asked for by
+/// reading it. A failed check reads as true (see its use).
 final notificationPromptAvailableProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(systemSettingsProvider).notificationPromptAvailable(),
 );
@@ -235,6 +236,7 @@ class _FocusGuardSettingsScreenState
     }
     final settings0 = status.settings;
     final granted = status.access == UsageAccess.granted;
+    // Loading or failed reads as "may ask", whose wording promises nothing.
     final promptAvailable =
         ref.watch(notificationPromptAvailableProvider).value ?? true;
     return WinterPageScaffold(
@@ -347,7 +349,12 @@ class _FocusGuardSettingsScreenState
                   !status.nudgesAllowed &&
                   promptAvailable &&
                   !ref.watch(notificationPromptRefusedProvider))
-                NotificationRationale(promptAvailable: promptAvailable),
+                // Step 4 already offers "Open notification settings" for
+                // this state, so the note doesn't repeat the button.
+                NotificationRationale(
+                  promptAvailable: promptAvailable,
+                  settingsAction: false,
+                ),
             ],
           ),
         ),

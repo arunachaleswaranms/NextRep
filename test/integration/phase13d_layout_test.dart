@@ -169,7 +169,7 @@ Future<void> _open(
     case _Scene.reminders:
       await _expectBelow(
         tester,
-        find.textContaining('Android will ask you').first,
+        find.textContaining('Android may ask you').first,
       );
     case _Scene.hydrationCoach:
       await _expectBelow(tester, find.text('Active hours'));

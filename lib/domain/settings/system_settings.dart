@@ -20,8 +20,10 @@ abstract interface class SystemSettings {
   /// Whether the platform can still show a notification permission prompt
   /// for a reminder being turned on: false where notifications are turned
   /// on only in system settings (Android 7–12). Android doesn't say whether
-  /// it will actually show the prompt (it stops after repeated denials), so
-  /// true means "may ask", never "will ask".
+  /// it will actually show the prompt (it stops after repeated denials, and
+  /// a refusal in an earlier app session isn't known here), so true means
+  /// "may ask", never "will ask". Callers treat an unknown answer as true,
+  /// whose wording promises nothing (Phase 13D, F1).
   Future<bool> notificationPromptAvailable();
 }
 

@@ -298,6 +298,9 @@ final class FakeSystemSettings implements SystemSettings {
   final bool supported;
   bool opens;
   bool prompt;
+
+  /// Makes the prompt check throw (a failing platform answer).
+  bool failPromptCheck = false;
   int notificationPages = 0;
   int appPages = 0;
   int promptChecks = 0;
@@ -317,6 +320,7 @@ final class FakeSystemSettings implements SystemSettings {
   @override
   Future<bool> notificationPromptAvailable() async {
     promptChecks++;
+    if (failPromptCheck) throw StateError('prompt check failed');
     return prompt;
   }
 }

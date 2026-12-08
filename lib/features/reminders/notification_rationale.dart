@@ -9,9 +9,10 @@ import '../../shared/widgets/winter_snack.dart';
 /// Whether a reminder was turned on and notifications still weren't
 /// allowed during this app session (Phase 13D). Android stops showing its
 /// prompt after repeated refusals, and doesn't say in advance whether it
-/// will, so after one refusal the rationale stops promising a prompt and
-/// points to system settings instead. Kept in memory only; a fresh launch
-/// starts from "may ask" again.
+/// will, so after one refusal the rationale leads with system settings
+/// instead of a possible prompt. Kept in memory only: a fresh launch
+/// starts from the conditional "may ask" wording again, which never
+/// promises a prompt either (F1).
 final notificationPromptRefusedProvider =
     NotifierProvider<NotificationPromptRefused, bool>(
       NotificationPromptRefused.new,
@@ -28,14 +29,26 @@ class NotificationPromptRefused extends Notifier<bool> {
 
 /// Copy for the notification permission (spec § 2.22, § 5.3; D7).
 abstract final class NotificationCopy {
-  /// Before the prompt, beside a reminder switch that is off (the approved
-  /// rationale, spec § 2.22).
+  /// Before a reminder is turned on, where the platform has a runtime
+  /// prompt (Android 13+, iOS) or where that couldn't be determined. It
+  /// never promises a prompt: the system may not show one (it stops after
+  /// earlier refusals, and NextRep can't tell in advance), so it also
+  /// names the settings route (Phase 13D, F1).
   static String rationale(TargetPlatform platform) =>
-      'NextRep needs permission to show this reminder. '
-      '${platform == TargetPlatform.iOS ? 'iOS' : 'Android'} will ask you.';
+      platform == TargetPlatform.iOS ? rationaleIOS : rationaleAndroid;
+
+  static const rationaleAndroid =
+      'NextRep needs notification permission to show this reminder. '
+      'Android may ask you to allow it. You can also enable notifications '
+      'in system settings.';
+
+  static const rationaleIOS =
+      'NextRep needs notification permission to show this reminder. '
+      'iOS may ask you to allow it. You can also enable notifications in '
+      'the Settings app.';
 
   /// Where no prompt can be expected (Android 7–12, or a refusal this
-  /// session): the setting to change, with no promise of a prompt.
+  /// session): the setting to change, with no mention of a prompt.
   static const settingsRequired =
       'Notifications are off for NextRep. You can turn them on in system '
       'settings.';
@@ -55,26 +68,38 @@ abstract final class NotificationCopy {
 
 /// The notification rationale beside one reminder switch while
 /// notifications aren't allowed and that reminder is off (D7): either the
-/// approved "Android will ask you" sentence, or, where no prompt can be
-/// expected, where to turn notifications on, with the button that opens
-/// NextRep's notification settings (Android). It never asks for anything
-/// by itself; the switch does that, as before.
+/// conditional "may ask you … you can also enable notifications in system
+/// settings" sentence, or, where no prompt can be expected, where to turn
+/// notifications on. Wherever the platform can open NextRep's notification
+/// settings, the button to do so is offered in both cases (F1), so the
+/// settings route is there even if the system shows no prompt. It never
+/// asks for anything by itself; the switch does that, as before.
 class NotificationRationale extends ConsumerWidget {
-  const NotificationRationale({super.key, required this.promptAvailable});
+  const NotificationRationale({
+    super.key,
+    required this.promptAvailable,
+    this.settingsAction = true,
+  });
 
-  /// The platform can show a prompt (Android 13+, iOS).
+  /// The platform can show a prompt (Android 13+, iOS), or it couldn't be
+  /// determined. Even then the system may not show one.
   final bool promptAvailable;
+
+  /// Whether this note offers "Open notification settings". False only
+  /// where the same screen already offers it for the same state (Focus
+  /// Guard's Notifications step).
+  final bool settingsAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final refused = ref.watch(notificationPromptRefusedProvider);
-    final askable = promptAvailable && !refused;
+    final mayAsk = promptAvailable && !refused;
     return NotificationNote(
-      message: askable
+      message: mayAsk
           ? NotificationCopy.rationale(defaultTargetPlatform)
           : NotificationCopy.settingsRequired,
       icon: Icons.notifications_none_rounded,
-      offerSettings: !askable,
+      offerSettings: settingsAction,
     );
   }
 }

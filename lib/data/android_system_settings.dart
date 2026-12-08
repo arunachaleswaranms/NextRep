@@ -23,6 +23,8 @@ final class AndroidSystemSettings implements SystemSettings {
   @override
   Future<bool> openAppSettings() => _ask('openAppSettings');
 
+  /// Unknown (no answer, an error) reads as true: "may ask", which never
+  /// promises a prompt and always names system settings.
   @override
   Future<bool> notificationPromptAvailable() =>
       _ask('notificationPromptAvailable', fallback: true);
