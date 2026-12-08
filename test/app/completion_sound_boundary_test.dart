@@ -24,8 +24,9 @@ void main() {
   const soundKotlin =
       'android/app/src/main/kotlin/com/nextrep/nextrep/sound/CompletionSoundChannel.kt';
 
-  test('every method channel has its own name; sound, Focus Guard and the '
-      'system settings bridge (Phase 13D) never share one', () {
+  test('every method channel has its own name; sound, Focus Guard, the '
+      'system settings bridge (Phase 13D) and the widget coordinator '
+      '(Phase 13E2) never share one', () {
     final pattern = RegExp(r"""['"](com\.nextrep\.nextrep/[a-z_]+)['"]""");
     final dartNames = {
       for (final source in dart.values)
@@ -39,6 +40,7 @@ void main() {
       'com.nextrep.nextrep/focus_guard',
       'com.nextrep.nextrep/completion_sound',
       'com.nextrep.nextrep/system_settings',
+      'com.nextrep.nextrep/widgets',
     });
     expect(kotlinNames, dartNames);
     expect(swift, contains('"com.nextrep.nextrep/completion_sound"'));
