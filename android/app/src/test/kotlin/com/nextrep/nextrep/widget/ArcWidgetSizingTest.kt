@@ -79,7 +79,64 @@ class ArcWidgetSizingTest {
     @Test
     fun wideTitleWrapsToTwoLinesWhenItCannotFitBesideTheDate() {
         assertEquals(1, ArcWidgetSizing.fit(busy, 330, 80, 1f).titleLines)
-        assertEquals(2, ArcWidgetSizing.fit(busy, 180, 80, 2f).titleLines)
+        assertEquals(2, ArcWidgetSizing.fit(busy, 180, 110, 2f).titleLines)
+    }
+
+    @Test
+    fun aTwoLineTitleThatCannotFitFallsBackToOneLine() {
+        val fit = ArcWidgetSizing.fit(busy, 110, 50, 2f)
+        assertEquals(1, fit.titleLines)
+        assertFalse(fit.showDetail)
+        assertFalse(fit.showDate)
+    }
+
+    @Test
+    fun essentialRowsAreHiddenNotClippedAtLargeText() {
+        // A Pixel 2 × 1 (165 × 96 dp) at 200 %: the title takes two lines
+        // and nothing else fits, so nothing else is drawn.
+        val pixelNarrow = ArcWidgetSizing.fit(busy, 165, 96, 2f)
+        assertEquals(ArcLayout.NARROW, pixelNarrow.layout)
+        assertEquals(2, pixelNarrow.titleLines)
+        assertFalse(pixelNarrow.showDetail)
+        assertFalse(pixelNarrow.showDate)
+        assertFalse(pixelNarrow.showArcBar)
+        // At 130 % the same size has room for all three essentials.
+        val atScale13 = ArcWidgetSizing.fit(busy, 165, 96, 1.3f)
+        assertEquals(1, atScale13.titleLines)
+        assertTrue(atScale13.showDetail)
+        assertTrue(atScale13.showDate)
+    }
+
+    @Test
+    fun wideMovesTheDateOffTheTitleRowToKeepTheDetail() {
+        // A Pixel 4 × 1 (346 × 105 dp) at 200 %: beside the date the title
+        // needs two lines and leaves no room for the detail; without the
+        // date it fits on one line with the detail below.
+        val fit = ArcWidgetSizing.fit(busy, 346, 105, 2f)
+        assertEquals(ArcLayout.WIDE, fit.layout)
+        assertEquals(1, fit.titleLines)
+        assertTrue(fit.showDetail)
+        assertFalse(fit.showDate)
+        // At 100 % everything stays where it was.
+        val roomy = ArcWidgetSizing.fit(busy, 346, 105, 1f)
+        assertTrue(roomy.showDetail)
+        assertTrue(roomy.showDate)
+    }
+
+    @Test
+    fun theLargeLayoutAlwaysKeepsItsDateHeader() {
+        val fit = ArcWidgetSizing.fit(busy, 165, 214, 2f)
+        assertEquals(ArcLayout.LARGE, fit.layout)
+        assertTrue(fit.showDate)
+        assertTrue(fit.showDetail)
+    }
+
+    @Test
+    fun aStateWithoutDetailOrDateHidesNeither() {
+        val bare = busy.copy(detail = null, dateLabel = null)
+        val fit = ArcWidgetSizing.fit(bare, 346, 105, 1f)
+        assertFalse(fit.showDetail)
+        assertFalse(fit.showDate)
     }
 
     @Test

@@ -13,17 +13,32 @@ internal enum class ArcLayout {
 }
 
 /**
- * Which rows a render includes. The title, the detail (counts or the
- * state's guidance) and the date are always included. What doesn't fit
- * is dropped, meaning first kept: the badge line (Minimum Day, Perfect
- * Day, a scheduled pause) before the Arc row (bar and "20% of Arc"), then
- * the habits bar; once one is dropped, so is every row after it. The system text scale is never reduced: rows are
- * dropped instead. Heights are estimated from the text sizes and the
- * current font scale, conservatively.
+ * Which rows a render includes, fitted to the size and the current text
+ * scale. The system text scale is never reduced: rows are hidden instead,
+ * never drawn clipped. Heights and widths are estimated from the text
+ * sizes, conservatively.
+ *
+ * In priority order:
+ *
+ * 1. The title (the day line or the state's message), on two lines if it
+ *    needs them and they fit.
+ * 2. The detail (today's habits or the state's guidance). In the wide
+ *    layout the date leaves the title's row first if that lets the title
+ *    fit on one line and the detail below it.
+ * 3. The date (its own row when narrow, the title's row when wide, the
+ *    header when large).
+ * 4. Then, while they fit, the badge line (Minimum Day, Perfect Day, a
+ *    scheduled pause), the Arc row (bar and "20% of Arc") and the habits
+ *    bar; once one is dropped, so is every row after it.
+ *
+ * Only very large text in the smallest sizes hides 2 or 3 (a 2 × 1 at
+ * 200 %): the spoken summary still says them ([ArcWidgetPresenter.spoken]).
  */
 internal data class ArcFit(
     val layout: ArcLayout,
     val titleLines: Int,
+    val showDetail: Boolean,
+    val showDate: Boolean,
     /** The "NextRep" word beside the mark in the large layout's header (the date there always shows). */
     val showWordmark: Boolean,
     val showArcRow: Boolean,
@@ -75,23 +90,39 @@ internal object ArcWidgetSizing {
             ArcLayout.LARGE -> TITLE_SP_LARGE
         }
         val inner = widthDp - HORIZONTAL_PADDING_DP
-        // The wide layout puts the mark and the date on the title's row.
-        val titleRoom = when (layout) {
-            ArcLayout.WIDE -> inner - MARK_DP - textWidth(content.dateLabel, SMALL_SP) - 8f
-            else -> inner
-        }.coerceAtLeast(40f)
-        val titleLines = if (textWidth(content.title, titleSp) <= titleRoom) 1 else 2
-        // Essential rows: the title, the detail (when there is one) and the
-        // date (its own row when narrow, the title's row when wide, the
-        // header when large).
-        var used = PADDING_DP + line(titleSp) * titleLines
-        if (content.detail != null) used += GAP_DP + line(DETAIL_SP)
-        when (layout) {
-            ArcLayout.NARROW -> if (content.dateLabel != null) used += GAP_DP + line(SMALL_SP)
-            ArcLayout.WIDE -> Unit
-            ArcLayout.LARGE -> used += maxOf(line(SMALL_SP), MARK_DP) + GAP_DP
-        }
         val height = heightDp.toFloat()
+        val header = maxOf(line(SMALL_SP), MARK_DP) + GAP_DP
+
+        // Rows 1–3 for one placement of the wide layout's date.
+        class Plan(val titleLines: Int, val used: Float, val showDetail: Boolean, val showDate: Boolean)
+        fun essentials(dateOnTitleRow: Boolean): Plan {
+            val titleRoom = when (layout) {
+                ArcLayout.WIDE -> inner - MARK_DP - (if (dateOnTitleRow) textWidth(content.dateLabel, SMALL_SP) + 8f else 0f)
+                else -> inner
+            }.coerceAtLeast(40f)
+            var used = PADDING_DP + if (layout == ArcLayout.LARGE) header else 0f
+            var titleLines = if (textWidth(content.title, titleSp) <= titleRoom) 1 else 2
+            if (titleLines == 2 && used + line(titleSp) * 2 > height) titleLines = 1
+            used += line(titleSp) * titleLines
+            val detailCost = GAP_DP + line(DETAIL_SP)
+            val showDetail = content.detail != null && used + detailCost <= height
+            if (showDetail) used += detailCost
+            val showDate = content.dateLabel != null && when (layout) {
+                ArcLayout.NARROW -> (used + GAP_DP + line(SMALL_SP) <= height).also { if (it) used += GAP_DP + line(SMALL_SP) }
+                ArcLayout.WIDE -> dateOnTitleRow
+                ArcLayout.LARGE -> true
+            }
+            return Plan(titleLines, used, showDetail, showDate)
+        }
+        val plan = essentials(dateOnTitleRow = true).let { first ->
+            if (layout != ArcLayout.WIDE || content.detail == null || first.showDetail) {
+                first
+            } else {
+                essentials(dateOnTitleRow = false).takeIf { it.showDetail } ?: first
+            }
+        }
+        val titleLines = plan.titleLines
+        var used = plan.used
         // Optional rows in priority order; once one doesn't fit, none after
         // it is shown (a later, smaller row never jumps a dropped one).
         var room = true
@@ -110,6 +141,6 @@ internal object ArcWidgetSizing {
         val showHabitsBar = hasHabits && layout == ArcLayout.LARGE && take(BAR_DP)
         val showWordmark = layout == ArcLayout.LARGE &&
             textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + textWidth(content.dateLabel, SMALL_SP) + MARK_DP + 16f <= inner
-        return ArcFit(layout, titleLines, showWordmark, showArcRow, showArcBar, showHabitsBar, showBadge)
+        return ArcFit(layout, titleLines, plan.showDetail, plan.showDate, showWordmark, showArcRow, showArcBar, showHabitsBar, showBadge)
     }
 }
