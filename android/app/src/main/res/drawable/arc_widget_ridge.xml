@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A static Winter ridge along the bottom of the large layout. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="320dp"
-    android:height="40dp"
-    android:viewportWidth="320"
-    android:viewportHeight="40">
-    <path
-        android:fillColor="@color/arc_widget_ridge"
-        android:pathData="M0,40 L0,30 L40,22 L70,28 L110,12 L150,26 L190,16 L230,24 L270,8 L320,24 L320,40 Z" />
-</vector>
+<!-- API 24–30: launchers before Android 12 do not clip a widget to its rounded
+     outline, so the ridge would paint square corners over the 16dp card. The
+     peaks sit on a 16dp base band whose bottom corners match the card's. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="16dp"
+        android:drawable="@drawable/arc_widget_ridge_peaks" />
+    <item
+        android:gravity="bottom"
+        android:height="16dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/arc_widget_ridge" />
+            <corners
+                android:bottomLeftRadius="16dp"
+                android:bottomRightRadius="16dp"
+                android:topLeftRadius="0dp"
+                android:topRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>
