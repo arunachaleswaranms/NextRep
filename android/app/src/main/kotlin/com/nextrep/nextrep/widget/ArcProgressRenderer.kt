@@ -94,8 +94,10 @@ internal object ArcProgressRenderer {
         views.setViewVisibility(R.id.arc_detail, if (fit.showDetail) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.arc_date, content.dateLabel ?: "")
         views.setViewVisibility(R.id.arc_date, if (fit.showDate) View.VISIBLE else View.GONE)
+        views.setInt(R.id.arc_date, "setMaxLines", fit.dateLines)
         views.setTextViewText(R.id.arc_badge, content.badge ?: "")
         views.setViewVisibility(R.id.arc_badge, if (fit.showBadge) View.VISIBLE else View.GONE)
+        views.setInt(R.id.arc_badge, "setMaxLines", fit.badgeLines)
         val percent = content.arcPercent ?: 0
         views.setProgressBar(R.id.arc_bar, 100, percent, false)
         views.setViewVisibility(R.id.arc_bar, if (fit.showArcBar) View.VISIBLE else View.GONE)

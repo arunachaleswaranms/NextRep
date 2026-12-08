@@ -87,18 +87,19 @@ class ArcWidgetSizingTest {
         val fit = ArcWidgetSizing.fit(busy, 110, 50, 2f)
         assertEquals(1, fit.titleLines)
         assertFalse(fit.showDetail)
-        assertFalse(fit.showDate)
+        assertTrue(fit.showDate)
     }
 
     @Test
     fun essentialRowsAreHiddenNotClippedAtLargeText() {
-        // A Pixel 2 × 1 (165 × 96 dp) at 200 %: the title takes two lines
-        // and nothing else fits, so nothing else is drawn.
+        // A Pixel 2 × 1 (165 × 96 dp) at 200 %: one title line and the
+        // date (always: every render is dated); nothing else fits, so
+        // nothing else is drawn.
         val pixelNarrow = ArcWidgetSizing.fit(busy, 165, 96, 2f)
         assertEquals(ArcLayout.NARROW, pixelNarrow.layout)
-        assertEquals(2, pixelNarrow.titleLines)
+        assertEquals(1, pixelNarrow.titleLines)
+        assertTrue(pixelNarrow.showDate)
         assertFalse(pixelNarrow.showDetail)
-        assertFalse(pixelNarrow.showDate)
         assertFalse(pixelNarrow.showArcBar)
         // At 130 % the same size has room for all three essentials.
         val atScale13 = ArcWidgetSizing.fit(busy, 165, 96, 1.3f)
@@ -108,19 +109,43 @@ class ArcWidgetSizingTest {
     }
 
     @Test
-    fun wideMovesTheDateOffTheTitleRowToKeepTheDetail() {
-        // A 4 × 1 on a taller grid (346 × 105 dp) at 200 %: beside the date the title
-        // needs two lines and leaves no room for the detail; without the
-        // date it fits on one line with the detail below.
+    fun wideKeepsTheDateOnTheTitleRow() {
+        // A 4 × 1 on a taller grid (346 × 105 dp) at 200 %: the date stays
+        // beside the title, which takes two lines; the detail doesn't fit.
         val fit = ArcWidgetSizing.fit(busy, 346, 105, 2f)
         assertEquals(ArcLayout.WIDE, fit.layout)
-        assertEquals(1, fit.titleLines)
-        assertTrue(fit.showDetail)
-        assertFalse(fit.showDate)
-        // At 100 % everything stays where it was.
+        assertTrue(fit.showDate)
+        assertEquals(2, fit.titleLines)
+        assertFalse(fit.showDetail)
+        // At 100 % everything fits on one row each.
         val roomy = ArcWidgetSizing.fit(busy, 346, 105, 1f)
+        assertEquals(1, roomy.titleLines)
         assertTrue(roomy.showDetail)
         assertTrue(roomy.showDate)
+    }
+
+    @Test
+    fun everyRenderIsDated() {
+        val stale = busy.copy(dateLabel = "Last updated Fri 20 Nov")
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            for ((w, h) in listOf(165 to 94, 346 to 94, 165 to 214, 346 to 214, 110 to 50)) {
+                assertTrue("$w x $h at $scale", ArcWidgetSizing.fit(busy, w, h, scale).showDate)
+                assertTrue("stale $w x $h at $scale", ArcWidgetSizing.fit(stale, w, h, scale).showDate)
+            }
+        }
+    }
+
+    @Test
+    fun longDatesAndBadgesTakeTwoLinesInsteadOfBeingCut() {
+        // A Pixel 2 × 2 (165 × 214 dp) at 100 %.
+        val stale = busy.copy(dateLabel = "Last updated Fri 20 Nov")
+        assertEquals(2, ArcWidgetSizing.fit(stale, 165, 214, 1f).dateLines)
+        assertEquals(1, ArcWidgetSizing.fit(busy, 165, 214, 1f).dateLines)
+        val both = busy.copy(badge = "Perfect Day ✓ · Minimum Day")
+        val fit = ArcWidgetSizing.fit(both, 165, 214, 1f)
+        assertTrue(fit.showBadge)
+        assertEquals(2, fit.badgeLines)
+        assertEquals(1, ArcWidgetSizing.fit(both, 346, 214, 1f).badgeLines)
     }
 
     @Test

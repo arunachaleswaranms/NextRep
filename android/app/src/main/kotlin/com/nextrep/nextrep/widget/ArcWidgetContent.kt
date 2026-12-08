@@ -163,7 +163,7 @@ internal object ArcWidgetPresenter {
     /**
      * What a render of [content] fitted as [fit] says: the essentials
      * always (title, date and detail, even when very large text leaves no
-     * room to draw the last two); the Arc share only while its bar is
+     * room to draw the detail); the Arc share only while its bar is
      * shown and the badge only while it is shown.
      */
     fun spoken(content: ArcWidgetContent, fit: ArcFit): String = describe(
