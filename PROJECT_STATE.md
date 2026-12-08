@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-07 (Phase 13E1 merged; Phase 13C proposed with its motion addendum and final review corrections F1–F3, PR #37 open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D proposed). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
 PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
 (Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
-(PR #33) are merged. `main` is `cec64f4`, version `1.3.0+4`. Phase 12I
+(PR #33) are merged. `main` is `a2ec699`, version `1.3.0+4`. Phase 12I
 qualified the release (Gate I **approved with documented deferrals**, 30
 Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
@@ -24,12 +24,15 @@ after its independent review (F1 and F2 accepted). The owner authorized
 CI 47622871638 green, both jobs) after its independent review, re-review
 and the targeted Q4 re-probe: Arc Progress **GO** for 13E2, Quick
 Hydration **GO** for 13E3 on spec revision 5. These are feasibility
-verdicts, not qualification. The owner then authorized **Phase 13C**
-(core screen UI/UX redesign) only. **Phase 13C is proposed** (branch
-`phase/13c-v1.4-core-ui-ux`, PR open, not merged), awaiting Gate 13C:
-copy sign-off (C13), motion sign-off (M10) and decisions C-G1–C-G12 are
-pending the owner. No
-other v1.4 phase is authorized. v1.4.0 is not published._
+verdicts, not qualification. **Phase 13C is merged** (PR #37, `a2ec699`,
+8 Dec 2026; final PR-head CI 47871851491 and post-merge CI 47965442297
+green, both jobs): the owner verified it ("Verified, merged, next."),
+accepting Gate 13C as a whole (decisions not individually stated;
+persistent completion Undo kept) and authorizing **Phase 13D** (Settings,
+contextual help and Focus Guard experience) only. **Phase 13D is
+proposed** (branch `phase/13d-v1.4-settings-contextual-help`, PR open,
+not merged), awaiting Gate 13D. No other v1.4 phase is authorized.
+v1.4.0 is not published._
 
 | | |
 |---|---|
@@ -52,7 +55,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `cec64f4` (squash merge of PR #36, Phase 13E1, 6 December
+- `main`: `a2ec699` (squash merge of PR #37, Phase 13C, 8 December 2026
+  01:46 UTC, reviewed head `3562c9b`; PR-head CI run
+  [47871851491](https://github.com/arunachaleswaranms/NextRep/actions/runs/47871851491)
+  and post-merge CI run
+  [47965442297](https://github.com/arunachaleswaranms/NextRep/actions/runs/47965442297)
+  green, both jobs), on top of `cec64f4` (squash merge of PR #36, Phase 13E1, 6 December
   2026 07:26 UTC, reviewed head `98838c9`; PR-head CI run
   [47614275461](https://github.com/arunachaleswaranms/NextRep/actions/runs/47614275461)
   and post-merge CI run
@@ -112,14 +120,32 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
   open, not merged (Gate 13C pending).
 
-## Phase 13C (v1.4.0 core screen UI/UX redesign, proposed)
+## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, proposed)
+
+See [docs/PHASE_13D.md](docs/PHASE_13D.md). Authorized by the owner after
+Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
+(post-merge CI 47965442297 green, both jobs, verified before
+implementation); branch `phase/13d-v1.4-settings-contextual-help`
+(worktree `~/labs/NextRep-13D`, no signing material; the trusted
+checkout is untouched). Disposable emulators with synthetic data only.
+**Status: IN PROGRESS.**
+
+## Phase 13C (v1.4.0 core screen UI/UX redesign, merged)
 
 See [docs/PHASE_13C.md](docs/PHASE_13C.md). Authorized by the owner after
 Gate 13E1. Baseline `main` `cec64f4` (post-merge CI 47622871638 green,
 both jobs); branch `phase/13c-v1.4-core-ui-ux` (worktree
 `~/labs/NextRep-13C`, no signing material; the trusted checkout is
-untouched). Disposable emulator with synthetic data only. **Status:
-PROPOSED** (PR open, not merged).
+untouched). Disposable emulator with synthetic data only. **Status: MERGED**
+(PR #37, `a2ec699`, 8 Dec 2026; PR-head CI 47871851491 and post-merge CI
+47965442297 green, both jobs). The owner verified the experience and
+authorized Phase 13D: "Verified, merged, next." Gate 13C was accepted as
+a whole; the twelve decisions were not individually stated. Persistent
+completion Undo stays (C-G8). Carried forward: R1 settings tiles and the
+`SettingsRow` focus-layout defect, E32's help move (all 13D); physical
+TalkBack, physical-device animation performance and the landscape
+Journey strip (13H); the motion deferrals; every 13E1 widget condition.
+See [§ 29](docs/PHASE_13C.md#29-gate-13c-outcome-owner-verification-merge-and-phase-13d-authorization).
 
 - **Changed:** the 13B design system on Today (three header actions,
   More and an interim Settings menu, a This week line, habits first, no
@@ -165,9 +191,10 @@ PROPOSED** (PR open, not merged).
   repository.
   Physical TalkBack and physical-device performance NOT RUN (not
   authorized).
-- **Gate 13C:** decisions C-G1–C-G12, all **PENDING OWNER**
-  ([§ 26](docs/PHASE_13C.md#26-gate-13c-owner-decisions)). No Phase 13D
-  work is authorized.
+- **Gate 13C:** accepted by the owner as a whole on 8 Dec 2026
+  (C-G1–C-G12 not individually stated; C-G8: persistent Undo kept);
+  Phase 13D authorized
+  ([§ 29](docs/PHASE_13C.md#29-gate-13c-outcome-owner-verification-merge-and-phase-13d-authorization)).
 
 ## Phase 13E1 (v1.4.0 Android widget feasibility and security qualification, merged)
 
