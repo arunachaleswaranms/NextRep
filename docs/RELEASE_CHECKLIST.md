@@ -267,6 +267,26 @@ Environment: Flutter 3.47.5 / Dart 3.13.4. Android builds use JDK 21
 - [x] Physical: keyboard, landscape, large text, reduced motion (animator scales 0), Journey and Today scrolling, themed icon (Phase 8.5)
 - [x] Physical: `flutter run --profile` frame check of Today and the Journey (Phase 8.5: no frame over 16.7 ms, none over the 90 Hz budget while scrolling)
 
+## Android Arc Progress widget (from v1.4.0, Phase 13E2)
+
+Phase 13E2 qualified the read-only widget on emulators
+([PHASE_13E2.md](PHASE_13E2.md)). A release carrying it re-verifies these
+on its own candidate; nothing here is ticked for a release yet.
+
+- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **20** components, `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
+- [ ] `tool/release/prepare_android_release.sh` runs the same audit on the signed APK
+- [ ] Minified (R8) release build on an emulator: add the widget, publish, render, tap opens NextRep; no crash
+- [ ] A16: time forward, past the horizon, before generation, back; a time zone to the next and the previous date; each re-renders from the existing snapshot with the process cold, and reschedules midnight
+- [ ] A17: a fixture marker keeps today uncertain across midnight, zones and rollback; the marker and snapshot files unchanged
+- [ ] Natural midnight with the app closed renders the next day and arms the following alarm
+- [ ] Backup exclusion: `bmgr` local-transport backup of the release build holds no `widgets/` file; NextRep's export holds no widget field
+- [ ] Restore, Restart, Arc deletion and Cancel Setup delete the snapshot first (trace shows X before the operation)
+- [ ] Zero network for the app's UID across the steps; one inexact RTC alarm, no jobs
+- [ ] 1.0×, 1.3× and 2× text at 2×1, 4×1, 4×2 and 2×2: no clipped row; every render dated
+- [ ] **Physical (owner's phone, OxygenOS):** home-screen placement, resize, launcher behaviour, lock screen and hub never offer the widget; force-stop and reboot behaviour
+- [ ] **Physical TalkBack:** the widget's single spoken label (title, date, detail) and the tap action
+- [ ] Interactive Quick Hydration widget: **absent** unless Phase 13E3 is approved and qualified
+
 ## iOS
 
 - [x] `flutter build ios --simulator`
