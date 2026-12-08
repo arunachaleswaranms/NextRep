@@ -245,14 +245,11 @@ void main() {
         expect(tester.takeException(), isNull);
         final title = tester.getRect(label);
         final value = tester.getRect(find.text(formatBudget(budget)));
-        if (scale > 1.3) {
-          // The title has the row to itself; the value is under it.
-          expect(title.width, greaterThan(200));
-          expect(value.top, greaterThanOrEqualTo(title.bottom));
-        } else {
-          // Unchanged at normal size: the value beside the title.
-          expect(value.left, greaterThanOrEqualTo(title.right));
-        }
+        // Phase 13D: a settings row in the Daily budget step, its value
+        // under the title at every size (beside it before). At 2× the title
+        // still has the row to itself, wide enough for whole words.
+        expect(value.top, greaterThanOrEqualTo(title.bottom));
+        if (scale > 1.3) expect(title.width, greaterThan(200));
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
       });

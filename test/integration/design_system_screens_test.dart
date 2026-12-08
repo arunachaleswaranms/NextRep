@@ -32,7 +32,8 @@ const _shows = {
   AppRoutes.onboarding: 'WINTER ARC',
   AppRoutes.about: 'ABOUT NEXTREP',
   AppRoutes.reminders: 'Daily reminder',
-  AppRoutes.focusGuard: 'FOCUS GUARD',
+  // Phase 13D: the eyebrow that repeated the title is gone.
+  AppRoutes.focusGuard: 'Stay aware of time spent in selected apps.',
   AppRoutes.arcs: 'ROLLING WINTER ARC',
 };
 
