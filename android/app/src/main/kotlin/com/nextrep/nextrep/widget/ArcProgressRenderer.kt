@@ -90,6 +90,10 @@ internal object ArcProgressRenderer {
         views.setTextViewText(R.id.arc_title, content.title)
         views.setInt(R.id.arc_title, "setMaxLines", fit.titleLines)
         views.setViewVisibility(R.id.arc_title, if (fit.showTitle) View.VISIBLE else View.GONE)
+        if (fit.layout == ArcLayout.NARROW) {
+            // Its mark too, so a date-only render isn't pushed down by an empty row.
+            views.setViewVisibility(R.id.arc_title_row, if (fit.showTitle) View.VISIBLE else View.GONE)
+        }
         val detail = if (fit.shortDetail) content.detailShort else content.detail
         views.setTextViewText(R.id.arc_detail, detail ?: "")
         views.setViewVisibility(R.id.arc_detail, if (fit.showDetail) View.VISIBLE else View.GONE)

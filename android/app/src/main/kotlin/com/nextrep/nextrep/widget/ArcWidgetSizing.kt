@@ -26,7 +26,7 @@ internal enum class ArcLayout {
  * 2. The title's first line (the day line or the state's message). Only
  *    when it and the date can't both fit (a 2 × 1 at 200 % text, a stale
  *    date) is the title left out rather than drawn clipped.
- * 3. The title's second line, if it needs one.
+ * 3. The title's further lines (up to three in all), if it needs them.
  * 4. The detail (today's habits or the state's guidance).
  * 5. Then, only if 2–4 are shown where needed and while they fit, the
  *    badge line (Minimum Day, Perfect Day, a scheduled pause; two lines
@@ -80,7 +80,7 @@ internal object ArcWidgetSizing {
     private const val HORIZONTAL_PADDING_DP = 28f // 14 dp each side
     private const val LINE = 1.25f // line height per text size
     private const val CHAR_WIDTH = 0.56f // average glyph width per text size (bold, conservative)
-    private const val REGULAR_CHAR_WIDTH = 0.5f // the same for regular weight (measured ≈ 0.46)
+    private const val REGULAR_CHAR_WIDTH = 0.5f // the same for regular weight (measured ≈ 0.46–0.5)
     private const val BAR_DP = 10f // 6 dp bar + 4 dp gap
     private const val GAP_DP = 3f
     private const val MARK_DP = 18f
@@ -103,14 +103,15 @@ internal object ArcWidgetSizing {
         }
         fun regularWidth(text: String?, sp: Float) = (text?.length ?: 0) * sp * scale * REGULAR_CHAR_WIDTH
 
-        /** Lines [text] takes when wrapped at word breaks in [room] dp (estimated). */
-        fun wrappedLines(text: String?, sp: Float, room: Float): Int {
+        /** Lines [text] takes when wrapped at word breaks in [room] dp (estimated; [bold] for titles). */
+        fun wrappedLines(text: String?, sp: Float, room: Float, bold: Boolean = false): Int {
             if (text.isNullOrEmpty()) return 1
+            fun width(s: String) = if (bold) textWidth(s, sp) else regularWidth(s, sp)
             var lines = 1
             var width = 0f
             for (word in text.split(' ')) {
-                val w = regularWidth(word, sp)
-                val next = if (width == 0f) w else width + regularWidth(" ", sp) + w
+                val w = width(word)
+                val next = if (width == 0f) w else width + width(" ") + w
                 if (next <= room || width == 0f) {
                     width = next
                 } else {
@@ -149,10 +150,13 @@ internal object ArcWidgetSizing {
         val showTitle = !hasDate || used + line(titleSp) <= height
         if (showTitle) used += line(titleSp)
 
-        // 3. The title's second line.
-        val titleNeedsTwo = textWidth(content.title, titleSp) > titleRoom
-        val titleLines = if (showTitle && titleNeedsTwo && used + line(titleSp) <= height) 2 else 1
-        if (titleLines == 2) used += line(titleSp)
+        // 3. The title's further lines.
+        val titleWants = wrappedLines(content.title, titleSp, titleRoom, bold = true).coerceAtMost(3)
+        var titleLines = 1
+        while (showTitle && titleLines < titleWants && used + line(titleSp) <= height) {
+            titleLines++
+            used += line(titleSp)
+        }
 
         // 4. The detail.
         val detailHeight = GAP_DP + line(DETAIL_SP)
@@ -162,7 +166,7 @@ internal object ArcWidgetSizing {
         // 5. Optional rows in priority order; once one doesn't fit, none
         // after it is shown (a later, smaller row never jumps a dropped
         // one), and none at all once a title line or the detail is cut.
-        var room = showTitle && (titleLines == 2 || !titleNeedsTwo) && showDetail == (content.detail != null)
+        var room = showTitle && titleLines == titleWants && showDetail == (content.detail != null)
         fun take(extra: Float): Boolean {
             room = room && used + extra <= height
             if (room) used += extra
