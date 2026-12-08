@@ -1,0 +1,72 @@
+package com.nextrep.nextrep.widget
+
+import java.time.LocalDate
+
+/**
+ * Synthetic snapshots in the exact shape Dart's builder writes
+ * (lib/features/arc_widget/arc_widget_snapshot.dart). No real data.
+ */
+internal object SnapshotFixture {
+    val GENERATED: LocalDate = LocalDate.of(2026, 12, 8)
+
+    data class DaySpec(
+        val state: String = "inProgress",
+        val title: String = "Day 18 of 92",
+        val dayNumber: Int = 18,
+        val totalDays: Int = 92,
+        val counts: Boolean = true,
+        val done: Int = 4,
+        val total: Int = 6,
+        val minimumDay: Boolean = false,
+        val perfect: Boolean = false,
+        val pauseScheduled: Boolean = false,
+        val water: Boolean = true,
+    )
+
+    /** Seven consecutive in-progress dates, day 18…24 of 92, from [generated]. */
+    fun activeDays(generated: LocalDate = GENERATED): List<Pair<LocalDate, DaySpec>> =
+        (0 until 7).map { i ->
+            generated.plusDays(i.toLong()) to DaySpec(title = "Day ${18 + i} of 92", dayNumber = 18 + i)
+        }
+
+    fun json(
+        home: String = "active",
+        generated: LocalDate = GENERATED,
+        sessionId: Long? = 7,
+        days: List<Pair<LocalDate, DaySpec>> = if (home in setOf("none", "setup")) emptyList() else activeDays(generated),
+        renderToken: String? = null,
+        blocked: String? = null,
+        format: Int = 1,
+    ): String {
+        val dayJson = days.mapIndexed { i, (date, d) -> day(date, d, firstEntry = i == 0) }
+        return buildString {
+            append("{\"format\":").append(format)
+            append(",\"generatedOn\":\"").append(generated).append('"')
+            append(",\"sessionId\":").append(sessionId?.toString() ?: "null")
+            append(",\"home\":\"").append(home).append('"')
+            append(",\"renderToken\":").append(renderToken?.let { "\"$it\"" } ?: "null")
+            if (blocked != null) append(",\"blocked\":\"").append(blocked).append('"')
+            append(",\"days\":[").append(dayJson.joinToString(",")).append("]}")
+        }
+    }
+
+    fun day(date: LocalDate, d: DaySpec, firstEntry: Boolean): String {
+        val counted = d.counts && d.state == "inProgress"
+        val water = if (counted && d.water) {
+            "{\"value\":3,\"target\":8,\"unit\":\"glasses\",\"reached\":false,\"stamp\":${if (firstEntry) "1765180800" else "null"}}"
+        } else {
+            "null"
+        }
+        return "{\"date\":\"$date\",\"state\":\"${d.state}\",\"title\":\"${d.title}\"," +
+            "\"dayNumber\":${d.dayNumber},\"totalDays\":${d.totalDays}," +
+            "\"habitsDone\":${if (counted) d.done else "null"},\"habitsTotal\":${if (counted) d.total else "null"}," +
+            "\"minimumDay\":${if (counted) d.minimumDay else "null"},\"perfect\":${if (counted) d.perfect else "null"}," +
+            "\"pauseScheduled\":${d.pauseScheduled},\"water\":$water}"
+    }
+
+    fun valid(json: String): ArcSnapshot {
+        val read = ArcSnapshotParser.parse(json.toByteArray())
+        check(read is SnapshotRead.Valid) { "fixture refused: $read" }
+        return read.snapshot
+    }
+}
