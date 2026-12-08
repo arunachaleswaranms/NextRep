@@ -26,7 +26,10 @@ class ArcWidgetSizingTest {
         assertEquals(ArcLayout.NARROW, ArcWidgetSizing.bucket(179, 99))
         assertEquals(ArcLayout.WIDE, ArcWidgetSizing.bucket(180, 50))
         assertEquals(ArcLayout.WIDE, ArcWidgetSizing.bucket(400, 99))
-        assertEquals(ArcLayout.LARGE, ArcWidgetSizing.bucket(250, 100))
+        assertEquals(ArcLayout.WIDE, ArcWidgetSizing.bucket(346, 105)) // Pixel 4 × 1
+        assertEquals(ArcLayout.NARROW, ArcWidgetSizing.bucket(165, 105)) // Pixel 2 × 1
+        assertEquals(ArcLayout.WIDE, ArcWidgetSizing.bucket(250, 119))
+        assertEquals(ArcLayout.LARGE, ArcWidgetSizing.bucket(250, 120))
         assertEquals(ArcLayout.LARGE, ArcWidgetSizing.bucket(150, 180))
     }
 
@@ -52,6 +55,15 @@ class ArcWidgetSizingTest {
         }
         val tight = ArcWidgetSizing.fit(busy, 300, 140, 2f)
         assertFalse(tight.showHabitsBar)
+        // A Pixel 4 × 1 at the default scale: the wide layout with the Arc row.
+        val pixelWide = ArcWidgetSizing.fit(
+            ArcWidgetPresenter.present(ArcSnapshotParser.parse(json().toByteArray()), MarkerState.ABSENT, GENERATED),
+            346,
+            105,
+            1f,
+        )
+        assertEquals(ArcLayout.WIDE, pixelWide.layout)
+        assertTrue(pixelWide.showArcRow)
     }
 
     @Test
@@ -79,10 +91,9 @@ class ArcWidgetSizingTest {
         val tight = ArcWidgetSizing.fit(busy, 110, 50, 2f)
         val said = ArcWidgetPresenter.spoken(busy, tight)
         assertEquals("NextRep. Tue 8 Dec. Day 18 of 92. 4 of 6 habits today.", said)
-        // The 13E2 emulator case: a 2 × 1 cell of 165 × 99 dp keeps the
-        // title, habits and date but has no room for the Arc row.
-        val pixel = ArcWidgetSizing.fit(busy, 165, 99, 1f)
-        assertFalse(pixel.showArcRow)
-        assertFalse(ArcWidgetPresenter.spoken(busy, pixel).contains("% of Arc"))
+        // A size with no room for the Arc row never speaks its share.
+        val short = ArcWidgetSizing.fit(busy, 300, 60, 1f)
+        assertFalse(short.showArcBar)
+        assertFalse(ArcWidgetPresenter.spoken(busy, short).contains("% of Arc"))
     }
 }

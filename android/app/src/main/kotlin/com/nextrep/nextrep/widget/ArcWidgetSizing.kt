@@ -33,9 +33,15 @@ internal data class ArcFit(
 )
 
 internal object ArcWidgetSizing {
-    /** Widths at or above this are wide; heights at or above [TALL_DP] large. */
+    /**
+     * Widths at or above this are wide; heights at or above [TALL_DP]
+     * large. One row is up to about 110 dp tall (a Pixel 2 × 1 or 4 × 1
+     * reports about 100–105 dp), two rows from about 110 dp on dense grids
+     * to about 220 dp on Pixel: one row is never large, so it keeps the
+     * Arc bar beside the title row instead of a header.
+     */
     const val WIDE_DP = 180
-    const val TALL_DP = 100
+    const val TALL_DP = 120
 
     // Text sizes in sp, as in the layouts (res/layout/arc_widget_*.xml).
     const val TITLE_SP_NARROW = 14f
