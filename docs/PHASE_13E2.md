@@ -1,7 +1,9 @@
 # Phase 13E2: NextRep v1.4.0 Android Arc Progress widget
 
-**Status: IMPLEMENTED AND EMULATOR-QUALIFIED ON THE BRANCH; PR open, not
-merged. Gate 13E2 (E2-G1–E2-G11) pending the owner.**
+**Status: IMPLEMENTED AND EMULATOR-QUALIFIED ON THE BRANCH, FINAL
+INDEPENDENT REVIEW CORRECTIONS F1–F4 APPLIED (§ 32); PR open, not merged,
+HOLD MERGE. Gate 13E2 (E2-G1–E2-G11) pending the owner, with one explicit
+large-text deviation for the owner's decision (§ 32.1).**
 
 Branch `phase/13e2-v1.4-arc-progress-widget`, worktree
 `~/labs/NextRep-13E2`, based on `main` `aaf2d7d`. A production,
@@ -23,7 +25,8 @@ Contents: 1 baseline · 2 authorization · 3 design · 4 layouts · 5 states
 20 components · 21 CI and release audit · 22 accessibility · 23 battery
 and network · 24 performance · 25 visual evidence · 26 A1–A17 ·
 27 RO and RR · 28 regression · 29 limitations · 30 13E3 handoff ·
-31 Gate 13E2.
+31 Gate 13E2 · 32 final review corrections (supersedes earlier sections
+where they differ).
 
 ## 1. Verified baseline
 
@@ -465,6 +468,9 @@ Nothing runs on the main thread beyond enqueueing a request.
 
 ## 26. A1–A17
 
+As first qualified at `e002a62`. **Superseded by § 32.8** (A11 in
+particular is not PASS for the cells of § 32.1).
+
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | A1 | Canonical snapshot parity | **PASS** | § 6 parity tests; identical bytes across APIs |
@@ -554,6 +560,9 @@ coverage was removed. The historical phase 3–6 iOS integration smokes were not
 
 ## 29. Explicit limitations
 
+As first qualified. Item 4 and the "not run" list are **superseded by
+§ 32.10**.
+
 Observed:
 
 1. **Inexact midnight, worse before Android 12.** The alarm may be late;
@@ -618,6 +627,9 @@ alarm within the windows observed on emulators.
 
 ## 31. Gate 13E2 decisions
 
+E2-G2 now includes the explicit large-text deviation of § 32.1 (cells,
+measurements and options); E2-G9 includes § 32.5 and § 32.7.
+
 All pending the owner. Implementation success is not release
 authorization.
 
@@ -634,3 +646,383 @@ authorization.
 | E2-G9 | Accessibility and performance | accept, TalkBack outstanding | PENDING |
 | E2-G10 | Remaining physical obligations | schedule OxygenOS and TalkBack before release | PENDING |
 | E2-G11 | Authorization to begin 13E3 | owner's decision | PENDING |
+
+## 32. Final independent review corrections (F1–F4, § 7)
+
+The final independent review of PR #39 at `e002a62` found four required
+corrections (F1–F4) and asked for coherent snapshot reads (its § 7).
+This section records them. **Where it differs from §§ 1–31, this section
+supersedes them**; the earlier sections stay as the record of the first
+qualification. HOLD MERGE remains in effect; Gate 13E2 stays pending.
+
+Commits on the same branch (no new PR):
+
+1. `fix: preserve essential arc widget information at large text` (F1)
+2. `fix: enforce ordered widget rendering across lifecycle events` (F2, § 7)
+3. `test: qualify widget invalidation and failure boundaries` (F3)
+4. `test: complete widget accessibility and visual qualification` (F4)
+5. `docs: record final Phase 13E2 review corrections`
+
+Unchanged: the visual style, the three layouts and their buckets, the
+snapshot format 1, the seven-date horizon, the coordinator and its
+holds, the non-exported provider, read-only behaviour, `1.3.0+4`,
+schema 7, backup writer 4 and readers 1–4, 32 achievements, 7
+permissions, 20 components, the 4-component exported allowlist,
+dependencies and signing. Nothing from 13E3 was built.
+
+Evidence paths in this section are relative to
+`~/nextrep-qualification/phase13e2/corrections/` (synthetic data only).
+
+### 32.1 F1: essential information at large text
+
+**Found.** At 2× text the reviewed head hid the date on 2×1, the habit
+count on 4×1, and cut a stale 2×2 title to "Open N…"; § 26 still marked
+A11 PASS.
+
+**Fix.** The fit is now priority-ordered: **date > Arc day and total >
+habit count > state indicators > decoration**. For each layout the
+renderer measures the real text with Android's `TextPaint` at the
+device's own scale (never overridden) and walks a ladder of styles:
+
+- type steps down to a **12 sp floor**, never below;
+- then a **compact layout** (`res/layout/arc_widget_compact.xml`): the
+  rows stacked with no mark and no gaps, padding 10 × 4 dp instead of
+  14 × 12 dp; same colours and card;
+- then **compact wording that changes notation only, never meaning**:
+
+| Full | Compact | Used for |
+|---|---|---|
+| Day 18 of 92 | Day 18/92 | title |
+| 4 of 6 habits today | 4/6 habits | habit count |
+| Tue 8 Dec | 8 Dec | date |
+| Last updated Wed 25 Nov | Updated 25 Nov | stale date |
+| Open NextRep to update | Out of date (title) · Open app to update / Open app (detail) | stale, uncertain |
+| Open NextRep to finish updating | Open app to finish updating | needs update |
+
+- the fuller wording is restored row by row wherever it fits again;
+- a row that can't be shown whole is hidden whole: no row is clipped or
+  ellipsized, and decoration (mark, wordmark, bars, badge, ridge) is
+  never shown while a more essential row is missing;
+- the spoken summary on the card always carries the full wording and
+  every value, at every size.
+
+Stale and uncertain never show a count (unchanged rule, now tested at
+every size). A defect found while qualifying this: the wordmark's height
+was not counted in the large layout's header, so on a 2×2 at 2× the
+needs-update title lost its last word on the device. Fixed; the two tests
+that cover it fail without the fix (`f1/header-test-before-fix.txt`).
+
+**Tests** (`ArcWidgetSizingTest`, 15; `RobotoMetrics` models Roboto at
+linear scales and AOSP's non-linear 2× curve): every state keeps its
+essentials on every Pixel size at 1×, 1.3× and 2×; a larger display
+size up to 1.3×; the measured limit of the one-row cells at 2×; compact
+forms only where full ones don't fit; no decoration while meaning is
+missing; no scale reduction and nothing under 12 sp; stale and uncertain
+never counted; paused, setup, completed, ended and unavailable readable
+without speech; large layouts' rows fit including the header at 1, 1.15,
+1.3, 1.5, 2 and non-linear 2. Matrix of every state × size × scale from
+the final code: `f1/sizing-matrix-final.txt` (952 rows).
+
+**Device evidence** (real `RemoteViews`, Pixel launcher):
+
+| Where | Sizes | Text | Result |
+|---|---|---|---|
+| API 36, default display | 2×1, 2×2, 4×1, 4×2 | 1×, 1.3×, 2× | every state (13) whole and complete: `api36/states-narrow/`, `api36/states-wide/` |
+| API 36, display size Larger | 2×1 142 × 81 dp, 2×2 142 × 178 dp | 1.3× | complete: `api36/display-larger/` |
+| API 36, display size Larger | 2×2 | 2× | complete |
+| API 36, display size Larger | 2×1 | 2× | **incomplete** (below) |
+| API 26 (pre-31) | 2×1 ≈ 134.5 × 114 dp, 2×2 134.5 × 244 dp | 1×, 1.3×, 2× | 2×2 complete at 2× (`api26/states-2x2/`); 2×1 complete at 1× and 1.3×, **incomplete** for six states at 2× (below) |
+| API 24 (pre-31) | 4×2 291 × 225 dp | 1×, 2× | complete: `api24/states/` |
+
+(Pre-31 sizes are the root view's on-screen bounds at the AVD's density.)
+
+#### Owner decision required (E2-G2): sizes that cannot hold everything
+
+**This is a deviation from the approved large-text requirement. It is
+presented for owner acceptance and is not assumed approved; A11 is not
+marked PASS for these cells.**
+
+| Cell | Text | What is shown | What is missing |
+|---|---|---|---|
+| 2×1 with display size Larger (142 × 81 dp, API 36) | 2× | counted states: "Day 18/92" and "8 Dec" | the habit count |
+| same | 2× | stale: "Updated 25 Nov" (two lines) | "Out of date / Open app" |
+| same | 2× | paused, setup, no Arc, completed, ended, not started: the date only | the state line |
+| same | 2× | needs update: **nothing** | everything (blank card) |
+| 4×1 with display size Larger (≈ 296 × 80 dp; model only, not placed on the device) | 2× (non-linear and linear) | counted states: "Day 18/92" and "8 Dec" | the habit count |
+| 2×1 before Android 12 (API 26, ≈ 134.5 × 114 dp) | 2× | paused, setup, no Arc, completed, ended: the date only; stale: "Updated 25 Nov" | the state line; "Open app" |
+| declared minimum 110 × 40 dp | any | — | no launcher produced it; not a real placement |
+
+Measured from the device dumps and the model (`f1/sizing-matrix-final.txt`,
+`api36/display-larger/`, `api26/states-2x1/`). In every case the card
+still speaks its full summary, the date is never dropped while anything
+else shows, and nothing is clipped. Options for the owner, none
+implemented:
+
+1. **Accept** these cells as documented limits (recommended only with
+   option 2 or 3 for the blank needs-update card).
+2. A **fallback line** where the state line can't fit: "Open app" for
+   needs update, unavailable and stale, "Paused" for paused (meaning
+   kept, wording shorter than approved). Needs approval because it adds
+   wording.
+3. A **larger minimum**: declare 2×2 the minimum size (`minResizeHeight`
+   ≥ two cells), so 2×1 cannot be chosen. Removes the narrow layout as an
+   option for everyone.
+
+### 32.2 F2: ordered rendering across lifecycle events
+
+**Found.** Renders could run concurrently from the coordinator's thread
+(after a publication or invalidation) and from the provider on the main
+thread (launcher update, resize, time or zone change, midnight). An
+older read could be delivered after a newer one, so old progress could
+reappear after an invalidation, and an alarm could be left armed after
+the last instance was removed.
+
+**Fix.** One render path: `SerialRenderer`. Every render holds one lock
+from reading the files to the last `updateAppWidget`, so delivery order
+is read order. The alarm is scheduled and cancelled under the same lock;
+after scheduling, the render checks again that instances are still bound
+(the last removal can land meanwhile). Instance removal cancels under the
+lock. Renders never write, rename or delete a file; a render that throws
+is reported in its outcome and never escapes. The lock is held for
+milliseconds (two small reads and the hand-off to the system); nothing
+under it waits for Flutter, the coordinator or the main thread, so it
+can't deadlock; the main thread can wait for at most one render already
+in progress. Build replies: the first reply wins, a late reply after a
+timeout writes nothing and completes no later build, and detaching the
+engine ends a pending build without a write. No new progression engine,
+no new component, no polling.
+
+**Tests** (`RenderOrderingTest`, 14, deterministic latches): an old
+provider render can't overwrite the invalidation render or a newer
+publication; a resize can't restore progress after an invalidation;
+midnight and time-zone renders can't overwrite a later publication; every
+instance gets the same render from one read; removing the last instance
+during a render leaves no alarm; re-adding renders and arms again; a
+throwing render is reported; renders never write or delete; engine
+detach; late reply; first reply only. Without the lock 5 of 14 fail
+(`f2/ordering-tests-without-lock.txt`), including the reviewed path's own
+race and alarm leak, which two tests reproduce explicitly. Source
+boundary (`test/app/arc_widget_boundary_test.dart`): every render and
+alarm change goes through the serial renderer.
+
+**Device traces** (API 36 debug build, `NextRepWidget` log):
+
+- `api36/f2/overlap-trace-3.txt`: 5 Water changes during 30 back-to-back
+  launcher updates. Each publication is followed by its own render, in
+  order, between main-thread renders; the final snapshot (Water 7) and
+  both instances match the app. `api36/f2/overlap-trace.txt` adds two time-zone
+  changes (Dubai is still the previous date, before the snapshot's
+  generation: STALE; back to Kolkata: ACTIVE). `api36/f2/overlap-trace-2.txt` is a
+  partial run (one change registered).
+- Multiple instances: both instances carry the same label after every
+  run (`api36/perf/multi-instance-labels.txt`).
+- Last instance removed (API 34, `api34/last-instance/removal.txt`):
+  the launcher defers the deletion behind "Undo"; when it lands the trace
+  shows "alarm cancelled (deleted)" and "(disabled)", and the live alarm
+  count is 0. Re-added: one render, one alarm.
+- Exactly one alarm while bound: one `RTC` (non-wakeup) record, window
+  +1 h, no exact flag, on API 24, 26, 31, 34 and 36
+  (`api*/a16/alarm-record.txt`). (On 24 and 26 WorkManager's own
+  `ACTION_FORCE_STOP_RESCHEDULE` wakeup alarm, ten years out, belongs to
+  the existing reminder stack, not the widget.)
+- Natural midnight on API 36: rendered at 00:00:01.014, next alarm armed
+  for the following midnight (`api36/a16/natural-midnight-dec09.txt`).
+
+### 32.3 § 7: coherent snapshot reads
+
+The snapshot builder reads the Arc, its records and Water's stamp in
+**one read transaction** (`ArcWidgetSnapshotService(together: …)`, wired
+to `appDatabaseProvider.transaction`). A Water tap that commits during a
+build is wholly in the snapshot or wholly out of it; value and stamp are
+never from different states. Read only: no write, no marker created or
+deleted in production (unchanged). An invalid snapshot still renders
+"Open NextRep" (unavailable); an unreadable marker is still treated as
+present (uncertain). Tests: `arc_widget_snapshot_coherence_test.dart`
+(4): with the transaction the interleaved tap waits and the snapshot is
+the state before it; without it (the reviewed builder) the same
+interleaving pairs the old value with the new stamp; one transaction per
+build, row counts unchanged; concurrent builds and a tap all complete.
+
+### 32.4 F3: invalidation and failure boundaries
+
+The approved policy is kept: if the snapshot's deletion can't be
+established, the destructive operation doesn't run; no retries; no new
+transaction architecture.
+
+**JVM** (`WidgetFailureBoundaryTest`, 14): the destructive sequence in
+order; a failed operation republishes the unchanged data; a render that
+throws after the deletion still answers once and keeps the queue; an
+undelivered render is traced, not hidden; an unexpected storage error
+answers false and takes no hold; a deletion without a durable directory
+sync is not established; each filesystem step of a publication fails
+safely; a build that throws ends only its job; an answer that can't be
+delivered leaves the hold to Dart's release; a timed-out invalidation that
+completes late is released after it; overlapping holds defer publication
+until the last release; engine detach drops holds and the next engine
+publishes; the marker is never touched on any failure path; an I/O error
+while reading is unavailable, never an old value. 7 of 14 fail on the
+reviewed coordinator (`f2/failure-boundary-tests-on-reviewed-coordinator.txt`).
+
+**Dart** (`arc_widget_lifecycle_test.dart`): Cancel Setup, finished-Arc
+deletion, Restart and Restore each failing after the invalidation (a
+temporary SQLite trigger aborts the write): failure reported, no false
+success, data unchanged, the hold released and the unchanged data
+republished.
+
+**Process death on a disposable emulator** (API 36; an uncommitted,
+qualification-only hook in `withArcWidgetInvalidated` waited 20 s in the
+chosen window and the process was SIGKILLed; reverted afterwards):
+
+| Operation | After deletion, before the operation | During the mutation (before commit) | After commit, before publish |
+|---|---|---|---|
+| Restart | data unchanged; widget "Open NextRep"; relaunch republishes Day 2 | rolled back; same | new Arc committed; widget "Open NextRep" (never the old Arc); relaunch publishes Day 1 |
+| Delete finished Arc | unchanged; "Open NextRep"; relaunch republishes | rolled back; same | Arc 1 gone; "Open NextRep"; relaunch republishes |
+| Cancel Setup | unchanged; "Open NextRep"; relaunch "setup saved" | rolled back; same | setup gone; "Open NextRep"; relaunch shows the ended Arc |
+| Restore | unchanged; "Open NextRep"; relaunch republishes | rolled back; same | data replaced; "Open NextRep"; relaunch publishes the restored Arc |
+
+12 of 12: no false success, no old content after the deletion, no stuck
+hold (every relaunch published at once), one alarm throughout
+(`api36/f3/SUMMARY.txt` and one file per run). Three earlier Restore runs
+never reached the operation (an unhandled second confirmation) and prove
+nothing; they are kept under `api36/f3/void-restore-runs/`.
+
+### 32.5 F4: accessibility, visuals and lifecycle
+
+- **Light and dark wallpaper** (API 36, solid wallpapers set through the
+  system picker): the opaque card reads the same over both at 1× and 2×
+  (`api36/wallpaper/sheet-light-dark.png`).
+- **Emulator TalkBack** (API 36, explore by touch through the emulator's
+  touch API): touching any row focuses the whole card once; children are
+  not focusable; the label per state has the right values, no counts when
+  stale or uncertain, no identifiers or stamps
+  (`api36/talkback/talkback-explore.txt`). Not drivable: the spoken audio
+  itself and double-tap activation under TalkBack (NOT RUN).
+  `ArcWidgetAccessibilityTest` (3) now holds every layout to one
+  focusable root with every child hidden, and every summary free of ISO
+  dates, long numbers and internal words.
+- **Update without launch** (`api36/lifecycle/update-without-launch.txt`):
+  installing over a bound widget re-rendered every instance with no
+  launch, alarm kept.
+- **Data clear** (`api36/lifecycle/data-clear.txt`): files and alarm
+  gone; the next render shows "Open NextRep" and re-arms, without a
+  launch. Limitation: Android sends the app nothing on a data clear, so
+  the launcher keeps the last (dated) views until the next render.
+- **Uninstall and reinstall** (`api36/lifecycle/uninstall-reinstall.txt`):
+  uninstall removed the instances and the alarm; after reinstall the
+  Pixel launcher bound one instance of its own (not on the home screen),
+  which the provider rendered as "Open NextRep" with one alarm.
+- **Physical OxygenOS and device transfer**: release obligations, NOT RUN
+  (no personal phone in this phase).
+
+### 32.6 A16/A17 repeated (§ 9 of the review)
+
+`a16.sh` per API: the app publishes on Tue 8 Dec; the process is
+SIGKILLed before every step, so each render is a cold broadcast start;
+steps: forward to 10 Dec, past the horizon (16 Dec), before generation
+(7 Dec), back to 8 Dec, Kiritimati (next date), Honolulu (previous date),
+back to Kolkata, a fixture marker for yesterday (uncertain), marker
+removed.
+
+| API | Result | Evidence |
+|---|---|---|
+| 24 | **PASS**: every step correct, cold start each time, snapshot bytes unchanged, marker unchanged, one alarm | `api24/a16/` |
+| 26 | **PASS** (same) | `api26/a16/` |
+| 31 | **PASS** (same) | `api31/a16/` |
+| 34 | **PASS** (same; re-run with the strict alarm count) | `api34/a16/` |
+| 36 | **PASS** (same) | `api36/a16/` |
+
+The first runs counted alarms with a pattern that also matched API 34's
+alarm history; the counts were re-taken with a strict pattern on every
+API (`alarm-record.txt`); API 34's first run is kept as
+`api34/a16-loose-alarm-count/`.
+
+### 32.7 Performance (§ 12 of the review)
+
+API 36 emulator (`api36/perf/`):
+
+| Measure | Result |
+|---|---|
+| Publish (one read transaction + validate + atomic write + `fsync`), 36 single changes, debug | median 34, p95 59, max 106 ms (was 81 / 207 / 291) |
+| Render all instances after a publish (3 bound) | median 19, p95 31, max 58 ms (was 14 / 44 / 57) |
+| Provider render, broadcast to render line, warm / cold process | 18–36 ms / 273–304 ms (cold includes process start) |
+| Cold launch, release, median of 9 | 668 ms; A/B in the same session: reviewed `a00c911` 671 and 655, final 712 and 655 (`launch-ab.txt`): no regression; the 561 ms of § 24 was another session |
+| Resume, release, median of 9 | 111 ms |
+| 20 rapid changes (100 ms apart) | 20 serial publish-and-render cycles; final render = final data; no skipped frames, no ANR |
+| Main thread | only enqueues and provider renders (milliseconds); no ANR, no `Choreographer` skips in any run |
+| Alarms | one `RTC` non-wakeup per API while bound; none after removal |
+| Network | 0 `netstats` entries for the app's UID after all runs (14 other UIDs had traffic) |
+
+### 32.8 A1–A17 after the corrections
+
+| # | Result | Change |
+|---|---|---|
+| A1–A5 | **PASS** | § 7 coherence adds to A1 |
+| A6 | **PASS** | F3: JVM, Dart and 12 process-death runs |
+| A7 | **PASS** (Auto Backup, export, data clear); device transfer NOT RUN | — |
+| A8–A10 | **PASS** | — |
+| A11 | **PASS** at every default-display size and scale, Larger display to 1.3×, pre-31 2×2 and 4×2 at 2×, emulator TalkBack summary; **NOT PASS (owner decision E2-G2)** for the cells of § 32.1; TalkBack audio and physical TalkBack NOT RUN | F1, F4 |
+| A12–A14 | **PASS** | A14: strict alarm count on five APIs |
+| A15 | **PASS** | F2: serial renderer, 14 ordering tests, device traces |
+| A16 | **PASS** on 24, 26, 31, 34, 36 (repeated) | § 32.6 |
+| A17 | **PASS** on 24, 26, 31, 34, 36 (repeated, fixture markers) | § 32.6 |
+
+RO1–RO8: unchanged results, now on the corrected code (RO3 strengthened
+by F2 and § 7, RO4 by F3). **RO9** (accessibility): PASS except the
+§ 32.1 cells (owner decision) and TalkBack audio/physical (NOT RUN). RR1,
+RR2, RR3, RR15: PASS again on five APIs (§ 32.6); RR16 unchanged; RR4–RR14
+and RR17 N/A (no command path). W1–W59 are not marked passed.
+
+### 32.9 Regression on the final head
+
+Local, on the tree of `aa18bcf` (the last code commit; the docs commit
+changes no code; tree identity checked by hash). Logs:
+`regression/final-tree.txt`, `regression/per-commit.txt`,
+`regression/component-audit-final-candidate.txt`,
+`regression/permissions-final-candidate.txt`.
+
+| Step | Result |
+|---|---|
+| `flutter pub get` | resolved; no dependency change |
+| `dart format --set-exit-if-changed lib test tool` | **PASS**: 468 files, 0 changed |
+| `flutter analyze` | **PASS**: no issues |
+| `flutter test` (all) | **PASS**: **3,243** passed, 0 failed (reviewed head 3,234; net +9: snapshot coherence 4, lifecycle failure after invalidation 4, render boundary 1) |
+| JVM `./gradlew :app:testDebugUnitTest` | **PASS**: **197** tests, 0 failures (reviewed head 167; net +30: ordering 14, failure boundaries 14, accessibility 3, sizing −1 after the rewrite) |
+| Each intermediate commit | **PASS**: analyze clean and JVM green on each: `badc6dd` 166, `6aa328a` 180, `68de8b2` 194, `aa18bcf` 197 (`regression/per-commit.txt`) |
+| `flutter build apk --debug` (qualification suffix) | **PASS** |
+| `flutter build apk --release` (R8, debug-signed) | **PASS** (68.7 MB); smoke: 18 launches, 0 crashes, 0 ANR, widgets rendered, one alarm (`api36/perf/launch-release.txt`) |
+| Permission audit (`aapt2 dump permissions`) | **PASS**: identical to `aaf2d7d` (7) |
+| Component audit (`tool/release/android_component_audit.dart`) | **PASS**: 20 components; exported unchanged (4); provider not exported, main process, three actions, home screen only, `updatePeriodMillis` 0 |
+| Identity | versionCode 4, versionName 1.3.0, minSdk 24, targetSdk 36; debug certificate (no production signing) |
+| `flutter build ios --simulator --debug --no-codesign` | **PASS** (`regression/ios-simulator-build.txt`) |
+
+The new tests catch the original defects: without the serial renderer's
+lock 5 of 14 ordering tests fail; on the reviewed coordinator 7 of 14
+failure-boundary tests fail; without the header fix 2 sizing tests fail;
+the coherence suite reproduces the reviewed builder's mixed read. The F1
+sizing tests have no counterpart in the reviewed code (it had no notion
+of a complete fit); the reviewed head's own § 29 item 4 records the
+defects they now forbid. No assertion was weakened; the replaced sizing
+tests were the ones that accepted missing counts.
+
+CI for the exact final head: see the PR.
+
+### 32.10 Limitations after the corrections
+
+Supersedes § 29 items 4 and the "not run" list:
+
+1. **The § 32.1 cells** can't hold every row at 2× text; owner decision.
+2. **Data clear** leaves the launcher's last views until the next render
+   (Android sends no broadcast to the app).
+3. **Launcher-owned binding after reinstall** (Pixel launcher, API 36): an
+   instance not on the home screen keeps one alarm armed while it exists.
+4. Items 1–3 and 5–8 of § 29 still apply.
+5. NOT RUN: physical OxygenOS, physical TalkBack, TalkBack audio and
+   double-tap on the emulator, device-to-device transfer.
+
+### 32.11 13E3 handoff additions
+
+13E3 renders through `SerialRenderer` (no second render path), keeps the
+alarm rule under its lock, and adds C jobs to the same coordinator; the
+fault-window method of § 32.4 (deleted after use) is the template for
+command-path process-death qualification. The § 32.1 decision applies to
+the Quick Hydration widget's sizes too.

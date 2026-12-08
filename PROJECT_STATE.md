@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-08 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, PR open, not merged; Gate 13E2 pending). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 applied, PR open, not merged, HOLD MERGE; Gate 13E2 pending with one large-text deviation for the owner). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -131,9 +131,25 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 
 ## Phase 13E2 (v1.4.0 Android Arc Progress widget, PR open)
 
-**Status: IMPLEMENTED AND EMULATOR-QUALIFIED, PR OPEN, NOT MERGED; Gate
-13E2 (E2-G1–E2-G11) pending the owner.** See
-[docs/PHASE_13E2.md](docs/PHASE_13E2.md).
+**Status: IMPLEMENTED AND EMULATOR-QUALIFIED; FINAL REVIEW CORRECTIONS
+APPLIED; PR #39 OPEN, NOT MERGED (HOLD MERGE); Gate 13E2 (E2-G1–E2-G11)
+pending the owner.** See [docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32
+for the corrections.
+
+- **Final independent review corrections** (reviewed head `e002a62`;
+  [§ 32](docs/PHASE_13E2.md#32-final-independent-review-corrections-f1f4--7)):
+  F1 large text keeps date > Arc day > habit count > indicators >
+  decoration, with a 12 sp floor, a compact layout and notation-only
+  compact wording, nothing clipped; **owner decision required** for the
+  cells that still can't hold everything at 2× text (2×1 and 4×1 with
+  display size Larger, pre-31 2×1), § 32.1. F2 one serial render path
+  (`SerialRenderer`) with the alarm under its lock; § 7 one read
+  transaction per snapshot; F3 failure boundaries (JVM, Dart, and 12 of
+  12 process-death runs across Restore, Restart, finished-Arc deletion
+  and Cancel Setup); F4 light/dark wallpaper, emulator TalkBack summary,
+  update without launch, data clear, uninstall and reinstall. A16/A17
+  repeated PASS on API 24, 26, 31, 34, 36. Flutter 3,243 and JVM 197
+  tests pass; audits unchanged (7 permissions, 20 components).
 
 - Authorized by the owner after Phase 13D's merge, for the read-only Arc
   Progress widget and the production snapshot and coordinator foundation
@@ -152,9 +168,10 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   tap `PendingIntent`; publication triggers; invalidation before Restore,
   Restart, Arc deletion and Cancel Setup; a CI and release-script
   component audit (20 components).
-- **Qualified on emulators** (API 24, 26, 31, 34, 36): A1–A17 PASS with the
-  NOT RUN items listed (physical OxygenOS, TalkBack, device transfer,
-  light wallpaper). A16 and A17 ran with real system time broadcasts and a
+- **Qualified on emulators** (API 24, 26, 31, 34, 36): A1–A17 as in
+  § 32.8 (A11 not PASS for the § 32.1 cells pending the owner), with the
+  NOT RUN items listed (physical OxygenOS, physical TalkBack, TalkBack
+  audio, device transfer). A16 and A17 ran with real system time broadcasts and a
   cold process on all five APIs.
 - **Unchanged:** version `1.3.0+4`, app ID, schema v7, backup writer 4
   (readers 1–4), 32 achievements, seven permissions, the exported
@@ -163,11 +180,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 - **Not built (13E3 or later):** Quick Hydration widget,
   `WidgetActionReceiver`, +1 Water, a headless engine, transaction guards,
   marker creation, render tokens, widget Undo, Weekly Focus.
-- **Limitations** ([§ 29](docs/PHASE_13E2.md#29-explicit-limitations)):
+- **Limitations** ([§ 29](docs/PHASE_13E2.md#29-explicit-limitations),
+  [§ 32.10](docs/PHASE_13E2.md#3210-limitations-after-the-corrections)):
   the midnight alarm is inexact and on API 24–30 may arrive hours late
-  (every render stays dated); force-stop display differs by API; large
-  text hides rows at small sizes; text-scale changes re-fit at the next
-  render.
+  (every render stays dated); force-stop display differs by API; the
+  § 32.1 large-text cells; a data clear leaves the last views until the
+  next render; text-scale changes re-fit at the next render.
 
 ## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, merged)
 
