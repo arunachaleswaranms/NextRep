@@ -28,6 +28,31 @@ Widget reviewApp(
   AchievementRepository? achievements,
   FocusGuardPlatform? focusGuard,
   List<Override> overrides = const [],
+}) => reviewScope(
+  db,
+  clock,
+  progress: progress,
+  sessions: sessions,
+  achievements: achievements,
+  focusGuard: focusGuard,
+  overrides: [
+    bootLocationProvider.overrideWith((ref) async => route),
+    ...overrides,
+  ],
+  child: const NextRepApp(),
+);
+
+/// [reviewApp]'s providers around [child] (Phase 13E2: actions run from a
+/// bare `WidgetRef`, without the router).
+Widget reviewScope(
+  AppDatabase db,
+  FakeClock clock, {
+  required Widget child,
+  ProgressRepository? progress,
+  WinterArcRepository? sessions,
+  AchievementRepository? achievements,
+  FocusGuardPlatform? focusGuard,
+  List<Override> overrides = const [],
 }) => ProviderScope(
   overrides: [
     appDatabaseProvider.overrideWithValue(db),
@@ -49,7 +74,6 @@ Widget reviewApp(
     ),
     installedAppSourceProvider.overrideWithValue(FakeInstalledAppSource()),
     externalLinksProvider.overrideWithValue(FakeExternalLinks()),
-    bootLocationProvider.overrideWith((ref) async => route),
     if (progress != null)
       progressRepositoryProvider.overrideWithValue(progress),
     if (sessions != null)
@@ -59,5 +83,5 @@ Widget reviewApp(
     ...overrides,
   ],
   retry: (_, _) => null,
-  child: const NextRepApp(),
+  child: child,
 );

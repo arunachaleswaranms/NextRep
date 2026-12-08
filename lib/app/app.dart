@@ -8,6 +8,8 @@ import '../core/errors/app_failure.dart';
 import '../core/errors/error_reporter.dart';
 import '../domain/winter_arc/current_arc_service.dart';
 import '../features/achievements/achievements_controller.dart';
+import '../features/arc_widget/arc_widget_platform.dart';
+import '../features/arc_widget/arc_widget_snapshot.dart';
 import '../features/celebration/celebration_overlay.dart';
 import '../shared/widgets/failure_view.dart';
 import '../shared/widgets/loading_view.dart';
@@ -69,6 +71,16 @@ class NextRepApp extends ConsumerWidget {
 /// the relaunch after a restore) and on resume, when Usage Access may have
 /// been granted or revoked in system settings. Settings changes reconcile
 /// it themselves.
+///
+/// Beside those hooks it asks the Arc Progress widget's coordinator to
+/// republish its snapshot (ANDROID_WIDGET_SPEC § 5.4): at launch (and the
+/// relaunch after a restore), on every arc resolution change, after every
+/// persisted change to the active arc (`arcRefreshProvider`), after an arc
+/// is deleted (`arcsChangedProvider`), on resume, when the app goes to the
+/// background, and at local midnight while open. Each is only a request;
+/// the coordinator builds the snapshot inside its own job by calling the
+/// builder registered here, which reads storage through the same read
+/// models as Today. No domain service knows about widgets.
 class _RoutedApp extends ConsumerStatefulWidget {
   const _RoutedApp({super.key, required this.initialLocation});
 
@@ -92,6 +104,7 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     onDayChanged: _onDayChanged,
   );
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final ArcWidgetPlatform _widgets = ref.read(arcWidgetPlatformProvider);
   StreamSubscription<String?>? _taps;
 
   @override
@@ -100,19 +113,34 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     ref.listenManual(arcResolutionProvider, (previous, next) {
       _resolution.value = next;
       if (previous?.active?.id != next?.active?.id) _syncReminders();
+      _widgets.requestPublish('arcResolution');
     });
-    ref.listenManual(arcRefreshProvider, (_, _) => _syncReminders());
+    ref.listenManual(arcRefreshProvider, (_, _) {
+      _syncReminders();
+      _widgets.requestPublish('arcRefresh');
+    });
+    ref.listenManual(
+      arcsChangedProvider,
+      (_, _) => _widgets.requestPublish('arcsChanged'),
+    );
     _lifecycle = AppLifecycleListener(
       onResume: () {
         _dayChange.start();
         unawaited(_onResume());
       },
-      onPause: _dayChange.stop,
+      onPause: () {
+        _dayChange.stop();
+        _widgets.requestPublish('pause');
+      },
     );
     _taps = ref.read(reminderTapsProvider).listen(_openReminder);
     _dayChange.start();
     _syncReminders();
     _syncFocusGuard();
+    // The coordinator asks this app for snapshots from now on; the newest
+    // routed app (after a restore) replaces an older one.
+    _widgets.builder = _buildWidgetSnapshot;
+    _widgets.requestPublish('launch');
     // Backfills achievements a newer catalog added, for every started arc,
     // even when no screen that reconciles (Today, Journey) opens first.
     unawaited(ref.read(achievementSyncProvider).run());
@@ -128,8 +156,17 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     _messenger.currentState?.showSnackBar(SnackBar(content: Text(notice)));
   }
 
+  /// The Arc Progress widget's snapshot, built from storage when the
+  /// coordinator's publish job asks for it.
+  Future<String> _buildWidgetSnapshot() async => ArcWidgetSnapshot.encode(
+    await ref.read(arcWidgetSnapshotServiceProvider).build(),
+  );
+
   @override
   void dispose() {
+    // A restore's relaunch mounts the next routed app before this one is
+    // disposed: only detach the builder if it is still this one's.
+    if (_widgets.builder == _buildWidgetSnapshot) _widgets.builder = null;
     unawaited(_taps?.cancel());
     _dayChange.stop();
     _lifecycle.dispose();
@@ -149,6 +186,7 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     }
     if (mounted) await _syncReminders();
     if (mounted) await _syncFocusGuard();
+    if (mounted) _widgets.requestPublish('resume');
   }
 
   /// Local midnight passed with the app open: close out an arc that has
@@ -158,6 +196,7 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     if (!mounted) return;
     ref.read(arcRefreshProvider.notifier).changed();
     ref.read(dayChangedProvider.notifier).changed();
+    _widgets.requestPublish('midnight');
   }
 
   /// A reminder was tapped while the app was running. Its destination is
