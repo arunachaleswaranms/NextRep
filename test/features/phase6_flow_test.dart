@@ -634,7 +634,10 @@ void main() {
       await _openTab(tester, 'Journey');
       expect(find.byType(JourneyScreen), findsOneWidget);
       expect(find.text('Day 15 of 92'), findsOneWidget);
-      expect(find.textContaining('Joined on Day 15.'), findsOneWidget);
+      // E38: the fact stays visible (class C); its rule is in "About the
+      // Journey" since Phase 13D.
+      expect(find.text('Joined on Day 15.'), findsOneWidget);
+      expect(find.textContaining("don't count against you"), findsNothing);
       final notJoined = find.bySemanticsLabel(
         'Day 14. Before you joined this Seasonal Winter Arc.',
       );

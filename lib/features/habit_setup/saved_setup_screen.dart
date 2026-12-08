@@ -12,7 +12,8 @@ import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/winter_background.dart';
-import '../focus_guard/focus_guard_entry.dart';
+import '../../shared/widgets/settings_rows.dart';
+import '../../shared/widgets/winter_card.dart';
 import 'cancel_setup.dart';
 import 'habit_setup_controller.dart';
 import 'setup_labels.dart';
@@ -89,7 +90,6 @@ class _Hub extends ConsumerWidget {
     final reviewable = setup.blocker != SetupBlocker.seasonEnded;
     final hasHistory =
         ref.watch(arcResolutionProvider)?.latestCompleted != null;
-    final focusGuard = ref.watch(focusGuardEntryProvider).value;
 
     void edit() => context.push(AppRoutes.habitSetup);
     void review() => context.push(AppRoutes.reviewSetup);
@@ -203,47 +203,26 @@ class _Hub extends ConsumerWidget {
               continueEditing,
             ],
             const SizedBox(height: WinterSpacing.xl),
-            Text(
-              SetupLabels.settingsHeading,
-              style: text.labelLarge?.copyWith(
-                color: colors.accentSecondary,
-                letterSpacing: 2,
+            // One Settings row instead of six links (Phase 13D, spec
+            // § 2.4, § 8), and Arc History when there is history.
+            WinterCard(
+              padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
+              child: Column(
+                children: [
+                  SettingsNavRow(
+                    title: 'Settings',
+                    leading: const Icon(Icons.settings_outlined),
+                    onTap: () => context.push(AppRoutes.settings),
+                  ),
+                  // Only with a finished Arc to show.
+                  if (hasHistory)
+                    SettingsNavRow(
+                      title: 'Arc History',
+                      leading: const Icon(Icons.history_rounded),
+                      onTap: () => context.push(AppRoutes.arcs),
+                    ),
+                ],
               ),
-            ),
-            const SizedBox(height: WinterSpacing.xs),
-            _Link(
-              icon: Icons.notifications_none_rounded,
-              label: 'Reminders',
-              route: AppRoutes.reminders,
-            ),
-            _Link(
-              icon: Icons.volume_up_outlined,
-              label: 'Sound & Feedback',
-              route: AppRoutes.soundSettings,
-            ),
-            _Link(
-              icon: Icons.save_alt_rounded,
-              label: 'Data & Backup',
-              route: AppRoutes.dataBackup,
-            ),
-            // Android only, and only once its support is known.
-            if (focusGuard != null && focusGuard.supported)
-              _Link(
-                icon: Icons.shield_outlined,
-                label: 'Focus Guard',
-                route: AppRoutes.focusGuard,
-              ),
-            // Only with a finished Arc to show.
-            if (hasHistory)
-              _Link(
-                icon: Icons.history_rounded,
-                label: 'Arc History',
-                route: AppRoutes.arcs,
-              ),
-            _Link(
-              icon: Icons.info_outline_rounded,
-              label: 'About NextRep',
-              route: AppRoutes.about,
             ),
             const SizedBox(height: WinterSpacing.lg),
             Center(
@@ -257,30 +236,4 @@ class _Hub extends ConsumerWidget {
       },
     );
   }
-}
-
-/// A settings or history page, opened over the hub (back returns here).
-class _Link extends StatelessWidget {
-  const _Link({required this.icon, required this.label, required this.route});
-
-  final IconData icon;
-  final String label;
-  final String route;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: TextButton(
-      onPressed: () => context.push(route),
-      style: TextButton.styleFrom(alignment: AlignmentDirectional.centerStart),
-      child: Row(
-        children: [
-          Icon(icon),
-          const SizedBox(width: WinterSpacing.sm),
-          Expanded(child: Text(label)),
-          const Icon(Icons.chevron_right_rounded),
-        ],
-      ),
-    ),
-  );
 }

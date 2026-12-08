@@ -145,11 +145,15 @@ void main() {
       final app = await open(tester);
       await completeStretchHeld(tester);
       await clearCelebrations(tester);
-      // Phase 13C: Reminders is in Today's Settings menu.
+      // Phase 13D: Reminders, through the Settings hub (two pages over
+      // Today).
       await openFromTodaySettings(tester, 'Reminders');
       expect(location(tester), AppRoutes.reminders);
       await releaseReads(tester);
       expect(player.plays, isEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(location(tester), AppRoutes.settings);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(location(tester), AppRoutes.today);
@@ -169,18 +173,15 @@ void main() {
       await open(tester, reads: FakeFeedbackPreferences());
       await completeStretchHeld(tester);
       await clearCelebrations(tester);
-      // Phase 13C: Reminders is in Today's Settings menu. The menu (a
-      // popup over Today, which keeps Today drawn and ticking) opens
-      // first; the push under test is choosing Reminders.
+      // Phase 13D: the push under test is Today's Settings button, which
+      // opens the Settings hub (a page; in 13C it opened a menu).
       await tester.ensureVisible(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       final today = tester.element(find.byType(TodayScreen));
       bool tickersOn() => TickerMode.valuesOf(today).enabled;
 
-      await tester.tap(find.text('Reminders')); // no frame pumped
-      expect(location(tester), AppRoutes.reminders);
+      await tester.tap(find.byTooltip('Settings')); // no frame pumped
+      expect(location(tester), AppRoutes.settings);
       expect(tickersOn(), isTrue, reason: 'no frame since the push');
 
       final returned = held.returned;
@@ -196,7 +197,7 @@ void main() {
       expect(tickersOn(), isTrue);
       expect(player.plays, isEmpty);
       await tester.pumpAndSettle();
-      expect(location(tester), AppRoutes.reminders);
+      expect(location(tester), AppRoutes.settings);
       expect(player.plays, isEmpty);
       await shutDown(tester);
     });
@@ -423,9 +424,19 @@ void main() {
 
     Future<void> openSettings(WidgetTester tester) async {
       await clearCelebrations(tester);
-      // Phase 13C: Sound & Feedback is in Today's Settings menu.
+      // Phase 13D: Sound & Feedback, through the Settings hub.
       await openFromTodaySettings(tester, SoundCopy.title);
       expect(location(tester), AppRoutes.soundSettings);
+    }
+
+    /// Back from Sound & Feedback through the hub to Today.
+    Future<void> backToToday(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(location(tester), AppRoutes.settings);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(location(tester), AppRoutes.today);
     }
 
     Future<void> tapShownControl(WidgetTester tester, Finder finder) async {
@@ -455,9 +466,7 @@ void main() {
       later();
       held.holding = true;
       await tapShownControl(tester, preview(SoundTheme.warmEmber));
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(location(tester), AppRoutes.today);
+      await backToToday(tester);
       await openSettings(tester);
       await releaseReads(tester);
       expect(player.plays, isEmpty);
@@ -539,9 +548,7 @@ void main() {
       later();
       settings.holdSaves = true;
       await tapShownControl(tester, set(SoundTheme.warmEmber));
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(location(tester), AppRoutes.today);
+      await backToToday(tester);
       settings.releaseSaves();
       await tester.pumpAndSettle();
       expect(player.plays, isEmpty);

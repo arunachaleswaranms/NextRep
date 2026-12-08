@@ -112,13 +112,14 @@ void main() {
   });
 }
 
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
+/// Phase 12D: Habit Setup no longer starts the Arc. Review → Continue →
+/// the confirm button is the only way (Phase 13C's labels; refreshed in
+/// Phase 13D).
 Future<void> _confirmStart(
   WidgetTester tester, {
   String confirm = 'Confirm & Start Challenge',
 }) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
+  for (final label in ['Review', 'Continue', confirm]) {
     final finder = find.text(label);
     if (finder.hitTestable().evaluate().isEmpty) {
       await tester.scrollUntilVisible(

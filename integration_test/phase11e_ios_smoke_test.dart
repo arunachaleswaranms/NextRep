@@ -9,6 +9,7 @@ import 'package:nextrep/app/dependencies.dart';
 import 'package:nextrep/features/about/about_screen.dart';
 import 'package:nextrep/features/backup/data_backup_screen.dart';
 import 'package:nextrep/features/focus_guard/focus_guard_card.dart';
+import 'package:nextrep/features/reminders/hydration_coach_screen.dart';
 import 'package:nextrep/features/reminders/reminder_settings_screen.dart';
 
 import '../test/support/fakes.dart';
@@ -107,13 +108,17 @@ void main() {
     );
     expect(find.textContaining('Focus Guard'), findsNothing);
 
+    // Phase 13D: Today's Settings button opens the Settings hub; Hydration
+    // Coach has its own screen. Focus Guard isn't offered on iOS.
     await tester.scrollUntilVisible(
-      find.byTooltip('Reminders'),
+      find.byTooltip('Settings'),
       -300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tap(find.byTooltip('Reminders'));
-    expect(find.byType(ReminderSettingsScreen), findsOneWidget);
+    await tap(find.byTooltip('Settings'));
+    expect(find.text('Focus Guard'), findsNothing);
+    await tap(find.text('Hydration Coach'));
+    expect(find.byType(HydrationCoachScreen), findsOneWidget);
     final hydration = find.descendant(
       of: find.widgetWithText(SwitchListTile, 'Hydration Coach'),
       matching: find.byType(Switch),
@@ -131,6 +136,12 @@ void main() {
     expect(tester.widget<Switch>(hydration).value, isFalse);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tap(find.text('Reminders'));
+    expect(find.byType(ReminderSettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tap(
       find.descendant(
@@ -138,15 +149,21 @@ void main() {
         matching: find.text('History'),
       ),
     );
-    expect(find.byTooltip('Focus Guard'), findsNothing);
-    await tap(find.byTooltip('Data & Backup'));
+    await tap(find.byTooltip('Settings'));
+    expect(find.text('Focus Guard'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('About NextRep'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(find.text('Data & Backup'));
     expect(find.byType(DataBackupScreen), findsOneWidget);
     expect(find.text('Export Backup'), findsOneWidget);
     expect(find.text('Restore Backup'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tap(find.byTooltip('About NextRep'));
+    await tap(find.text('About NextRep'));
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Version 1.3.0'), findsOneWidget);
     expect(find.text('Build 4'), findsOneWidget);
@@ -164,13 +181,14 @@ void main() {
   });
 }
 
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
+/// Phase 12D: Habit Setup no longer starts the Arc. Review → Continue →
+/// the confirm button is the only way (Phase 13C's labels; refreshed in
+/// Phase 13D, which runs this smoke).
 Future<void> _confirmStart(
   WidgetTester tester, {
   String confirm = 'Confirm & Start Challenge',
 }) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
+  for (final label in ['Review', 'Continue', confirm]) {
     final finder = find.text(label);
     if (finder.hitTestable().evaluate().isEmpty) {
       await tester.scrollUntilVisible(

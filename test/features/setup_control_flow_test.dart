@@ -27,6 +27,7 @@ import 'package:nextrep/features/habit_setup/widgets/habit_toggle_tile.dart';
 import 'package:nextrep/features/history/arc_history_screen.dart';
 import 'package:nextrep/features/onboarding/onboarding_screen.dart';
 import 'package:nextrep/features/reminders/reminder_settings_screen.dart';
+import 'package:nextrep/features/settings/settings_hub_screen.dart';
 import 'package:nextrep/features/shell/unknown_page_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 
@@ -428,7 +429,9 @@ void main() {
       app = make(DateTime(2026, 11, 2, 9));
       final said = _announcements(tester);
       await openEditor(tester);
-      expect(find.text(SetupLabels.reorderHint), findsOneWidget);
+      // Phase 13D: E10 is in "About habit setup"; the handles and the menu
+      // moves are what show it.
+      expect(find.byTooltip('About habit setup'), findsOneWidget);
 
       await _openMenu(tester, 'Workout');
       expect(_menuItem(tester, 'Move up').enabled, isFalse);
@@ -460,7 +463,7 @@ void main() {
       }
       await openEditor(tester);
       expect(find.bySemanticsLabel(RegExp('^Reorder ')), findsNothing);
-      expect(find.text(SetupLabels.reorderHint), findsNothing);
+      expect(find.textContaining('Hold and drag'), findsNothing);
       await _openMenu(tester, 'Workout');
       expect(_menuItem(tester, 'Move up').enabled, isFalse);
       expect(_menuItem(tester, 'Move down').enabled, isFalse);
@@ -731,15 +734,21 @@ void main() {
       await _shutDown(tester);
     });
 
-    testWidgets('settings and history links open over the hub and come back; '
-        'Focus Guard only where supported, Arc History only with history', (
-      tester,
-    ) async {
+    testWidgets('one Settings row (Phase 13D) and the history link open '
+        'over the hub and come back; Focus Guard only where supported, Arc '
+        'History only with history', (tester) async {
       app = make(DateTime(2026, 11, 2, 9));
       _phone(tester);
       await app.winterArc.beginSetup();
       await _launch(tester, app);
       expect(find.text('Arc History'), findsNothing);
+      // The six links of Phase 13C are one row now.
+      for (final gone in ['Reminders', 'Data & Backup', 'About NextRep']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      await tapShown(tester, find.text('Settings'));
+      expect(find.byType(SavedSetupScreen), findsNothing);
+      expect(find.byType(SettingsHubScreen), findsOneWidget);
       expect(find.text('Focus Guard'), findsNothing, reason: 'unsupported');
       for (final (label, screen) in [
         ('Reminders', ReminderSettingsScreen),
@@ -747,12 +756,15 @@ void main() {
         ('About NextRep', null),
       ]) {
         await tapShown(tester, find.text(label));
-        expect(find.byType(SavedSetupScreen), findsNothing);
+        expect(find.byType(SettingsHubScreen), findsNothing);
         if (screen != null) expect(find.byType(screen), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(find.byType(SavedSetupScreen), findsOneWidget, reason: label);
+        expect(find.byType(SettingsHubScreen), findsOneWidget, reason: label);
       }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(SavedSetupScreen), findsOneWidget);
       expect(app.scheduler.pending, isEmpty);
       await _shutDown(tester);
 
@@ -770,7 +782,10 @@ void main() {
         ],
       );
       expect(find.byType(SavedSetupScreen), findsOneWidget);
+      await tapShown(tester, find.text('Settings'));
       expect(find.text('Focus Guard'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tapShown(tester, find.text('Arc History'));
       expect(find.byType(ArcHistoryScreen), findsOneWidget);
       await tester.pageBack();

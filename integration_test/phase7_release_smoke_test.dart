@@ -188,8 +188,15 @@ void main() {
     expect(find.bySemanticsLabel('Days climbed: 1'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
 
-    // 10. Export a backup (format 2) through the file adapter.
-    await tap(tester, find.byTooltip('Data & Backup'));
+    // 10. Export a backup (format 2) through the file adapter, from the
+    // Settings hub (Phase 13D: History's Settings button).
+    await tap(tester, find.byTooltip('Settings'));
+    await tester.scrollUntilVisible(
+      find.text('Data & Backup'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, find.text('Data & Backup'));
     expect(
       find.text(
         'A backup includes your reflections and is not encrypted. The '
@@ -265,13 +272,14 @@ void main() {
   });
 }
 
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
+/// Phase 12D: Habit Setup no longer starts the Arc. Review → Continue →
+/// the confirm button is the only way (Phase 13C's labels; refreshed in
+/// Phase 13D, which runs this smoke).
 Future<void> _confirmStart(
   WidgetTester tester, {
   String confirm = 'Confirm & Start Challenge',
 }) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
+  for (final label in ['Review', 'Continue', confirm]) {
     final finder = find.text(label);
     if (finder.hitTestable().evaluate().isEmpty) {
       await tester.scrollUntilVisible(

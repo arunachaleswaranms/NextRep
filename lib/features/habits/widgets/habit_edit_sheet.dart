@@ -4,6 +4,8 @@ import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/progress/habit_tracking_service.dart';
+import '../../../shared/help/help_topics.dart';
+import '../../../shared/widgets/contextual_help.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/winter_focus_ring.dart';
 import '../../../shared/widgets/winter_snack.dart';
@@ -113,7 +115,15 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Edit habit', style: text.headlineSmall),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Edit habit', style: text.headlineSmall),
+                  ),
+                  // E13 and E32 (Phase 13D, class B; PHASE_13C.md § 14.1).
+                  const ContextualHelpButton(topic: HelpTopics.editingHabits),
+                ],
+              ),
               const SizedBox(height: WinterSpacing.md),
               TextField(
                 controller: _title,
@@ -150,14 +160,8 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
                     ),
                   ),
                 ),
-                // E32. Classified A as a repeat of E14, but E14's first
-                // sentence isn't on this sheet: this is the sheet's only
-                // statement of the rule, so it stays until 13D moves it to
-                // "About editing habits" (PHASE_13C.md § 14).
-                Text(
-                  'Clock-time habits keep the same target on a Minimum Day.',
-                  style: text.bodySmall,
-                ),
+                // E32 is in "About editing habits" (Phase 13D, as PHASE_13C.md
+                // § 14 handed over).
               ] else if (habit.type.isNumeric) ...[
                 const SizedBox(height: WinterSpacing.sm),
                 _Stepper(
@@ -182,11 +186,9 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
                       ? () => _setMinimum(_minimum + _step)
                       : null,
                 ),
-              ] else
-                Text(
-                  'Done / not done, on normal and Minimum Days.',
-                  style: text.bodyMedium,
-                ),
+              ],
+              // E13 is in "About editing habits" (Phase 13D, class B). E33
+              // stays here, at the decision (class C).
               const SizedBox(height: WinterSpacing.md),
               Text(
                 _goalsEditable

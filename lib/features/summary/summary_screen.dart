@@ -15,7 +15,7 @@ import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/winter_scene/scene_progress.dart';
 import '../../shared/winter_scene/winter_scene.dart';
-import '../about/about_entry.dart';
+import '../settings/settings_hub_screen.dart';
 import '../arc_pause/pause_labels.dart';
 import '../arc_restart/restart_labels.dart';
 import 'summary_controller.dart';
@@ -231,26 +231,33 @@ class SummaryScreen extends ConsumerWidget {
                   top: 0,
                   child: SafeArea(child: BackButton()),
                 ),
-              if (onDelete != null)
-                Positioned(
-                  right: WinterSpacing.xs,
-                  top: 0,
-                  child: SafeArea(
-                    child: PopupMenuButton<void>(
-                      tooltip: 'Arc options',
-                      icon: const Icon(Icons.more_vert_rounded),
-                      // Rows show keyboard focus as a ring (R1).
-                      itemBuilder: (context) => [
-                        winterMenuItem(
-                          icon: Icons.delete_forever_rounded,
-                          label: 'Delete Arc',
-                          onTap: onDelete,
-                          destructive: true,
+              // Settings (Phase 13D, spec § 8) beside Arc options.
+              Positioned(
+                right: WinterSpacing.xs,
+                top: 0,
+                child: SafeArea(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SettingsButton(),
+                      if (onDelete != null)
+                        PopupMenuButton<void>(
+                          tooltip: 'Arc options',
+                          icon: const Icon(Icons.more_vert_rounded),
+                          // Rows show keyboard focus as a ring (R1).
+                          itemBuilder: (context) => [
+                            winterMenuItem(
+                              icon: Icons.delete_forever_rounded,
+                              label: 'Delete Arc',
+                              onTap: onDelete,
+                              destructive: true,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -377,7 +384,7 @@ class SummaryScreen extends ConsumerWidget {
                       label: 'Arc History',
                       expand: true,
                     ),
-                    const AboutLink(),
+                    // About is in Settings, in the header (Phase 13D).
                   ],
                   const SizedBox(height: WinterSpacing.md),
                   Text(

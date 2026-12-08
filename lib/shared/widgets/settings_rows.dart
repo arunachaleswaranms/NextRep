@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
+import 'press_feedback.dart';
 import 'winter_focus_ring.dart';
 
 /// One settings row (spec § 4.4): a title, an optional description and an
@@ -11,7 +12,10 @@ import 'winter_focus_ring.dart';
 /// [SettingsSwitchRow] and [SettingsNavRow] are the switch and navigation
 /// forms. None of them changes a setting by itself: the caller owns the
 /// value and what happens on a tap. Keyboard focus shows as the focus ring
-/// ([WinterFocusRing]), not only Material's faint tint.
+/// ([WinterFocusRing]), not only Material's faint tint. The ring is painted
+/// over the row ([WinterRingOverlay]), never laid out: gaining focus moves
+/// nothing (Phase 13D; a `ListTile.shape` border is laid out as padding and
+/// grew the row by 4 dp).
 class SettingsRow extends StatelessWidget {
   const SettingsRow({
     super.key,
@@ -36,18 +40,30 @@ class SettingsRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool enabled;
 
+  // One node for the row (title, description, status and its button role),
+  // owned by the row itself rather than the ring's stack.
   @override
-  Widget build(BuildContext context) => WinterFocusRing(
-    builder: (context, focusNode, ring) => ListTile(
-      focusNode: focusNode,
-      shape: ring == null ? null : Border.fromBorderSide(ring),
-      enabled: enabled,
-      onTap: onTap,
-      minTileHeight: WinterSizes.minTarget,
-      leading: leading,
-      trailing: trailing,
-      title: _Title(title),
-      subtitle: _subtitle(context, description, status),
+  Widget build(BuildContext context) => MergeSemantics(
+    child: WinterFocusRing(
+      builder: (context, focusNode, ring) => WinterRingOverlay(
+        ring: ring,
+        // A slight settle under a finger on a row that does something
+        // (Phase 13C motion; visual only, off under reduced motion).
+        child: PressFeedback(
+          enabled: enabled && onTap != null,
+          scale: 0.985,
+          child: ListTile(
+            focusNode: focusNode,
+            enabled: enabled,
+            onTap: onTap,
+            minTileHeight: WinterSizes.minTarget,
+            leading: leading,
+            trailing: trailing,
+            title: _Title(title),
+            subtitle: _subtitle(context, description, status),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -62,7 +78,11 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.onChanged,
     this.description,
     this.status,
+    this.tileKey,
   });
+
+  /// A key for the switch tile itself (a screen's existing test key).
+  final Key? tileKey;
 
   final String title;
   final bool value;
@@ -76,14 +96,65 @@ class SettingsSwitchRow extends StatelessWidget {
   // separate nodes (the label on one, the state on the other).
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: WinterFocusRing(
-      builder: (context, focusNode, ring) => SwitchListTile(
-        focusNode: focusNode,
-        shape: ring == null ? null : Border.fromBorderSide(ring),
-        value: value,
-        onChanged: onChanged,
-        title: _Title(title),
-        subtitle: _subtitle(context, description, status),
+    // The enabled state is stated on the merged row itself, so a dimmed
+    // (disabled) row is exempt from the text-contrast check, as the tile
+    // alone was before it was merged (Phase 13D).
+    child: Semantics(
+      enabled: onChanged != null,
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => WinterRingOverlay(
+          ring: ring,
+          child: SwitchListTile(
+            key: tileKey,
+            focusNode: focusNode,
+            value: value,
+            onChanged: onChanged,
+            title: _Title(title),
+            subtitle: _subtitle(context, description, status),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// One choice of a group inside a [RadioGroup]: a title and an optional
+/// description, the whole row selects it, and keyboard focus shows as the
+/// painted ring (never laid out), like the other settings rows.
+class SettingsRadioRow<T> extends StatelessWidget {
+  const SettingsRadioRow({
+    super.key,
+    required this.value,
+    required this.title,
+    this.description,
+    this.enabled = true,
+    this.tileKey,
+  });
+
+  /// A key for the radio tile itself (a screen's existing test key).
+  final Key? tileKey;
+  final T value;
+  final String title;
+  final String? description;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    // As in [SettingsSwitchRow]: the merged row states its enabled state.
+    child: Semantics(
+      enabled: enabled,
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => WinterRingOverlay(
+          ring: ring,
+          child: RadioListTile<T>(
+            key: tileKey,
+            focusNode: focusNode,
+            value: value,
+            enabled: enabled,
+            title: Text(title),
+            subtitle: description == null ? null : Text(description!),
+          ),
+        ),
       ),
     ),
   );

@@ -15,7 +15,6 @@ abstract final class SetupLabels {
   static const days = WinterArcRules.lengthInDays;
 
   // Ordering (Habit Setup).
-  static const reorderHint = 'Hold and drag to put them in your order.';
   static const moveUp = 'Move up';
   static const moveDown = 'Move down';
   static const reorderFailed = "Couldn't save the new order.";
@@ -65,7 +64,6 @@ abstract final class SetupLabels {
   // The hub.
   static const hubEyebrow = 'YOUR WINTER ARC';
   static const hubTitle = 'Your Arc Setup Is Saved';
-  static const settingsHeading = 'SETTINGS AND HISTORY';
 
   /// "Rolling 92-Day · 8 habits · 7 on".
   static String hubSummary(ArcSetup setup) {

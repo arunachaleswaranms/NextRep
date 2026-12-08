@@ -15,15 +15,29 @@ class WinterPageScaffold extends StatelessWidget {
   const WinterPageScaffold({
     super.key,
     required this.title,
-    required this.children,
+    required List<Widget> this.children,
     this.actions = const [],
     this.dense = false,
     this.controller,
-  });
+  }) : body = null;
+
+  /// The same frame around a screen-filling [body] instead of the
+  /// scrolling column: a loading or failure state (Phase 13D).
+  const WinterPageScaffold.state({
+    super.key,
+    required this.title,
+    required Widget this.body,
+    this.actions = const [],
+  }) : children = null,
+       dense = false,
+       controller = null;
 
   /// The screen's one title (no repeated eyebrow above the content).
   final String title;
-  final List<Widget> children;
+  final List<Widget>? children;
+
+  /// Shown instead of [children] (see [WinterPageScaffold.state]).
+  final Widget? body;
 
   /// App bar actions, e.g. a `ContextualHelpButton`.
   final List<Widget> actions;
@@ -46,24 +60,26 @@ class WinterPageScaffold extends StatelessWidget {
       ),
       body: WinterBackground(
         child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: WinterLayout.contentMaxWidth,
-              ),
-              child: ListView(
-                controller: controller,
-                padding: EdgeInsets.fromLTRB(
-                  gutter,
-                  WinterSpacing.sm,
-                  gutter,
-                  WinterSpacing.lg,
+          child:
+              body ??
+              Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: WinterLayout.contentMaxWidth,
+                  ),
+                  child: ListView(
+                    controller: controller,
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      WinterSpacing.sm,
+                      gutter,
+                      WinterSpacing.lg,
+                    ),
+                    children: children!,
+                  ),
                 ),
-                children: children,
               ),
-            ),
-          ),
         ),
       ),
     );

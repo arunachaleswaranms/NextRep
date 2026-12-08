@@ -16,9 +16,14 @@ reveal, completion feedback, reward effects for the existing celebration
 events and smoother Journey transitions, all after the save and all off
 under reduced motion. It is presentation only, like the rest of 13C.
 
-**Status: PROPOSED** (branch `phase/13c-v1.4-core-ui-ux`; [PR #37](https://github.com/arunachaleswaranms/NextRep/pull/37) open, not merged).
-Gate 13C is pending: C13 (copy sign-off), M10 (motion sign-off) and every
-Gate 13C decision (C-G1–C-G12) are PENDING OWNER. v1.4.0 is not released.
+**Status: MERGED** ([PR #37](https://github.com/arunachaleswaranms/NextRep/pull/37),
+`a2ec699`, 8 December 2026; final PR-head CI 47871851491 and post-merge CI
+47965442297 green, both jobs). The owner verified the experience and
+authorized Phase 13D ("Verified, merged, next."); C13, M10 and the Gate
+13C decisions were accepted as a whole, not individually stated, and
+persistent completion Undo stays (§ 29). v1.4.0 is not released.
+
+The sections below are the record as proposed; § 29 records the outcome.
 
 A last review of the motion layer found three defects; § 28 records their
 fixes (F1: a revoked award's "+XP" chip, F2: reduced motion turned on
@@ -1642,3 +1647,50 @@ demonstrably fixed. The landscape Journey strip is recorded there for
 the owner.
 
 The PR stays open and unmerged.
+
+## 29. Gate 13C outcome: owner verification, merge and Phase 13D authorization
+
+Recorded at the start of Phase 13D (8 December 2026), from the owner's
+message and the GitHub state verified then.
+
+**The owner's message.** "Verified, merged, next." The owner personally
+verified the Phase 13C experience (the core screens and the motion
+layer), merged PR #37 and authorized Phase 13D.
+
+| Item | Record |
+|---|---|
+| Independent technical approval | Final independent review approved the reviewed head `3562c9b` (owner-reported; no GitHub review object exists on the PR) |
+| Final PR-head CI | Run [47871851491](https://github.com/arunachaleswaranms/NextRep/actions/runs/47871851491) on `3562c9b`: **both jobs passed** (Format, analyze and test; Android builds and permission audit) |
+| Merge | PR #37 squash-merged 8 December 2026 01:46:57 UTC as `a2ec699` on `main` |
+| Post-merge CI | Run [47965442297](https://github.com/arunachaleswaranms/NextRep/actions/runs/47965442297) on `a2ec699`: **both jobs passed** (verified complete before any Phase 13D implementation) |
+| Owner visual and motion review | Performed by the owner on the merged experience (owner-reported) |
+| Authorization | Phase 13D (Settings, contextual help and Focus Guard experience) only |
+
+**What the owner's acceptance covers.** The owner accepted Phase 13C as
+a whole: C13 (copy) and M10 (motion) are treated as **accepted by the
+owner's overall verification**. The owner did **not** state each of the
+twelve Gate 13C decisions (C-G1–C-G12) individually. They are recorded as
+**accepted as a whole, not individually stated**:
+
+| # | Decision | Outcome |
+|---|---|---|
+| C-G1–C-G7, C-G9–C-G12 | as in § 26 | accepted with the phase (overall acceptance; not individually stated) |
+| C-G8 | Completion Undo | **persistent Undo stays the existing behaviour** (the recommendation; no four-second timeout is introduced) |
+| C-G11 | Proceed to Phase 13D | **authorized** in the owner's own words ("next") |
+
+**Carried into Phase 13D and beyond (not closed by the merge):**
+
+- R1 for the settings screens' list tiles (§ 15, § 25) and the
+  `SettingsRow` focus-layout defect (§ 24 item 14): 13D.
+- E32's move into "About editing habits" (§ 14.1, § 25): 13D.
+- Physical TalkBack qualification: **NOT RUN**; needs explicit owner
+  authorization (13H).
+- Physical-device animation performance: **NOT RUN**; emulator profile
+  timings only (§ 27.5, § 28.5).
+- The landscape Journey strip (§ 24 item 24): a mandatory pre-release
+  usability item, recommended for 13H.
+- The motion deferrals (§ 27.7).
+- Every Phase 13E1 widget feasibility condition (unchanged; 13E2 / 13E3).
+
+No physical-device qualification was performed in Phase 13C or at this
+gate.

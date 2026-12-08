@@ -198,6 +198,19 @@ jobs:
           test/features/share/share_card_pill_test.dart
           test/integration/design_system_screens_test.dart
 
+      - name: Phase 13D tests (Settings hub, statuses and entry points, notification rationale, active hours, Focus Guard guided setup, settings-page bridge, help topics, settings-row focus and semantics, guidelines, layouts)
+        run: >-
+          flutter test
+          test/features/phase13d_settings_test.dart
+          test/integration/phase13d_layout_test.dart
+          test/data/android_system_settings_test.dart
+          test/shared/settings_rows_semantics_test.dart
+          test/shared/settings_rows_focus_test.dart
+          test/shared/contextual_help_test.dart
+          test/features/phase11b_hydration_flow_test.dart
+          test/features/phase11c_focus_guard_flow_test.dart
+          test/app/app_routes_test.dart
+
       - name: All tests
         run: flutter test
 

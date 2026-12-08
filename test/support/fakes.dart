@@ -23,6 +23,7 @@ import 'package:nextrep/domain/reflection/reflection_service.dart';
 import 'package:nextrep/domain/reminder/reminder_plan.dart';
 import 'package:nextrep/domain/reminder/reminder_scheduler.dart';
 import 'package:nextrep/domain/reminder/reminder_service.dart';
+import 'package:nextrep/domain/settings/system_settings.dart';
 import 'package:nextrep/domain/winter_arc/arc_lifecycle_service.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_service.dart';
 
@@ -67,6 +68,9 @@ final class FakeReminderScheduler implements ReminderScheduler {
   bool failPermissionCheck = false;
   bool failSchedule = false;
 
+  /// While set, scheduling waits for it: a reconciliation still in flight.
+  Future<void>? scheduleGate;
+
   @override
   Future<bool> permissionGranted() async {
     if (failPermissionCheck) throw StateError('permission check failed');
@@ -82,6 +86,7 @@ final class FakeReminderScheduler implements ReminderScheduler {
 
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {
+    if (scheduleGate case final gate?) await gate;
     if (failSchedule) throw StateError('scheduling failed');
     scheduleCalls++;
     pending = List.unmodifiable(reminders);
@@ -280,5 +285,46 @@ final class FakeBackupFiles implements BackupFiles {
   Future<Uint8List?> pick() async {
     picks++;
     return toPick;
+  }
+}
+
+/// [SystemSettings] that records each page asked for (Phase 13D, J3 and
+/// J4). [opens] false: no settings page could be opened. [prompt]: whether
+/// Android could still show its notification prompt (13+).
+final class FakeSystemSettings implements SystemSettings {
+  FakeSystemSettings({
+    this.supported = true,
+    this.opens = true,
+    this.prompt = true,
+  });
+
+  @override
+  final bool supported;
+  bool opens;
+  bool prompt;
+
+  /// Makes the prompt check throw (a failing platform answer).
+  bool failPromptCheck = false;
+  int notificationPages = 0;
+  int appPages = 0;
+  int promptChecks = 0;
+
+  @override
+  Future<bool> openNotificationSettings() async {
+    notificationPages++;
+    return opens;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    appPages++;
+    return opens;
+  }
+
+  @override
+  Future<bool> notificationPromptAvailable() async {
+    promptChecks++;
+    if (failPromptCheck) throw StateError('prompt check failed');
+    return prompt;
   }
 }

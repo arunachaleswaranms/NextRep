@@ -5,6 +5,8 @@ import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/habit/setup_habit_rules.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/help/help_topics.dart';
+import '../../../shared/widgets/contextual_help.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_focus_ring.dart';
 
@@ -149,9 +151,17 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _editing ? 'Edit habit' : 'Create your own',
-                style: text.headlineSmall,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _editing ? 'Edit habit' : 'Create your own',
+                      style: text.headlineSmall,
+                    ),
+                  ),
+                  // E13 and E14's second sentence (Phase 13D, class B).
+                  const ContextualHelpButton(topic: HelpTopics.habitSetup),
+                ],
               ),
               const SizedBox(height: WinterSpacing.md),
               TextField(
@@ -182,12 +192,8 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                 Text('Type: ${habitTypeLabel(_type)}', style: text.bodyMedium),
               const SizedBox(height: WinterSpacing.md),
               ...switch (_type) {
-                HabitType.binary => [
-                  Text(
-                    'Done / not done, on normal and Minimum Days.',
-                    style: text.bodyMedium,
-                  ),
-                ],
+                // E13 is in "About habit setup" (Phase 13D, class B).
+                HabitType.binary => const [],
                 HabitType.count || HabitType.duration => [
                   if (_type == HabitType.count)
                     TextField(
@@ -251,9 +257,10 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                       ),
                     ),
                   ),
+                  // E14: the window stays (class C); its Minimum Day note
+                  // is in "About habit setup" (class B).
                   Text(
-                    'Log the time once a day, between 18:00 and 05:59. '
-                    'Clock-time habits keep the same target on a Minimum Day.',
+                    'Log the time once a day, between 18:00 and 05:59.',
                     style: text.bodySmall,
                   ),
                 ],

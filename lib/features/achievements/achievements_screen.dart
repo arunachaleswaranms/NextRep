@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/achievement/achievement.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
@@ -48,6 +50,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
       appBar: AppBar(
         title: const Text('Achievements'),
         backgroundColor: Colors.transparent,
+        actions: const [ContextualHelpButton(topic: HelpTopics.achievements)],
       ),
       extendBodyBehindAppBar: true,
       body: WinterBackground(
@@ -115,11 +118,7 @@ class _AchievementsScreenState extends ConsumerState<AchievementsScreen> {
                     motion: WinterProgressMotion.celebration,
                     color: colors.celebration,
                   ),
-                  const SizedBox(height: WinterSpacing.sm),
-                  Text(
-                    'Collectibles for showing up. They never change your XP.',
-                    style: text.bodySmall,
-                  ),
+                  // E47 is in "About achievements" (Phase 13D, class B).
                 ],
               ),
             ),

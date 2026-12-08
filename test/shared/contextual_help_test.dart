@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/theme/winter_theme.dart';
 import 'package:nextrep/app/theme/winter_tokens.dart';
+import 'package:nextrep/shared/help/help_topics.dart';
 import 'package:nextrep/shared/widgets/contextual_help.dart';
 import 'package:nextrep/shared/widgets/section_header.dart';
 
@@ -14,8 +15,9 @@ import '../support/a11y.dart';
 import '../support/layouts.dart';
 
 /// Phase 13B (spec § 7.5, § 9, DS7): the contextual-help button and sheet,
-/// on synthetic help text. The real topics arrive in Phase 13D; no screen
-/// uses the component yet, and no explanatory text was moved.
+/// on synthetic help text. Phase 13D adds the eight real topics (checked
+/// for plain constant text below); their screens are swept in
+/// test/integration/phase13d_layout_test.dart.
 
 const _topic = HelpTopic(
   topic: 'Snow Gauge',
@@ -571,6 +573,51 @@ void main() {
     test('help points are plain strings', () {
       expect(_topic.points, everyElement(isA<String>()));
       expect(_topic.title, 'About Snow Gauge');
+    });
+
+    // Phase 13D (spec § 9, D8): the eight real topics.
+    test('the eight v1.4 topics: "About {topic}", two to six points of '
+        'plain text each, no link, markup or address', () {
+      expect(HelpTopics.all, hasLength(8));
+      expect(
+        [for (final t in HelpTopics.all) t.title],
+        [
+          'About habit setup',
+          'About editing habits',
+          'About the Journey',
+          'About weekly reviews',
+          'About Insights',
+          'About achievements',
+          'About Hydration Coach',
+          'About Focus Guard',
+        ],
+      );
+      for (final topic in HelpTopics.all) {
+        expect(
+          topic.points.length,
+          inInclusiveRange(2, 6),
+          reason: topic.title,
+        );
+        for (final point in topic.points) {
+          expect(point.trim(), point, reason: topic.title);
+          expect(point, isNotEmpty, reason: topic.title);
+          for (final banned in [
+            RegExp(r'https?:|www\.|\.com\b|mailto:', caseSensitive: false),
+            RegExp(r'<[a-z/]', caseSensitive: false),
+            RegExp(r'\]\(|\*\*|`|^#|^- '),
+          ]) {
+            expect(banned.hasMatch(point), isFalse, reason: point);
+          }
+        }
+      }
+      expect(
+        File('lib/shared/help/help_topics.dart')
+            .readAsLinesSync()
+            .where((l) => l.startsWith('import '))
+            .toList(),
+        ["import '../widgets/contextual_help.dart';"],
+        reason: 'constant text: no other import',
+      );
     });
   });
 }

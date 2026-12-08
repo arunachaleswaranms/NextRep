@@ -8,6 +8,8 @@ import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/insights/insight_snapshot.dart';
 import '../../domain/reflection/daily_reflection.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/habit_icon.dart';
@@ -32,6 +34,7 @@ class InsightsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Insights'),
         backgroundColor: Colors.transparent,
+        actions: const [ContextualHelpButton(topic: HelpTopics.insights)],
       ),
       extendBodyBehindAppBar: true,
       body: WinterBackground(
@@ -71,7 +74,6 @@ class _Content extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = snapshot.overall;
     final colors = context.winter;
-    final text = Theme.of(context).textTheme;
     String plural(int n, String one, [String? many]) =>
         '$n ${n == 1 ? one : (many ?? '${one}s')}';
 
@@ -143,12 +145,8 @@ class _Content extends StatelessWidget {
                 ),
                 const SizedBox(height: WinterSpacing.sm),
               ],
-            Text(
-              'Consistency counts every full day (Perfect Days and completed '
-              'Minimum Days) out of every day climbed, across all Arcs. A '
-              'running Arc counts up to today.',
-              style: text.bodySmall,
-            ),
+            // E42 and E43 are in "About Insights" (Phase 13D, class B); E44,
+            // the privacy note, stays.
             if (snapshot.mostConsistent != null ||
                 snapshot.bestStreak != null) ...[
               const SizedBox(height: WinterSpacing.lg),
@@ -179,11 +177,6 @@ class _Content extends StatelessWidget {
                 _HabitRow(habit),
                 const SizedBox(height: WinterSpacing.sm),
               ],
-            Text(
-              'Only days a habit was turned on count. A Minimum Day done at the '
-              'minimum counts as done.',
-              style: text.bodySmall,
-            ),
             const SizedBox(height: WinterSpacing.lg),
             _Heading('YOUR REFLECTIONS'),
             _Reflections(overall: o, moods: snapshot.moods),

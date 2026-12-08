@@ -500,13 +500,13 @@ void main() {
     expect(find.text(PausedCopy.heading), findsOneWidget);
     // Phase 13C: the card keeps its place on the paused Today, and, like
     // on any Today, shows nothing while Focus Guard is off (no promo);
-    // Focus Guard stays in the Settings menu.
+    // Focus Guard stays in Settings (the hub, Phase 13D).
     expect(find.byType(FocusGuardCard), findsOneWidget, reason: 'card kept');
     expect(find.text('Focus Guard'), findsNothing);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Focus Guard'), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     final resumeCalls = (background.scheduleCalls, background.cancelCalls);
     await tester.tap(find.text(PausedCopy.resumeAction));

@@ -10,9 +10,7 @@ import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
-import '../about/about_entry.dart';
-import '../focus_guard/focus_guard_entry.dart';
-import '../sound/sound_settings_screen.dart';
+import '../settings/settings_hub_screen.dart';
 import 'arc_history_controller.dart';
 import 'widgets/arc_history_tile.dart';
 import '../../app/theme/winter_text.dart';
@@ -45,12 +43,8 @@ class ArcHistoryScreen extends ConsumerWidget {
           ? AppBar(
               title: const Text('Arc History'),
               backgroundColor: Colors.transparent,
-              actions: const [
-                FocusGuardButton(),
-                SoundSettingsButton(),
-                _DataBackupButton(),
-                AboutButton(),
-              ],
+              // Every setting through the hub (Phase 13D, spec § 8).
+              actions: const [SettingsButton()],
             )
           : null,
       extendBodyBehindAppBar: standalone,
@@ -67,11 +61,11 @@ class ArcHistoryScreen extends ConsumerWidget {
                       WinterSpacing.lg,
                       WinterSpacing.sm,
                     ),
-                    // The heading and the settings entries (kept until the
-                    // 13D hub). On one line when they fit; otherwise the
-                    // entries move under the heading rather than squeeze
-                    // it (Phase 13C). E48's intro ("Every climb you have
-                    // made, newest first.") was removed (class A).
+                    // The heading and Settings: one action instead of four
+                    // since Phase 13D (spec § 8). On one line when they
+                    // fit; otherwise the action moves under the heading
+                    // rather than squeeze it (Phase 13C). E48's intro was
+                    // removed (class A).
                     sliver: SliverToBoxAdapter(
                       child: OverflowBar(
                         alignment: MainAxisAlignment.spaceBetween,
@@ -86,14 +80,7 @@ class ArcHistoryScreen extends ConsumerWidget {
                               titleStyle: context.winterText.kicker,
                             ),
                           ),
-                          const Wrap(
-                            children: [
-                              FocusGuardButton(),
-                              SoundSettingsButton(),
-                              _DataBackupButton(),
-                              AboutButton(),
-                            ],
-                          ),
+                          const SettingsButton(),
                         ],
                       ),
                     ),
@@ -159,16 +146,4 @@ class ArcHistoryScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Opens Data & Backup from Arc History.
-class _DataBackupButton extends StatelessWidget {
-  const _DataBackupButton();
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Data & Backup',
-    icon: const Icon(Icons.save_alt_rounded),
-    onPressed: () => context.push(AppRoutes.dataBackup),
-  );
 }

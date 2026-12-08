@@ -3,21 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/app_router.dart';
 
-/// Opens About from a header (Arc History). Opening it changes nothing and
-/// contacts nothing.
-class AboutButton extends StatelessWidget {
-  const AboutButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'About NextRep',
-    icon: const Icon(Icons.info_outline_rounded),
-    onPressed: () => context.push(AppRoutes.about),
-  );
-}
-
-/// Opens About from a page without a header (onboarding, setup, a
-/// completed Arc).
+/// Opens About from a page without a header (onboarding and the
+/// first habit setup).
 class AboutLink extends StatelessWidget {
   const AboutLink({super.key});
 

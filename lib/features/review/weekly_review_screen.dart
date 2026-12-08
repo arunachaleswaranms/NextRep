@@ -14,6 +14,8 @@ import '../../domain/progress/day_mode.dart';
 import '../../domain/review/weekly_review.dart';
 import '../../domain/review/weekly_summary_rules.dart';
 import '../../domain/winter_arc/winter_arc_session.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/formatting/arc_labels.dart';
 import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
@@ -112,6 +114,7 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
       backgroundColor: colors.background,
       appBar: AppBar(
         title: Text(week == null ? 'Week review' : 'Week $week review'),
+        actions: const [ContextualHelpButton(topic: HelpTopics.weeklyReviews)],
       ),
       body: SafeArea(
         top: false,
@@ -215,15 +218,8 @@ class _ReviewBody extends StatelessWidget {
               ),
             if (review.habits.isNotEmpty)
               card(_HabitBreakdown(review: review, stacked: largeText)),
-            card(
-              _Note(
-                review.status == ArcWeekStatus.inProgress
-                    ? 'Counts finished days; today is added when it ends. '
-                          'Viewing a review never changes XP or progress.'
-                    : 'Counts finished days. Viewing a review never changes '
-                          'XP or progress.',
-              ),
-            ),
+            // E41 is in "About weekly reviews" (Phase 13D, class B); E41b,
+            // the week's own state, stays.
           ],
         );
       },

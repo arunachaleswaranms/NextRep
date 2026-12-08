@@ -12,6 +12,7 @@ import 'package:nextrep/domain/habit/habit_edit.dart';
 import 'package:nextrep/domain/habit/setup_habit_rules.dart';
 import 'package:nextrep/domain/reminder/reminder_plan.dart';
 import 'package:nextrep/domain/reminder/reminder_preferences.dart';
+import 'package:nextrep/features/reminders/hydration_coach_screen.dart';
 import 'package:nextrep/features/reminders/reminder_settings_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 
@@ -65,21 +66,20 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-/// Scrolls the settings list until [finder] is visible.
-Future<void> _reveal(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.pumpAndSettle();
-}
+/// Scrolls the settings list until [finder] is visible. Phase 13D: in
+/// either direction (the coach's switch is at the top of its own screen).
+Future<void> _reveal(WidgetTester tester, Finder finder) =>
+    showIn(tester, finder);
 
 Future<void> _openReminders(WidgetTester tester) async {
   await clearCelebrations(tester);
-  // Phase 13C: Reminders is in Today's Settings menu.
+  // Phase 13C: Reminders is in Today's Settings. Phase 13D: Hydration
+  // Coach has its own screen, one row down from Reminders.
   await openFromTodaySettings(tester, 'Reminders');
   expect(find.byType(ReminderSettingsScreen), findsOneWidget);
+  await _reveal(tester, find.text('Hydration Coach'));
+  await _tap(tester, find.text('Hydration Coach'));
+  expect(find.byType(HydrationCoachScreen), findsOneWidget);
 }
 
 /// Hydration Coach's switch: the third one, after the daily reminder and
@@ -141,10 +141,10 @@ void main() {
 
     expect(
       find.descendant(
-        of: find.byType(ReminderSettingsScreen),
+        of: find.byType(HydrationCoachScreen),
         matching: find.text('Hydration Coach'),
       ),
-      findsNWidgets(2), // the heading and the switch
+      findsNWidgets(2), // the screen's title and the switch
     );
     expect(tester.widget<Switch>(_hydrationSwitch).value, isFalse);
     expect(
@@ -258,39 +258,53 @@ void main() {
     await tester.pumpAndSettle();
     await _openReminders(tester);
     await _reveal(tester, find.text('Active hours'));
+    final stored = (await app.reminderStore.load()).hydrationWindow;
 
+    // Phase 13D (D6): one sheet; Start and End are a draft until Save.
     await _tap(tester, find.text('Active hours'));
+    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('End'), findsOneWidget);
+    await _tap(tester, find.text('Start'));
     expect(find.text('Active from'), findsOneWidget);
     await _pickTime(tester, 7, 30);
+    expect(
+      (await app.reminderStore.load()).hydrationWindow,
+      stored,
+      reason: 'the first time alone is never saved',
+    );
+    await _tap(tester, find.text('End'));
     expect(find.text('Active until'), findsOneWidget);
     await _pickTime(tester, 21, 0);
+    await _tap(tester, find.text('Save'));
     expect(find.text('07:30 – 21:00'), findsOneWidget);
     expect(
       (await app.reminderStore.load()).hydrationWindow,
       HydrationWindow(const ReminderTime(7, 30), const ReminderTime(21, 0)),
     );
 
-    // Overnight, then too short: both rejected.
+    // Overnight, then too short: both rejected in the sheet, nothing saved.
     for (final (start, end) in [((22, 0), (6, 0)), ((9, 0), (16, 0))]) {
       await _tap(tester, find.text('Active hours'));
+      await _tap(tester, find.text('Start'));
       await _pickTime(tester, start.$1, start.$2);
+      await _tap(tester, find.text('End'));
       await _pickTime(tester, end.$1, end.$2);
+      await _tap(tester, find.text('Save'));
       expect(
         find.textContaining('last between 8 and 18 hours'),
         findsOneWidget,
       );
+      await _tap(tester, find.text('Cancel'));
       expect(find.text('07:30 – 21:00'), findsOneWidget);
-      ScaffoldMessenger.of(tester.element(find.byType(ReminderSettingsScreen)))
-          .hideCurrentSnackBar();
-      await tester.pumpAndSettle();
     }
     expect(
       (await app.reminderStore.load()).hydrationWindow,
       HydrationWindow(const ReminderTime(7, 30), const ReminderTime(21, 0)),
     );
 
-    // Cancelling the second picker saves nothing either.
+    // Changing only the start and cancelling saves nothing either.
     await _tap(tester, find.text('Active hours'));
+    await _tap(tester, find.text('Start'));
     await _pickTime(tester, 6, 0);
     await _tap(tester, find.text('Cancel'));
     expect(find.text('07:30 – 21:00'), findsOneWidget);
@@ -475,6 +489,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.byType(ReminderSettingsScreen), findsNothing);
+    expect(find.byType(HydrationCoachScreen), findsNothing);
     await _shutDown(tester);
   });
 
@@ -502,10 +517,10 @@ void main() {
     await _tap(tester, _hydrationSwitch);
     expect(tester.widget<Switch>(_hydrationSwitch).value, isTrue);
     expect(_hydration(scheduler), hasLength(7 * 5));
-    // One accessible control for the hours.
+    // One accessible control for the hours (a settings row since 13D).
     await _reveal(tester, find.text('Active hours'));
     expect(
-      find.bySemanticsLabel('Active hours, 08:00 – 20:00'),
+      find.bySemanticsLabel(RegExp(r'^Active hours\n08:00 – 20:00$')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

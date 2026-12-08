@@ -8,6 +8,8 @@ import '../../core/errors/error_reporter.dart';
 import '../../core/utils/serial_queue.dart';
 import '../../domain/reminder/reminder_preferences.dart';
 import '../../domain/reminder/reminder_service.dart';
+import '../../domain/settings/system_settings.dart';
+import 'notification_rationale.dart';
 
 /// What the reminder settings show.
 final class ReminderSettingsView {
@@ -16,6 +18,7 @@ final class ReminderSettingsView {
     required this.permissionGranted,
     required this.arcActive,
     this.hydration = HydrationAvailability.available,
+    this.promptAvailable = true,
   });
 
   final ReminderPreferences preferences;
@@ -28,6 +31,11 @@ final class ReminderSettingsView {
 
   /// Whether Hydration Coach can run for the active arc.
   final HydrationAvailability hydration;
+
+  /// Whether the platform can show a notification prompt at all (Android
+  /// 13+, iOS), or that couldn't be determined: "may ask", never "will
+  /// ask" (Phase 13D, F1).
+  final bool promptAvailable;
 }
 
 final reminderSettingsProvider =
@@ -50,7 +58,25 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettingsView> {
       permissionGranted: await _permissionGranted(service),
       arcActive: active,
       hydration: await _hydrationAvailability(service),
+      promptAvailable: await _promptAvailable(
+        ref.watch(systemSettingsProvider),
+      ),
     );
+  }
+
+  /// A failing prompt check doesn't take the screen down either: unknown
+  /// reads as "may ask", whose wording promises nothing and names system
+  /// settings (F1).
+  static Future<bool> _promptAvailable(SystemSettings settings) async {
+    try {
+      return await settings.notificationPromptAvailable();
+    } catch (error, stackTrace) {
+      ErrorReporter.report(
+        toAppFailure(error, stackTrace),
+        context: 'reminders',
+      );
+      return true;
+    }
   }
 
   /// Like [_permissionGranted], a failing check doesn't take the screen
@@ -90,8 +116,19 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettingsView> {
     ReminderPreferences Function(ReminderPreferences current) change,
   ) {
     final service = ref.read(reminderServiceProvider);
+    final prompt = ref.read(notificationPromptRefusedProvider.notifier);
     return _queue.run(() async {
       final result = await runAction('reminders', () => service.update(change));
+      // Remembered for this app session only: after a refusal the
+      // rationale stops promising a prompt (Phase 13D).
+      switch (result) {
+        case ActionSuccess(value: ReminderUpdate.permissionDenied):
+          prompt.refused();
+        case ActionSuccess() when await _permissionGranted(service):
+          prompt.allowed();
+        case ActionSuccess() || ActionFailure():
+          break;
+      }
       if (ref.mounted) ref.invalidateSelf();
       return result;
     });

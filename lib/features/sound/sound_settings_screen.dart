@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/router/app_router.dart';
@@ -13,8 +12,10 @@ import '../../domain/feedback/feedback_preferences.dart';
 import '../../domain/feedback/sound_origin.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
-import '../../shared/widgets/winter_background.dart';
+import '../../shared/widgets/section_header.dart';
+import '../../shared/widgets/settings_rows.dart';
 import '../../shared/widgets/winter_card.dart';
+import '../../shared/widgets/winter_page_scaffold.dart';
 import 'sound_origin_scope.dart';
 import 'sound_settings_controller.dart';
 import '../../shared/widgets/winter_snack.dart';
@@ -40,18 +41,6 @@ abstract final class SoundCopy {
 
   /// The preview's spoken label, e.g. "Play Ice Crystal".
   static String play(SoundTheme theme) => 'Play ${name(theme)}';
-}
-
-/// Opens Sound & Feedback from a header (Today, Arc History).
-class SoundSettingsButton extends StatelessWidget {
-  const SoundSettingsButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: SoundCopy.title,
-    icon: const Icon(Icons.volume_up_outlined),
-    onPressed: () => context.push(AppRoutes.soundSettings),
-  );
 }
 
 /// Sound & Feedback (`/settings/sound`): completion sounds on or off, and
@@ -129,124 +118,92 @@ class _SoundSettingsScreenState extends ConsumerState<SoundSettingsScreen>
     final settings = ref.watch(soundSettingsProvider);
     // Keep showing the stored state while a save re-reads it.
     final value = settings.hasError ? null : settings.value;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(SoundCopy.title),
-        backgroundColor: Colors.transparent,
-      ),
-      extendBodyBehindAppBar: true,
-      body: WinterBackground(
-        child: SafeArea(
-          child: switch (settings) {
-            _ when value != null => _content(context, value),
-            AsyncError(:final error, :final stackTrace) => FailureView(
-              failure: toAppFailure(error, stackTrace),
-              onRetry: () => ref.invalidate(soundSettingsProvider),
-            ),
-            _ => const LoadingView(),
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _content(BuildContext context, FeedbackPreferences preferences) {
+    if (value == null) {
+      return WinterPageScaffold.state(
+        title: SoundCopy.title,
+        body: switch (settings) {
+          AsyncError(:final error, :final stackTrace) => FailureView(
+            failure: toAppFailure(error, stackTrace),
+            onRetry: () => ref.invalidate(soundSettingsProvider),
+          ),
+          _ => const LoadingView(),
+        },
+      );
+    }
     final colors = context.winter;
     final text = Theme.of(context).textTheme;
-    final on = preferences.soundsEnabled;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(WinterSpacing.md),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: WinterLayout.contentMaxWidth,
+    final on = value.soundsEnabled;
+    // Phase 13D: the shared settings rows and section header; the words,
+    // keys, sets and behaviour are unchanged.
+    return WinterPageScaffold(
+      title: SoundCopy.title,
+      children: [
+        WinterCard(
+          padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
+          child: SettingsSwitchRow(
+            tileKey: const ValueKey('sound-switch'),
+            title: SoundCopy.switchTitle,
+            description: SoundCopy.switchSubtitle,
+            value: on,
+            onChanged: _setEnabled,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        const SizedBox(height: WinterSpacing.lg),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.xs),
+          child: SectionHeader(title: SoundCopy.heading.toUpperCase()),
+        ),
+        if (!on)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              WinterSpacing.xs,
+              WinterSpacing.xs,
+              WinterSpacing.xs,
+              0,
+            ),
+            child: Text(SoundCopy.turnOn, style: text.bodyMedium),
+          ),
+        const SizedBox(height: WinterSpacing.sm),
+        WinterCard(
+          padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
+          child: Semantics(
+            label: SoundCopy.heading,
+            child: RadioGroup<SoundTheme>(
+              groupValue: value.soundTheme,
+              onChanged: (theme) {
+                if (on && theme != null) unawaited(_choose(theme));
+              },
+              child: Column(
+                children: [
+                  for (final theme in SoundTheme.values)
+                    _ThemeRow(
+                      theme: theme,
+                      enabled: on,
+                      onPreview: () => _preview(theme, soundOrigin),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: WinterSpacing.md),
+        // E65 (class C): why a sound may not be heard.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: WinterSpacing.xs),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WinterCard(
-                padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
-                child: SwitchListTile(
-                  key: const ValueKey('sound-switch'),
-                  value: on,
-                  onChanged: _setEnabled,
-                  title: Text(SoundCopy.switchTitle, style: text.titleMedium),
-                  subtitle: const Text(SoundCopy.switchSubtitle),
-                ),
+              Icon(
+                Icons.do_not_disturb_on_outlined,
+                size: 20,
+                color: colors.textSecondary,
               ),
-              const SizedBox(height: WinterSpacing.lg),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: WinterSpacing.xs,
-                ),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    SoundCopy.heading.toUpperCase(),
-                    style: text.labelLarge?.copyWith(
-                      color: colors.accentSecondary,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                ),
-              ),
-              if (!on)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    WinterSpacing.xs,
-                    WinterSpacing.xs,
-                    WinterSpacing.xs,
-                    0,
-                  ),
-                  child: Text(SoundCopy.turnOn, style: text.bodyMedium),
-                ),
-              const SizedBox(height: WinterSpacing.sm),
-              WinterCard(
-                padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
-                child: Semantics(
-                  label: SoundCopy.heading,
-                  child: RadioGroup<SoundTheme>(
-                    groupValue: preferences.soundTheme,
-                    onChanged: (theme) {
-                      if (on && theme != null) unawaited(_choose(theme));
-                    },
-                    child: Column(
-                      children: [
-                        for (final theme in SoundTheme.values)
-                          _ThemeRow(
-                            theme: theme,
-                            enabled: on,
-                            onPreview: () => _preview(theme, soundOrigin),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: WinterSpacing.md),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: WinterSpacing.xs,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.do_not_disturb_on_outlined,
-                      size: 20,
-                      color: colors.textSecondary,
-                    ),
-                    const SizedBox(width: WinterSpacing.sm),
-                    Expanded(
-                      child: Text(SoundCopy.help, style: text.bodyMedium),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(width: WinterSpacing.sm),
+              Expanded(child: Text(SoundCopy.help, style: text.bodyMedium)),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -269,11 +226,11 @@ class _ThemeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final stacked = WinterLayout.isLargeText(context);
     final name = SoundCopy.name(theme);
-    final radio = RadioListTile<SoundTheme>(
-      key: ValueKey('sound-${theme.name}'),
+    final radio = SettingsRadioRow<SoundTheme>(
+      tileKey: ValueKey('sound-${theme.name}'),
       value: theme,
       enabled: enabled,
-      title: Text(name),
+      title: name,
     );
     // One node, "Play Ice Crystal", enabled or not: never merged into the
     // radio, and announced the same in both layouts.

@@ -27,6 +27,7 @@ import '../domain/feedback/completion_sound.dart';
 import '../domain/feedback/feedback_preferences.dart';
 import '../domain/focus_guard/focus_guard_background.dart';
 import '../domain/focus_guard/focus_guard_platform.dart';
+import '../domain/settings/system_settings.dart';
 import '../domain/focus_guard/focus_guard_service.dart';
 import '../domain/focus_guard/focus_guard_settings.dart';
 import '../domain/habit/habit_repository.dart';
@@ -241,6 +242,12 @@ final backupServiceProvider = Provider<BackupService>(
 /// elsewhere (iOS, tests) Focus Guard is unsupported and omitted.
 final focusGuardPlatformProvider = Provider<FocusGuardPlatform>(
   (ref) => const UnsupportedFocusGuardPlatform(),
+);
+
+/// NextRep's own pages in system settings (Phase 13D, J3 and J4):
+/// `main.dart` overrides it on Android; elsewhere nothing can be opened.
+final systemSettingsProvider = Provider<SystemSettings>(
+  (ref) => const UnsupportedSystemSettings(),
 );
 
 /// Focus Guard's periodic background check. `main.dart` overrides it on

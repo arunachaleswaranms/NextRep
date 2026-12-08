@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/app.dart';
@@ -80,7 +81,10 @@ Future<void> _shutDown(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
+/// Scrolls to [finder] if the screen's list hasn't built it yet (Phase
+/// 13D: Focus Guard's switch sits after its four steps), then taps it.
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) await showIn(tester, finder);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -101,14 +105,10 @@ Future<void> _resume(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Scrolls the screen's list until [finder] is built and visible.
+/// Scrolls the screen's list, either way, until [finder] is built and
+/// visible.
 Future<Finder> _seek(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    150,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.pumpAndSettle();
+  await showIn(tester, finder);
   return finder;
 }
 
@@ -245,7 +245,8 @@ void main() {
       expect(background.scheduled, isFalse);
 
       await openSettings(tester);
-      expect(find.text('FOCUS GUARD'), findsOneWidget);
+      // Phase 13D: the eyebrow repeated the title (class A, removed).
+      expect(find.text('FOCUS GUARD'), findsNothing);
       expect(
         find.text(
           'Focus Guard sends a gentle reminder when your selected apps '
@@ -254,22 +255,52 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('It does not block apps.'), findsOneWidget);
-      expect(tester.widget<Switch>(_switch).value, isFalse);
-      // Usage Access and apps are missing: it can't be switched on.
-      expect(tester.widget<Switch>(_switch).onChanged, isNull);
       expect(find.text('Not allowed'), findsOneWidget);
       expect(find.text('Allow Usage Access'), findsOneWidget);
+      // Usage Access and apps are missing: it can't be switched on, and the
+      // switch says exactly that (Phase 13D, J2).
+      await _seek(tester, _switch);
+      expect(tester.widget<Switch>(_switch).value, isFalse);
+      expect(tester.widget<Switch>(_switch).onChanged, isNull);
+      expect(
+        find.text(
+          'Allow Usage Access and choose at least one app to turn Focus '
+          'Guard on.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('60 min'), findsNothing); // shown as "1 h"
       expect(await _seek(tester, find.text('1 h')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.textContaining('around 15 minutes apart'),
-        200,
-        scrollable: find.byType(Scrollable).first,
+      // Phase 13D: the privacy sentence stays in the Usage Access step and
+      // J1's reliability line by the switch (class C); the "How it works"
+      // card moved to "About Focus Guard" (class B).
+      expect(
+        await _seek(
+          tester,
+          find.text(
+            "Today's usage is read from Android when needed. It is not "
+            'stored as usage history or sent anywhere.',
+          ),
+        ),
+        findsOneWidget,
       );
+      expect(
+        await _seek(
+          tester,
+          find.text('Checks run when Android allows; they can be delayed.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('How it works'), findsNothing);
+      expect(find.textContaining('force-stopped'), findsNothing);
+      await _tap(tester, find.byTooltip('About Focus Guard'));
+      expect(find.textContaining('about 15 minutes apart'), findsOneWidget);
       expect(
         find.textContaining('If NextRep is force-stopped, checks resume'),
         findsOneWidget,
       );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
       expect(platform.settingsOpened, 0);
       await _shutDown(tester);
     });
@@ -476,7 +507,12 @@ void main() {
         findsOneWidget,
       );
       await openSettings(tester);
-      expect(find.text('On, but paused: Usage Access is off.'), findsOneWidget);
+      expect(
+        await _seek(tester, find.text('On, but paused: Usage Access is off.')),
+        findsOneWidget,
+      );
+      // The step says what changed, in words.
+      expect(await _seek(tester, find.text('Not allowed')), findsOneWidget);
       await _shutDown(tester);
     });
   });
@@ -636,8 +672,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       await openSettings(tester);
+      // Phase 13D: the switch's reliability line, at the end of the screen
+      // where no system settings page can be opened (it was "How it
+      // works").
       await tester.scrollUntilVisible(
-        find.text('How it works'),
+        find.text(FocusGuardCopy.reliability),
         300,
         scrollable: find.byType(Scrollable).first,
       );
@@ -716,11 +755,13 @@ void main() {
       await _shutDown(tester);
     });
 
-    testWidgets('from Arc History, next to Data & Backup', (tester) async {
+    testWidgets('from Arc History, through Settings (Phase 13D)', (
+      tester,
+    ) async {
       await seed();
       await launch(tester);
       await _tap(tester, find.text('History'));
-      await _tap(tester, find.byTooltip('Focus Guard'));
+      await openFromSettings(tester, 'Focus Guard');
       expect(find.byType(FocusGuardSettingsScreen), findsOneWidget);
       await _shutDown(tester);
     });
@@ -731,8 +772,10 @@ void main() {
       await tester.pumpWidget(_app(db, clock));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('History'));
-      expect(find.byTooltip('Data & Backup'), findsOneWidget);
-      expect(find.byTooltip('Focus Guard'), findsNothing);
+      await openSettingsHub(tester);
+      await showIn(tester, find.text('Data & Backup'));
+      expect(find.text('Focus Guard'), findsNothing);
+      expect(find.text('FOCUS'), findsNothing);
       await _shutDown(tester);
     });
   });
