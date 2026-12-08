@@ -26,9 +26,13 @@ class ArcWidgetPresenterTest {
         val c = present(json())
         assertEquals(ArcWidgetState.ACTIVE, c.state)
         assertEquals("Day 18 of 92", c.title)
+        assertEquals("Day 18/92", c.titleCompact)
         assertEquals("4 of 6 habits today", c.detail)
-        assertEquals("4/6 today", c.detailShort)
+        assertEquals("4/6 habits today", c.detailMid)
+        assertEquals("4/6 habits", c.detailShort)
+        assertTrue(c.detailEssential)
         assertEquals("Tue 8 Dec", c.dateLabel)
+        assertEquals("8 Dec", c.dateShort)
         assertEquals(20, c.arcPercent)
         assertEquals("20% of Arc", c.arcPercentLabel)
         assertEquals(4, c.habitsDone)
@@ -88,6 +92,7 @@ class ArcWidgetPresenterTest {
         val none = present(json(days = oneDay(DaySpec(done = 0, total = 0))))
         assertEquals("No habits today", none.detail)
         assertEquals("No habits", none.detailShort)
+        assertTrue(none.detailEssential)
     }
 
     @Test

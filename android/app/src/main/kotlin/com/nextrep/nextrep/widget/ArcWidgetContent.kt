@@ -33,15 +33,29 @@ internal data class ArcWidgetContent(
     val state: ArcWidgetState,
     /** The main line: the canonical day title, or the state's message. */
     val title: String,
+    /**
+     * [title] where space is short: the same words with "Day 18 of 92"
+     * written "Day 18/92" (only when those are the entry's own numbers).
+     * Never another meaning.
+     */
+    val titleCompact: String = title,
     /** The habits line ("4 of 6 habits today") or the state's guidance. */
     val detail: String?,
-    /** [detail] for the narrow layout ("4/6 today"). */
-    val detailShort: String?,
+    /** [detail] a little shorter: "4/6 habits today". */
+    val detailMid: String? = detail,
+    /** [detail] at its shortest: "4/6 habits". */
+    val detailShort: String? = detailMid,
+    /**
+     * Whether [detail] is essential: today's counts, or the message that
+     * replaces them while they are uncertain. Essential rows are never
+     * dropped for a decoration; guidance ("Resume in NextRep") is optional.
+     */
+    val detailEssential: Boolean = false,
     /** "Minimum Day", "Perfect Day ✓", "Pause starts tomorrow", joined. */
     val badge: String?,
     /** "Tue 8 Dec", or "Last updated Tue 1 Dec" when stale; null without data. */
     val dateLabel: String?,
-    /** [dateLabel] where space is short: "Updated 1 Dec" when stale, else the same. */
+    /** [dateLabel] where space is short: "8 Dec", or "Updated 1 Dec" when stale. */
     val dateShort: String? = dateLabel,
     /** 0..100 for the Arc bar and "20% of Arc"; null when no bar applies. */
     val arcPercent: Int?,
@@ -61,6 +75,14 @@ internal object ArcWidgetPresenter {
     const val OPEN = "Open NextRep"
     const val OPEN_TO_UPDATE = "Open NextRep to update"
     const val NEEDS_UPDATE = "Open NextRep to finish updating"
+
+    // The same messages where a size at a large text scale can't hold them
+    // (13E2 review, F1; owner decision E2-G2): the action and the state
+    // kept, in fewer words. Used only when every roomier form fails.
+    const val OPEN_APP_TO_UPDATE = "Open app to update"
+    const val OPEN_APP = "Open app"
+    const val OUT_OF_DATE = "Out of date"
+    const val OPEN_APP_TO_FINISH = "Open app to finish updating"
     const val NO_ARC = "Start your Winter Arc"
     const val SETUP = "Your setup is saved"
     const val SETUP_HINT = "Open NextRep to start"
@@ -75,36 +97,62 @@ internal object ArcWidgetPresenter {
             is SnapshotRead.Valid -> read.snapshot
             else -> return message(ArcWidgetState.UNAVAILABLE, OPEN, null, null)
         }
-        if (snapshot.needsUpdate) return message(ArcWidgetState.NEEDS_UPDATE, NEEDS_UPDATE, null, null)
-        val stale = message(ArcWidgetState.STALE, OPEN_TO_UPDATE, null, "Last updated ${ArcDates.short(snapshot.generatedOn)}")
-            .copy(dateShort = "Updated ${ArcDates.dayMonth(snapshot.generatedOn)}")
+        if (snapshot.needsUpdate) {
+            return message(ArcWidgetState.NEEDS_UPDATE, NEEDS_UPDATE, null, null, compact = OPEN_APP_TO_FINISH)
+        }
+        // Stale: never a count, and a date that always says "updated", so it
+        // can't be taken for today's.
+        val stale = message(
+            ArcWidgetState.STALE,
+            OPEN_TO_UPDATE,
+            null,
+            "Last updated ${ArcDates.short(snapshot.generatedOn)}",
+            compact = OUT_OF_DATE,
+        ).copy(dateShort = "Updated ${ArcDates.dayMonth(snapshot.generatedOn)}")
         when (snapshot.home) {
-            ArcSnapshot.Home.NONE -> return if (snapshot.covers(today)) message(ArcWidgetState.NO_ARC, NO_ARC, null, ArcDates.short(today)) else stale
-            ArcSnapshot.Home.SETUP -> return if (snapshot.covers(today)) message(ArcWidgetState.SETUP, SETUP, SETUP_HINT, ArcDates.short(today)) else stale
+            ArcSnapshot.Home.NONE -> return if (snapshot.covers(today)) dated(ArcWidgetState.NO_ARC, NO_ARC, null, today) else stale
+            ArcSnapshot.Home.SETUP -> return if (snapshot.covers(today)) dated(ArcWidgetState.SETUP, SETUP, SETUP_HINT, today) else stale
             else -> Unit
         }
         // Today's entry by its date: never the first entry, never an
         // earlier render's "today". None → stale (rollback before
         // generatedOn, past the horizon, a time zone change).
         val day = snapshot.entryFor(today) ?: return stale
-        val date = ArcDates.short(day.date)
+        val date = day.date
         val arcPercent = if (day.dayNumber >= 1) percent(day.dayNumber, day.totalDays) else null
+        val compact = compactTitle(day)
         return when (day.state) {
             ArcSnapshot.State.IN_PROGRESS -> when {
                 day.hasCounts && marker.makesTodayUncertain -> counted(day, date, arcPercent, uncertain = true)
                 day.hasCounts -> counted(day, date, arcPercent, uncertain = false)
-                snapshot.home == ArcSnapshot.Home.ENDED -> message(ArcWidgetState.ENDED, day.title, ENDED_HINT, date)
-                snapshot.home == ArcSnapshot.Home.COMPLETED -> message(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent)
-                else -> message(ArcWidgetState.NOT_PARTICIPATING, day.title, OPEN, date, arcPercent)
+                snapshot.home == ArcSnapshot.Home.ENDED -> dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact)
+                snapshot.home == ArcSnapshot.Home.COMPLETED ->
+                    dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact)
+                else -> dated(ArcWidgetState.NOT_PARTICIPATING, day.title, OPEN, date, arcPercent, compact)
             }
-            ArcSnapshot.State.PAUSED -> message(ArcWidgetState.PAUSED, day.title, PAUSED_HINT, date, arcPercent)
-            ArcSnapshot.State.NOT_STARTED -> message(ArcWidgetState.NOT_STARTED, day.title, null, date)
-            ArcSnapshot.State.FINISHED -> message(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent)
-            ArcSnapshot.State.ENDED -> message(ArcWidgetState.ENDED, day.title, ENDED_HINT, date)
+            ArcSnapshot.State.PAUSED -> dated(ArcWidgetState.PAUSED, day.title, PAUSED_HINT, date, arcPercent, compact)
+            ArcSnapshot.State.NOT_STARTED -> dated(ArcWidgetState.NOT_STARTED, day.title, null, date, compact = compact)
+            ArcSnapshot.State.FINISHED -> dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact)
+            ArcSnapshot.State.ENDED -> dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact)
         }
     }
 
-    private fun counted(day: ArcSnapshot.Day, date: String, arcPercent: Int?, uncertain: Boolean): ArcWidgetContent {
+    /**
+     * The canonical title with its "Day N of T" written "Day N/T", when
+     * N and T are the entry's own day number and total: "Day 18/92",
+     * "Paused after Day 18/92", "Ended early · Day 40/92". Any other title
+     * is kept as it is. A change of notation, never of meaning.
+     */
+    fun compactTitle(day: ArcSnapshot.Day): String {
+        val words = "Day ${day.dayNumber} of ${day.totalDays}"
+        return if (day.dayNumber >= 1 && day.title.contains(words)) {
+            day.title.replace(words, "Day ${day.dayNumber}/${day.totalDays}")
+        } else {
+            day.title
+        }
+    }
+
+    private fun counted(day: ArcSnapshot.Day, date: LocalDate, arcPercent: Int?, uncertain: Boolean): ArcWidgetContent {
         val done = day.habitsDone!!
         val total = day.habitsTotal!!
         val badges = buildList {
@@ -124,25 +172,46 @@ internal object ArcWidgetPresenter {
             total == 0 -> "No habits today"
             else -> "$done of $total habits today"
         }
+        val mid = when {
+            uncertain -> OPEN_APP_TO_UPDATE
+            total == 0 -> "No habits today"
+            else -> "$done/$total habits today"
+        }
         val short = when {
-            uncertain -> OPEN_TO_UPDATE
+            uncertain -> OPEN_APP
             total == 0 -> "No habits"
-            else -> "$done/$total today"
+            else -> "$done/$total habits"
         }
         val badge = badges.joinToString(" · ").ifEmpty { null }
+        val dateLabel = ArcDates.short(date)
         return ArcWidgetContent(
             state = state,
             title = day.title,
+            titleCompact = compactTitle(day),
             detail = detail,
+            detailMid = mid,
             detailShort = short,
+            detailEssential = true,
             badge = badge,
-            dateLabel = date,
+            dateLabel = dateLabel,
+            dateShort = ArcDates.dayMonth(date),
             arcPercent = arcPercent,
             habitsDone = if (uncertain) null else done,
             habitsTotal = if (uncertain) null else total,
-            contentDescription = describe(day.title, date, arcPercent, detail, badge),
+            contentDescription = describe(day.title, dateLabel, arcPercent, detail, badge),
         )
     }
+
+    /** A state's message, dated [date]. */
+    private fun dated(
+        state: ArcWidgetState,
+        title: String,
+        detail: String?,
+        date: LocalDate,
+        arcPercent: Int? = null,
+        compact: String = title,
+    ) = message(state, title, detail, ArcDates.short(date), arcPercent, compact)
+        .copy(dateShort = ArcDates.dayMonth(date))
 
     private fun message(
         state: ArcWidgetState,
@@ -150,11 +219,12 @@ internal object ArcWidgetPresenter {
         detail: String?,
         dateLabel: String?,
         arcPercent: Int? = null,
+        compact: String = title,
     ) = ArcWidgetContent(
         state = state,
         title = title,
+        titleCompact = compact,
         detail = detail,
-        detailShort = detail,
         badge = null,
         dateLabel = dateLabel,
         arcPercent = arcPercent,

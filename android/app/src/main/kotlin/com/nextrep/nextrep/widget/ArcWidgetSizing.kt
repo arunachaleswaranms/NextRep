@@ -1,5 +1,8 @@
 package com.nextrep.nextrep.widget
 
+import kotlin.math.max
+import kotlin.math.min
+
 /** The size buckets of ANDROID_WIDGET_SPEC § 4.2. */
 internal enum class ArcLayout {
     /** About 2 × 1. */
@@ -13,211 +16,418 @@ internal enum class ArcLayout {
 }
 
 /**
- * Which rows a render includes, fitted to the size and the current text
- * scale. The system text scale is never reduced: rows are hidden instead,
- * never drawn clipped. Heights and widths are estimated from the text
- * sizes, conservatively.
- *
- * In priority order:
- *
- * 1. The date (its own row when narrow, the title's row when wide, the
- *    header when large; up to three lines, or its short form "Updated
- *    1 Dec" when the full "Last updated Tue 1 Dec" would crowd out the
- *    title): every render is visibly dated (ANDROID_WIDGET_SPEC § 4.4),
- *    always.
- * 2. The title's first line (the day line or the state's message). Only
- *    when it and the date can't both fit (a 2 × 1 at 200 % text, a stale
- *    date) is the title left out rather than drawn clipped.
- * 3. The title's further lines (up to three in all), if it needs them.
- * 4. The detail (today's habits or the state's guidance).
- * 5. Then, only if 2–4 are shown where needed and while they fit, the
- *    badge line (Minimum Day, Perfect Day, a scheduled pause; two lines
- *    if it needs them), the Arc row (bar and "20% of Arc") and the habits
- *    bar; once one is dropped, so is every row after it.
- *
- * Only very large text in the smallest sizes leaves out the title, its
- * second line or the detail (a 2 × 1 at 200 %): the spoken summary still
- * says them ([ArcWidgetPresenter.spoken]).
+ * How text measures where the widget is drawn. In the app it is the
+ * device's own font at the current text scale ([AndroidTextMetrics]); the
+ * JVM tests use Roboto's advance widths at a given linear scale. Every
+ * size is in dp, with the user's text scale already applied: nothing here
+ * ever reduces it.
+ */
+internal interface TextMetrics {
+    /** The width of [text] on one line at [sp]. */
+    fun width(text: String, sp: Float, bold: Boolean): Float
+
+    /** The height of a one-line TextView at [sp], font padding included (as the layouts draw it). */
+    fun lineHeight(sp: Float): Float
+
+    /** What each further line of the same TextView adds. */
+    fun lineStep(sp: Float): Float
+}
+
+/** How a render words one row, from its full form to its most compact. */
+internal enum class Wording { FULL, MID, SHORT }
+
+/**
+ * One way of drawing the widget: type sizes, padding, the mark, and the
+ * wording of each row. [ArcWidgetSizing.styles] lists them from the
+ * roomiest to the most compact.
+ */
+internal data class ArcStyle(
+    val titleSp: Float,
+    val detailSp: Float,
+    /**
+     * The compact layout (res/layout/arc_widget_compact.xml): the rows
+     * stacked with no mark, no font padding and no gaps, and padding
+     * 10 × 4 dp instead of 14 × 12 dp.
+     */
+    val compact: Boolean,
+    val title: Wording,
+    val detail: Wording,
+    val date: Wording,
+)
+
+/**
+ * What a render shows, fitted to its size and the device's text scale.
+ * Rows are hidden, never drawn clipped: every shown row has room for all
+ * its lines ([titleLines] and so on), so no TextView needs to ellipsize.
  */
 internal data class ArcFit(
     val layout: ArcLayout,
-    /** False only when the title and the date can't both fit: the date wins. */
+    val style: ArcStyle,
+    /**
+     * Every essential row is shown in full: the date, the title (the Arc
+     * day, or the state's message) and, where the state has them, today's
+     * counts or the message that replaces them. False only where a size
+     * can't hold them even in the most compact style (docs/PHASE_13E2.md,
+     * independent-review corrections, F1).
+     */
+    val complete: Boolean,
+    val title: String,
     val showTitle: Boolean,
     val titleLines: Int,
+    val detail: String?,
     val showDetail: Boolean,
-    /** The detail's short form ("4/6 today"): always when narrow, else when the long one would be cut. */
-    val shortDetail: Boolean,
+    val detailLines: Int,
+    val date: String?,
     val showDate: Boolean,
-    /** The date's short form ([ArcWidgetContent.dateShort]) where the full one doesn't fit well. */
-    val shortDate: Boolean,
-    /** 1–3: a long date ("Last updated Tue 1 Dec") may wrap when narrow or large. */
+    /** 1–3. */
     val dateLines: Int,
-    /** The "NextRep" word beside the mark in the large layout's header (the date there always shows). */
+    val showMark: Boolean,
+    /** The "NextRep" word beside the mark in the large layout's header. */
     val showWordmark: Boolean,
     val showArcRow: Boolean,
     val showArcBar: Boolean,
     val showHabitsBar: Boolean,
     val showBadge: Boolean,
-    /** 1 or 2, like [dateLines]. */
+    /** 1–3. */
     val badgeLines: Int,
-)
+) {
+    val compactPadding get() = style.compact
+    val titleSp get() = style.titleSp
+    val detailSp get() = style.detailSp
+}
 
+/**
+ * Fits the Arc Progress widget to its size at the device's text scale
+ * (ANDROID_WIDGET_SPEC § 4.2, A11), essential information first.
+ *
+ * Priority, highest first:
+ *
+ * 1. The date: never hidden while the content has one (every render is
+ *    visibly dated).
+ * 2. The title: the Arc day and its total ("Day 18 of 92"), or the
+ *    state's message ("Open NextRep to update", "Paused after Day 12 of
+ *    92").
+ * 3. Today's habit counts ("4 of 6 habits today"), or the message that
+ *    replaces them while they are uncertain.
+ * 4. State indicators: guidance ("Resume in NextRep") and the badge
+ *    (Minimum Day, Perfect Day, a scheduled pause).
+ * 5. Decoration: the Arc bar with "20% of Arc", the habits bar and the
+ *    "NextRep" wordmark.
+ *
+ * To keep 1–3 whole, decoration and space go first: the [styles] are
+ * tried in order, roomiest first. Each gives up something before meaning:
+ * padding and the mark; then shorter forms of the same words ("4 of 6
+ * habits today" → "4/6 habits today" → "4/6 habits", "Tue 8 Dec" → "8
+ * Dec", "Day 18 of 92" → "Day 18/92"); then the title's type, a step at a
+ * time, down to the 12 sp the date already uses. The user's text scale
+ * applies to every size and is never reduced. The first style whose
+ * essentials all fit is used, and 4–5 are added in order while they fit;
+ * once one doesn't, nothing after it is shown.
+ *
+ * If no style fits (a size too small for the essentials at that text
+ * scale), the most compact style shows what fits, in priority order, and
+ * the fit is marked incomplete. Nothing is ever drawn clipped.
+ */
 internal object ArcWidgetSizing {
     /**
      * Widths at or above this are wide; heights at or above [TALL_DP]
      * large. One row is up to about 110 dp tall (a Pixel 2 × 1 or 4 × 1
-     * reports about 100–105 dp), two rows from about 110 dp on dense grids
-     * to about 220 dp on Pixel: one row is never large, so it keeps the
-     * Arc bar beside the title row instead of a header.
+     * reports about 95–105 dp), two rows from about 110 dp on dense grids
+     * to about 220 dp on Pixel: one row is never large.
      */
-    const val WIDE_DP = 180
-    const val TALL_DP = 120
+    const val WIDE_DP = 180f
+    const val TALL_DP = 120f
 
-    // Text sizes in sp, as in the layouts (res/layout/arc_widget_*.xml).
+    // Base text sizes in sp, as in the layouts (res/layout/arc_widget_*.xml).
     const val TITLE_SP_NARROW = 14f
     const val TITLE_SP_WIDE = 15f
     const val TITLE_SP_LARGE = 19f
     const val DETAIL_SP = 13f
     const val SMALL_SP = 12f
 
-    private const val PADDING_DP = 24f // 12 dp top and bottom
-    private const val HORIZONTAL_PADDING_DP = 28f // 14 dp each side
-    private const val LINE = 1.25f // line height per text size
-    private const val CHAR_WIDTH = 0.56f // average glyph width per text size (bold, conservative)
-    private const val REGULAR_CHAR_WIDTH = 0.5f // the same for regular weight (measured ≈ 0.46–0.5)
-    private const val BAR_DP = 10f // 6 dp bar + 4 dp gap
-    private const val GAP_DP = 3f
-    private const val MARK_DP = 18f
+    /** The title's type steps below a layout's base size; never below [SMALL_SP]. */
+    val TITLE_STEPS = listOf(17f, 15f, 14f, 13f, 12f)
 
-    fun bucket(widthDp: Int, heightDp: Int): ArcLayout = when {
+    const val PADDING_H_DP = 14f
+    const val PADDING_V_DP = 12f
+    const val COMPACT_PADDING_H_DP = 10f
+    const val COMPACT_PADDING_V_DP = 4f
+    private const val GAP_DP = 3f // a row's top margin
+    private const val BAR_DP = 10f // a 6 dp bar and its 4 dp margin
+    private const val PROGRESS_DP = 6f
+    private const val NARROW_MARK_DP = 18f // 14 dp and its 4 dp margin
+    private const val WIDE_MARK_DP = 22f // 16 dp and its 6 dp margin
+    private const val LARGE_MARK_DP = 18f
+    private const val DATE_GAP_DP = 8f // the date's start margin beside the title or the mark
+    private const val WORDMARK_GAP_DP = 6f
+    private const val MIN_TITLE_ROOM_DP = 40f
+
+    /** Measured text must fit with this much to spare (rounding, kerning). */
+    private const val SLACK = 1.02f
+
+    private const val MAX_TITLE_LINES = 3
+    private const val MAX_DETAIL_LINES = 2
+    private const val MAX_DATE_LINES = 3
+    private const val MAX_BADGE_LINES = 2
+
+    fun bucket(widthDp: Float, heightDp: Float): ArcLayout = when {
         heightDp >= TALL_DP -> ArcLayout.LARGE
         widthDp >= WIDE_DP -> ArcLayout.WIDE
         else -> ArcLayout.NARROW
     }
 
-    fun fit(content: ArcWidgetContent, widthDp: Int, heightDp: Int, fontScale: Float): ArcFit {
-        val layout = bucket(widthDp, heightDp)
-        val scale = fontScale.coerceAtLeast(0.5f)
-        fun line(sp: Float) = sp * scale * LINE
-        fun textWidth(text: String?, sp: Float) = (text?.length ?: 0) * sp * scale * CHAR_WIDTH
-        val titleSp = when (layout) {
-            ArcLayout.NARROW -> TITLE_SP_NARROW
-            ArcLayout.WIDE -> TITLE_SP_WIDE
-            ArcLayout.LARGE -> TITLE_SP_LARGE
-        }
-        fun regularWidth(text: String?, sp: Float) = (text?.length ?: 0) * sp * scale * REGULAR_CHAR_WIDTH
+    fun baseTitleSp(layout: ArcLayout) = when (layout) {
+        ArcLayout.NARROW -> TITLE_SP_NARROW
+        ArcLayout.WIDE -> TITLE_SP_WIDE
+        ArcLayout.LARGE -> TITLE_SP_LARGE
+    }
 
-        /** Lines [text] takes when wrapped at word breaks in [room] dp (estimated; [bold] for titles). */
-        fun wrappedLines(text: String?, sp: Float, room: Float, bold: Boolean = false): Int {
-            if (text.isNullOrEmpty()) return 1
-            fun width(s: String) = if (bold) textWidth(s, sp) else regularWidth(s, sp)
-            var lines = 1
-            var width = 0f
-            for (word in text.split(' ')) {
-                val w = width(word)
-                val next = if (width == 0f) w else width + width(" ") + w
-                if (next <= room || width == 0f) {
-                    width = next
+    /** The styles a layout tries, roomiest first (see the object's comment). */
+    fun styles(layout: ArcLayout): List<ArcStyle> {
+        val base = baseTitleSp(layout)
+        val full = Wording.FULL
+        val short = Wording.SHORT
+        return buildList {
+            add(ArcStyle(base, DETAIL_SP, compact = false, full, full, full))
+            add(ArcStyle(base, DETAIL_SP, compact = true, full, full, full))
+            add(ArcStyle(base, DETAIL_SP, compact = true, full, Wording.MID, full))
+            add(ArcStyle(base, DETAIL_SP, compact = true, full, short, full))
+            add(ArcStyle(base, DETAIL_SP, compact = true, full, short, short))
+            add(ArcStyle(base, DETAIL_SP, compact = true, short, short, short))
+            for (sp in TITLE_STEPS) {
+                if (sp < base) add(ArcStyle(sp, min(DETAIL_SP, sp), compact = true, short, short, short))
+            }
+        }
+    }
+
+    fun fit(content: ArcWidgetContent, widthDp: Float, heightDp: Float, metrics: TextMetrics): ArcFit {
+        val layout = bucket(widthDp, heightDp)
+        val styles = styles(layout)
+        for (style in styles) {
+            var best = Placement(content, layout, style, widthDp, heightDp, metrics).complete() ?: continue
+            // A style is reached by shortening every wording before the type
+            // steps down; where the room was height, not width, give each
+            // row its full wording back if it still fits (date, title, then
+            // detail).
+            for (fuller in listOf(
+                { s: ArcStyle -> s.copy(date = Wording.FULL) },
+                { s: ArcStyle -> s.copy(title = Wording.FULL) },
+                { s: ArcStyle -> s.copy(detail = Wording.MID) },
+                { s: ArcStyle -> s.copy(detail = Wording.FULL) },
+            )) {
+                val candidate = fuller(best.style)
+                if (candidate == best.style) continue
+                Placement(content, layout, candidate, widthDp, heightDp, metrics).complete()?.let { best = it }
+            }
+            return best
+        }
+        return Placement(content, layout, styles.last(), widthDp, heightDp, metrics).bestEffort()
+    }
+
+    /** One style tried at one size. */
+    private class Placement(
+        val content: ArcWidgetContent,
+        val layout: ArcLayout,
+        val style: ArcStyle,
+        widthDp: Float,
+        heightDp: Float,
+        val m: TextMetrics,
+    ) {
+        val inner = widthDp - 2 * (if (style.compact) COMPACT_PADDING_H_DP else PADDING_H_DP)
+        val room = heightDp - 2 * (if (style.compact) COMPACT_PADDING_V_DP else PADDING_V_DP)
+
+        /** The compact layout: rows stacked, no mark, no font padding, no gaps. */
+        val stack = style.compact
+        val mark = !stack
+        val gap = if (stack) 0f else GAP_DP
+        val large = layout == ArcLayout.LARGE
+        val maxTitleLines = if (large) MAX_TITLE_LINES + 1 else MAX_TITLE_LINES
+        val maxDetailLines = if (large) MAX_DETAIL_LINES + 1 else MAX_DETAIL_LINES
+        val maxBadgeLines = if (large) MAX_BADGE_LINES + 1 else MAX_BADGE_LINES
+
+        val title = if (style.title == Wording.FULL) content.title else content.titleCompact
+        val detail = when (style.detail) {
+            Wording.FULL -> content.detail
+            Wording.MID -> content.detailMid
+            Wording.SHORT -> content.detailShort
+        }
+        val date = if (style.date == Wording.FULL) content.dateLabel else content.dateShort
+
+        /** A TextView of [lines] lines at [sp]: with font padding, or without it in the compact layout. */
+        fun height(lines: Int, sp: Float) =
+            if (stack) lines * m.lineStep(sp) else m.lineHeight(sp) + (lines - 1) * m.lineStep(sp)
+
+        /**
+         * The lines [text] takes wrapped at spaces in [width] dp, as a
+         * TextView wraps it; null if one word alone is wider, or it needs
+         * more than [maxLines].
+         */
+        fun lines(text: String, sp: Float, bold: Boolean, width: Float, maxLines: Int): Int? {
+            fun fits(s: String) = m.width(s, sp, bold) * SLACK <= width
+            var count = 1
+            var line = ""
+            for (word in text.split(' ').filter { it.isNotEmpty() }) {
+                if (!fits(word)) return null
+                val joined = if (line.isEmpty()) word else "$line $word"
+                if (fits(joined)) {
+                    line = joined
                 } else {
-                    lines++
-                    width = w
+                    count++
+                    line = word
                 }
             }
-            return lines
+            return count.takeIf { it <= maxLines }
         }
-        val inner = widthDp - HORIZONTAL_PADDING_DP
-        val height = heightDp.toFloat()
-        val hasDate = content.dateLabel != null
-        val shortDetail = layout == ArcLayout.NARROW || regularWidth(content.detail, DETAIL_SP) > inner
 
-        // 1. The date, always: the full label, or its short form
-        // ("Updated 1 Dec") where the full one would crowd out the title or
-        // not fit at all.
-        class DateFit(val text: String?) {
-            val wordmark = layout == ArcLayout.LARGE &&
-                textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + regularWidth(text, SMALL_SP) + MARK_DP + 16f <= inner
-            val room = when (layout) {
-                ArcLayout.NARROW -> inner
-                ArcLayout.WIDE -> Float.MAX_VALUE // on the title's row, beside it
-                ArcLayout.LARGE -> inner - MARK_DP - 8f - if (wordmark) textWidth(ArcWidgetPresenter.BRAND, SMALL_SP) + 8f else 0f
-            }
-            val lines = if (layout == ArcLayout.WIDE) 1 else wrappedLines(text, SMALL_SP, room).coerceAtMost(3)
-            val extent = when (layout) {
-                ArcLayout.NARROW -> if (text != null) GAP_DP + line(SMALL_SP) * lines else 0f
-                ArcLayout.WIDE -> 0f
-                ArcLayout.LARGE -> maxOf(line(SMALL_SP) * lines, MARK_DP) + GAP_DP
-            }
-            val leavesTitle get() = PADDING_DP + extent + line(titleSp) <= heightDp
-            val fits get() = PADDING_DP + extent <= heightDp
-        }
-        val full = DateFit(content.dateLabel)
-        val date = if (
-            content.dateShort != content.dateLabel && !full.leavesTitle &&
-            DateFit(content.dateShort).let { it.leavesTitle || (it.fits && !full.fits) }
-        ) {
-            DateFit(content.dateShort)
-        } else {
-            full
-        }
-        val shortDate = date !== full
-        val showWordmark = date.wordmark
-        val dateLines = date.lines
-        val titleRoom = when (layout) {
-            ArcLayout.WIDE -> inner - MARK_DP - if (hasDate) regularWidth(date.text, SMALL_SP) + 8f else 0f
+        // Where the date goes: its own row (narrow, compact), beside the
+        // title on one line (wide), or in the header beside the mark (large).
+        val dateBeside = layout == ArcLayout.WIDE && !stack
+        val dateInHeader = large && !stack
+        val dateWidth = date?.let { m.width(it, SMALL_SP, false) * SLACK } ?: 0f
+        val headerDateRoom = inner - (if (mark) LARGE_MARK_DP + DATE_GAP_DP else 0f)
+        val titleRoom = when {
+            stack -> inner
+            layout == ArcLayout.NARROW -> inner - NARROW_MARK_DP
+            dateBeside -> inner - WIDE_MARK_DP - (if (date != null) dateWidth + DATE_GAP_DP else 0f)
             else -> inner
-        }.coerceAtLeast(40f)
-        var used = PADDING_DP + date.extent
-
-        // 2. The title's first line.
-        val showTitle = !hasDate || used + line(titleSp) <= height
-        if (showTitle) used += line(titleSp)
-
-        // 3. The title's further lines.
-        val titleWants = wrappedLines(content.title, titleSp, titleRoom, bold = true).coerceAtMost(3)
-        var titleLines = 1
-        while (showTitle && titleLines < titleWants && used + line(titleSp) <= height) {
-            titleLines++
-            used += line(titleSp)
         }
 
-        // 4. The detail.
-        val detailHeight = GAP_DP + line(DETAIL_SP)
-        val showDetail = showTitle && content.detail != null && used + detailHeight <= height
-        if (showDetail) used += detailHeight
-
-        // 5. Optional rows in priority order; once one doesn't fit, none
-        // after it is shown (a later, smaller row never jumps a dropped
-        // one), and none at all once a title line or the detail is cut.
-        var room = showTitle && titleLines == titleWants && showDetail == (content.detail != null)
-        fun take(extra: Float): Boolean {
-            room = room && used + extra <= height
-            if (room) used += extra
-            return room
+        val dateLines: Int? = when {
+            date == null -> 0
+            dateBeside -> 1
+            dateInHeader -> lines(date, SMALL_SP, false, headerDateRoom, MAX_DATE_LINES)
+            else -> lines(date, SMALL_SP, false, inner, MAX_DATE_LINES)
         }
-        // The badge carries meaning (Minimum Day, Perfect Day, a scheduled
-        // pause), so it comes before any decoration.
-        val badgeLines = wrappedLines(content.badge, SMALL_SP, inner).coerceAtMost(2)
-        val showBadge = content.badge != null && take(GAP_DP + line(SMALL_SP) * badgeLines)
-        val arcRowHeight = if (layout == ArcLayout.NARROW) BAR_DP else GAP_DP + maxOf(line(SMALL_SP), BAR_DP)
-        val showArcBar = content.arcPercent != null && take(arcRowHeight)
-        val showArcRow = showArcBar && layout != ArcLayout.NARROW
-        val hasHabits = content.habitsDone != null && (content.habitsTotal ?: 0) > 0
-        val showHabitsBar = hasHabits && layout == ArcLayout.LARGE && take(BAR_DP)
-        return ArcFit(
-            layout = layout,
-            showTitle = showTitle,
-            titleLines = titleLines,
-            showDetail = showDetail,
-            shortDetail = shortDetail,
-            showDate = hasDate,
-            shortDate = shortDate,
-            dateLines = dateLines,
-            showWordmark = showWordmark,
-            showArcRow = showArcRow,
-            showArcBar = showArcBar,
-            showHabitsBar = showHabitsBar,
-            showBadge = showBadge,
-            badgeLines = badgeLines,
-        )
+        val titleLines: Int? =
+            if (titleRoom < MIN_TITLE_ROOM_DP) null else lines(title, style.titleSp, true, titleRoom, maxTitleLines)
+        val detailLines: Int? = detail?.let { lines(it, style.detailSp, false, inner, maxDetailLines) }
+
+        /** The title's block: its row (with the mark, and the date when wide), or below the header (large). */
+        fun titleBlock(lines: Int) = when {
+            stack -> height(lines, style.titleSp)
+            layout == ArcLayout.NARROW -> max(height(lines, style.titleSp), 14f)
+            dateBeside -> maxOf(height(lines, style.titleSp), if (date != null) height(1, SMALL_SP) else 0f, 16f)
+            else -> GAP_DP + height(lines, style.titleSp)
+        }
+
+        /** The date's own row (narrow, compact) or the header (large); none when it is beside the title. */
+        fun dateBlock(lines: Int) = when {
+            dateBeside -> 0f
+            dateInHeader -> max(18f, if (date == null) 0f else height(lines, SMALL_SP))
+            date == null -> 0f
+            else -> gap + height(lines, SMALL_SP)
+        }
+
+        fun detailBlock(lines: Int) = gap + height(lines, style.detailSp)
+
+        val essentialDetail = content.detailEssential && detail != null
+
+        /** Every essential whole, then the optional rows that fit; null if the essentials don't fit. */
+        fun complete(): ArcFit? {
+            val dLines = dateLines ?: return null
+            val tLines = titleLines ?: return null
+            var used = dateBlock(dLines) + titleBlock(tLines)
+            if (essentialDetail) used += detailBlock(detailLines ?: return null)
+            if (used > room) return null
+            return withOptionals(used, dLines, tLines)
+        }
+
+        private fun withOptionals(start: Float, dLines: Int, tLines: Int): ArcFit {
+            var used = start
+            var open = true
+            fun take(extra: Float?): Boolean {
+                open = open && extra != null && used + extra <= room
+                if (open) used += extra!!
+                return open
+            }
+            // 4. State indicators: guidance, then the badge.
+            val hint = !essentialDetail && detail != null && take(detailLines?.let(::detailBlock))
+            val badgeLines = content.badge?.let { lines(it, SMALL_SP, false, inner, maxBadgeLines) }
+            val showBadge = content.badge != null && take(badgeLines?.let { gap + height(it, SMALL_SP) })
+            // 5. Decoration. The compact and narrow layouts draw the Arc bar
+            // alone, the others with "20% of Arc" beside it.
+            val barAlone = stack || layout == ArcLayout.NARROW
+            val arcRow = if (barAlone) BAR_DP else GAP_DP + max(height(1, SMALL_SP), PROGRESS_DP)
+            val showArcBar = content.arcPercent != null && take(arcRow)
+            val hasHabits = content.habitsDone != null && (content.habitsTotal ?: 0) > 0
+            val showHabitsBar = hasHabits && dateInHeader && take(BAR_DP)
+            // The wordmark shares the header's row: it never pushes the date
+            // onto another line, and when it is taller than the header
+            // (no date, only the mark) the difference must fit too.
+            val wordmark = dateInHeader && open && (
+                date == null || lines(
+                    date,
+                    SMALL_SP,
+                    false,
+                    headerDateRoom - m.width(ArcWidgetPresenter.BRAND, SMALL_SP, true) * SLACK - WORDMARK_GAP_DP,
+                    MAX_DATE_LINES,
+                ) == dLines
+                ) && take(max(0f, height(1, SMALL_SP) - dateBlock(dLines)))
+            return ArcFit(
+                layout = layout,
+                style = style,
+                complete = true,
+                title = title,
+                showTitle = true,
+                titleLines = tLines,
+                detail = detail,
+                showDetail = essentialDetail || hint,
+                detailLines = detailLines ?: 1,
+                date = date,
+                showDate = date != null,
+                dateLines = dLines.coerceAtLeast(1),
+                showMark = mark,
+                showWordmark = wordmark,
+                showArcRow = showArcBar && !barAlone,
+                showArcBar = showArcBar,
+                showHabitsBar = showHabitsBar,
+                showBadge = showBadge,
+                badgeLines = badgeLines ?: 1,
+            )
+        }
+
+        /**
+         * Not even the most compact style holds every essential: show what
+         * fits, in priority order (the date, then the title, then the
+         * counts), each row whole or not at all.
+         */
+        fun bestEffort(): ArcFit {
+            var used = 0f
+            val dLines = dateLines
+            val wide = dateBeside
+            val showDate = date != null && dLines != null && if (wide) {
+                dateWidth <= inner && height(1, SMALL_SP) <= room
+            } else {
+                dateBlock(dLines) <= room
+            }
+            if (showDate && !wide) used += dateBlock(dLines!!)
+            val tLines = titleLines
+            val showTitle = tLines != null && used + titleBlock(tLines) <= room
+            if (showTitle) used += titleBlock(tLines!!)
+            // Wide: without its title, the row is the date's height.
+            if (wide && showDate && !showTitle) used += height(1, SMALL_SP)
+            val showDetail = showTitle && essentialDetail && detailLines != null && used + detailBlock(detailLines) <= room
+            return ArcFit(
+                layout = layout,
+                style = style,
+                complete = false,
+                title = title,
+                showTitle = showTitle,
+                titleLines = tLines ?: 1,
+                detail = detail,
+                showDetail = showDetail,
+                detailLines = detailLines ?: 1,
+                date = date,
+                showDate = showDate,
+                dateLines = (dLines ?: 1).coerceAtLeast(1),
+                showMark = false,
+                showWordmark = false,
+                showArcRow = false,
+                showArcBar = false,
+                showHabitsBar = false,
+                showBadge = false,
+                badgeLines = 1,
+            )
+        }
     }
 }
