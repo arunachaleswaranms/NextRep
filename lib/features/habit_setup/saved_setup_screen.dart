@@ -17,16 +17,15 @@ import 'cancel_setup.dart';
 import 'habit_setup_controller.dart';
 import 'setup_labels.dart';
 import 'setup_navigation.dart';
-import 'widgets/start_button.dart';
 
 /// The saved-setup hub (`/setup/saved`): the home of an arc in setup. The
 /// app opens here whenever a setup exists (launch, process death, a
 /// restore), and Save for Later lands here.
 ///
-/// Reads only. Start Challenge opens Review Setup (it never starts the
-/// arc itself), Review Setup opens the same review, Continue Editing opens
-/// Habit Setup over the hub. Cancel Setup is the editor's own dialog and
-/// deletion. System back leaves the app.
+/// Reads only. Review & Start opens Review Setup (it never starts the arc
+/// itself: only Confirm & Start does); Continue Editing opens Habit Setup
+/// over the hub. Cancel Setup is the editor's own dialog and deletion.
+/// System back leaves the app.
 class SavedSetupScreen extends ConsumerStatefulWidget {
   const SavedSetupScreen({super.key});
 
@@ -95,18 +94,56 @@ class _Hub extends ConsumerWidget {
     void edit() => context.push(AppRoutes.habitSetup);
     void review() => context.push(AppRoutes.reviewSetup);
 
-    final start = StartButton(
-      label: SetupLabels.startChallenge,
-      blocked: SetupLabels.blocked(setup),
-      onPressed: review,
-    );
-    final reviewButton = SizedBox(
-      width: double.infinity,
-      child: OutlinedButton(
-        onPressed: reviewable ? review : null,
-        child: const Text(SetupLabels.reviewSetup),
-      ),
-    );
+    // One action leads to Review Setup (Phase 13C; previously Start
+    // Challenge and Review Setup both did). Unavailable only once the
+    // season has ended. Why the Arc can't start yet is said once (C4):
+    // the season's reasons are already the hub's statement above
+    // ([SetupLabels.whenItStarts]); "turn one on" is said under the button.
+    final blocked = SetupLabels.blocked(setup);
+    final saidAbove =
+        setup.blocker == SetupBlocker.seasonNotStarted ||
+        setup.blocker == SetupBlocker.seasonEnded;
+    final Widget reviewAndStart = empty
+        ? SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: reviewable ? review : null,
+              child: const Text(SetupLabels.reviewAndStart),
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (reviewable)
+                PrimaryButton(
+                  label: SetupLabels.reviewAndStart,
+                  onPressed: review,
+                )
+              else
+                Semantics(
+                  button: true,
+                  enabled: false,
+                  label: SetupLabels.unavailable(
+                    SetupLabels.reviewAndStart,
+                    blocked ?? SetupLabels.seasonEnded,
+                  ),
+                  excludeSemantics: true,
+                  child: const PrimaryButton(
+                    label: SetupLabels.reviewAndStart,
+                    onPressed: null,
+                  ),
+                ),
+              if (blocked != null && !saidAbove)
+                Padding(
+                  padding: const EdgeInsets.only(top: WinterSpacing.xs),
+                  child: Text(
+                    blocked,
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall,
+                  ),
+                ),
+            ],
+          );
     final continueEditing = empty
         ? PrimaryButton(label: SetupLabels.continueEditing, onPressed: edit)
         : SizedBox(
@@ -154,17 +191,14 @@ class _Hub extends ConsumerWidget {
               Text(SetupLabels.addAHabit, style: text.bodyLarge),
             ],
             const SizedBox(height: WinterSpacing.lg),
-            // Zero habits: Continue Editing is the filled action.
+            // Zero habits: Continue Editing is the filled action ("Add a
+            // habit to start." is said above).
             if (empty) ...[
               continueEditing,
               const SizedBox(height: WinterSpacing.sm),
-              start,
-              const SizedBox(height: WinterSpacing.sm),
-              reviewButton,
+              reviewAndStart,
             ] else ...[
-              start,
-              const SizedBox(height: WinterSpacing.sm),
-              reviewButton,
+              reviewAndStart,
               const SizedBox(height: WinterSpacing.sm),
               continueEditing,
             ],

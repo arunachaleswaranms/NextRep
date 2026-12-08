@@ -15,6 +15,7 @@ import '../../../shared/winter_scene/scene_progress.dart';
 import '../../../shared/winter_scene/sky_layer.dart';
 import 'day_detail_sheet.dart';
 import 'journey_marker.dart';
+import '../../../shared/widgets/reduced_motion.dart';
 
 /// Shared by every row label, rather than built per row.
 final _dayMonth = DateFormat('d MMM');
@@ -54,10 +55,19 @@ final class SummitItem extends PathItem {
 /// grow with the text scale), so the list stays lazy and the scroll offset
 /// of any day is known without building it.
 final class JourneyPathLayout {
-  JourneyPathLayout(List<JourneyDay> days, {double textScale = 1}) {
+  /// [minChapterExtent] makes room for the tallest chapter card measured at
+  /// the view's width (F3): its heading wraps rather than being cut short.
+  JourneyPathLayout(
+    List<JourneyDay> days, {
+    double textScale = 1,
+    double minChapterExtent = 0,
+  }) {
     final growth = (textScale - 1).clamp(0.0, 2.0);
-    dayExtent = 72 + 16 * growth;
-    chapterExtent = 104 + 44 * growth;
+    // Room for a day's label and its milestone, each on up to two lines
+    // (Phase 13C: at 360 dp and 2× text "TODAY · Day 19" was cut short on
+    // one line).
+    dayExtent = math.max(72 + 16 * growth, 68 * textScale);
+    chapterExtent = math.max(104 + 44 * growth, minChapterExtent);
     items.add(const TrailheadItem());
     for (final chapter in JourneyChapter.values) {
       final inChapter = [
@@ -124,6 +134,18 @@ class JourneyPath extends StatefulWidget {
 
   final JourneyOverview journey;
 
+  /// Where everything sits for [days] in a [width] wide path, at the text
+  /// size of [context]: the layout the path itself uses.
+  static JourneyPathLayout layoutOf(
+    BuildContext context,
+    List<JourneyDay> days,
+    double width,
+  ) => JourneyPathLayout(
+    days,
+    textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
+    minChapterExtent: _ChapterRow.extentFor(context, width),
+  );
+
   @override
   State<JourneyPath> createState() => _JourneyPathState();
 }
@@ -140,48 +162,54 @@ class _JourneyPathState extends State<JourneyPath> {
   @override
   Widget build(BuildContext context) {
     final journey = widget.journey;
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final layout = JourneyPathLayout(journey.days, textScale: textScale);
-    final todayIndex = journey.days.indexWhere((d) => d.isToday);
-    // The walked trail ends at today's marker, or at the summit once over.
-    // A season joined late is only walked from the day the user joined.
-    final joinIndex = journey.session.joinedLate
-        ? journey.days.indexWhere((d) => !d.isNotJoined)
-        : -1;
-    final litFrom = joinIndex > 0
-        ? layout.centerOf(layout.indexOfDay(journey.days[joinIndex].dayNumber))
-        : 0.0;
-    // Every day lived: the trail reaches the summit. Never for an ended arc
-    // (schema v7), even one that ended on Day 92: it did not run to its
-    // close (ARC_CONTROL_SPEC § 6.5), so its trail stops at its last day.
-    final reachedSummit =
-        journey.session.status != WinterArcStatus.ended &&
-        journey.days.every((d) => !d.isFuture);
-    // Without a today marker (before the start, on or after an ended arc's
-    // last day, or on a paused date: schema v7) the trail ends at the last
-    // day that has a record. Before v7 that case only meant "before the
-    // start", which has none.
-    final lastLived = journey.days.lastIndexWhere((d) => d.record != null);
-    final litUntil = todayIndex >= 0
-        ? layout.centerOf(layout.indexOfDay(journey.days[todayIndex].dayNumber))
-        : reachedSummit
-        ? layout.total
-        : lastLived >= 0
-        ? layout.centerOf(layout.indexOfDay(journey.days[lastLived].dayNumber))
-        : 0.0;
-    // Opens on today; else on the summit once reached; else on the last
-    // day lived (an ended or paused arc); else at the trailhead.
-    final initialIndex = todayIndex >= 0
-        ? layout.indexOfDay(journey.days[todayIndex].dayNumber)
-        : reachedSummit
-        ? layout.items.length - 1
-        : lastLived >= 0
-        ? layout.indexOfDay(journey.days[lastLived].dayNumber)
-        : 0;
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        final layout = JourneyPath.layoutOf(context, journey.days, width);
+        final todayIndex = journey.days.indexWhere((d) => d.isToday);
+        // The walked trail ends at today's marker, or at the summit once
+        // over. A season joined late is only walked from the day the user
+        // joined.
+        final joinIndex = journey.session.joinedLate
+            ? journey.days.indexWhere((d) => !d.isNotJoined)
+            : -1;
+        final litFrom = joinIndex > 0
+            ? layout.centerOf(
+                layout.indexOfDay(journey.days[joinIndex].dayNumber),
+              )
+            : 0.0;
+        // Every day lived: the trail reaches the summit. Never for an ended
+        // arc (schema v7), even one that ended on Day 92: it did not run to
+        // its close (ARC_CONTROL_SPEC § 6.5), so its trail stops at its last
+        // day.
+        final reachedSummit =
+            journey.session.status != WinterArcStatus.ended &&
+            journey.days.every((d) => !d.isFuture);
+        // Without a today marker (before the start, on or after an ended
+        // arc's last day, or on a paused date: schema v7) the trail ends at
+        // the last day that has a record. Before v7 that case only meant
+        // "before the start", which has none.
+        final lastLived = journey.days.lastIndexWhere((d) => d.record != null);
+        final litUntil = todayIndex >= 0
+            ? layout.centerOf(
+                layout.indexOfDay(journey.days[todayIndex].dayNumber),
+              )
+            : reachedSummit
+            ? layout.total
+            : lastLived >= 0
+            ? layout.centerOf(
+                layout.indexOfDay(journey.days[lastLived].dayNumber),
+              )
+            : 0.0;
+        // Opens on today; else on the summit once reached; else on the last
+        // day lived (an ended or paused arc); else at the trailhead.
+        final initialIndex = todayIndex >= 0
+            ? layout.indexOfDay(journey.days[todayIndex].dayNumber)
+            : reachedSummit
+            ? layout.items.length - 1
+            : lastLived >= 0
+            ? layout.indexOfDay(journey.days[lastLived].dayNumber)
+            : 0;
         // Created once, so refreshes keep the scroll position.
         _controller ??= ScrollController(
           initialScrollOffset: layout.offsetToShow(
@@ -421,6 +449,10 @@ class _DayRow extends StatelessWidget {
     final x = JourneyPathLayout.pathX(center, width);
     final labelRight = x < width / 2;
     const half = JourneyMarker.extent / 2;
+    // The label's outer margin: the screen margin with large text, so a
+    // label and its milestone each fit on two lines at 360 dp and 2× text
+    // (Phase 13C); the scene's wider margin otherwise.
+    final edge = WinterLayout.isLargeText(context) ? WinterSpacing.md : 44.0;
     final milestone = ArcMilestone.values
         .where((m) => m.day == day.dayNumber)
         .firstOrNull;
@@ -443,7 +475,7 @@ class _DayRow extends StatelessWidget {
                     // Not dated yet: after an open pause (schema v7).
                     null => 'Day ${day.dayNumber}',
                   },
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: text.labelSmall?.copyWith(
               color: day.isToday ? colors.snow : colors.textSecondary,
@@ -453,7 +485,7 @@ class _DayRow extends StatelessWidget {
           ),
         ),
         if (milestone != null)
-          TweenAnimationBuilder<double>(
+          SettlingTweenBuilder<double>(
             // A milestone lights up once the trail reaches it.
             tween: Tween(end: reached ? 1 : 0),
             duration: context.motion.celebration,
@@ -476,7 +508,7 @@ class _DayRow extends StatelessWidget {
                     semanticsLabel:
                         'Milestone ${milestoneTitle(milestone)}'
                         '${reached ? ', reached' : ''}',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,
@@ -520,8 +552,8 @@ class _DayRow extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: labelRight ? x + half : 44,
-          right: labelRight ? 44 : width - x + half,
+          left: labelRight ? x + half : edge,
+          right: labelRight ? edge : width - x + half,
           top: 0,
           bottom: 0,
           child: Align(
@@ -543,6 +575,99 @@ class _ChapterRow extends StatelessWidget {
     required this.center,
     required this.slice,
   });
+
+  static const _padding = EdgeInsets.symmetric(
+    horizontal: WinterSpacing.md,
+    vertical: WinterSpacing.sm,
+  );
+  static const double _border = 1;
+
+  /// Room above and below the card within its row.
+  static const double _margin = WinterSpacing.xs;
+
+  /// The card's heading, e.g. "CHAPTER 2 · DAYS 15–30". It wraps between
+  /// words (F3); a word joiner keeps the day range on one line.
+  static String heading(JourneyChapter chapter) =>
+      'CHAPTER ${chapter.index + 1} · DAYS '
+      '${chapter.firstDay}–\u2060${chapter.lastDay}';
+
+  /// The widest the card may be in a [width] wide path: it sits on one
+  /// side of the trail.
+  static double cardWidth(double width) =>
+      width - WinterSpacing.md - width * 0.36;
+
+  static TextStyle? _headingStyle(BuildContext context, bool started) {
+    final colors = context.winter;
+    return Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: started ? colors.accentSecondary : colors.textSecondary,
+      letterSpacing: 1.4,
+      fontWeight: FontWeight.w700,
+    );
+  }
+
+  static TextStyle? _titleStyle(BuildContext context, bool started) {
+    final colors = context.winter;
+    return Theme.of(context).textTheme.titleMedium
+        ?.copyWith(color: started ? colors.textPrimary : colors.textSecondary);
+  }
+
+  /// Every status line [chapter]'s card can show, at its widest: a count
+  /// with as many digits as the chapter has days, before joining, or not
+  /// yet started.
+  static List<String> _statuses(JourneyChapter chapter) {
+    final days = chapter.lastDay - chapter.firstDay + 1;
+    return [
+      '$days of $days full days',
+      'Before you joined',
+      'Starts on Day ${chapter.firstDay}',
+    ];
+  }
+
+  /// The row height that fits the tallest chapter card at this text size
+  /// in a [width] wide path: its heading, title and status, each in full
+  /// and wrapped between words.
+  static double extentFor(BuildContext context, double width) {
+    final base = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final textWidth = math.max(
+      0.0,
+      cardWidth(width) - _padding.horizontal - 2 * _border,
+    );
+    double heightOf(String text, TextStyle? style) {
+      final painter = TextPainter(
+        // As `Text` draws it: bold last, when the platform asks for it.
+        text: TextSpan(
+          text: text,
+          style: bold
+              ? base
+                    .merge(style)
+                    .merge(const TextStyle(fontWeight: FontWeight.bold))
+              : base.merge(style),
+        ),
+        textDirection: direction,
+        textScaler: scaler,
+      )..layout(maxWidth: textWidth);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final text = Theme.of(context).textTheme;
+    var tallest = 0.0;
+    for (final chapter in JourneyChapter.values) {
+      final height =
+          heightOf(heading(chapter), _headingStyle(context, true)) +
+          heightOf(chapterTitle(chapter), _titleStyle(context, true)) +
+          _statuses(chapter)
+              .map((s) => heightOf(s, text.bodySmall))
+              .reduce(math.max);
+      tallest = math.max(tallest, height);
+    }
+    return (tallest + _padding.vertical + 2 * _border + 2 * _margin)
+        .ceilToDouble();
+  }
 
   final ChapterItem item;
   final double width;
@@ -578,10 +703,7 @@ class _ChapterRow extends StatelessWidget {
           '${chapter.firstDay} to ${chapter.lastDay}. $status',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: WinterSpacing.md,
-          vertical: WinterSpacing.sm,
-        ),
+        padding: _padding,
         decoration: BoxDecoration(
           color: colors.glass,
           borderRadius: BorderRadius.circular(WinterRadii.button),
@@ -595,31 +717,11 @@ class _ChapterRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'CHAPTER ${chapter.index + 1} · DAYS '
-              '${chapter.firstDay}–${chapter.lastDay}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.labelSmall?.copyWith(
-                color: started ? colors.accentSecondary : colors.textSecondary,
-                letterSpacing: 1.4,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              chapterTitle(chapter),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.titleMedium?.copyWith(
-                color: started ? colors.textPrimary : colors.textSecondary,
-              ),
-            ),
-            Text(
-              status,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.bodySmall,
-            ),
+            // Each in full, on as many lines as it needs (F3); the row is
+            // tall enough for them (extentFor).
+            Text(heading(chapter), style: _headingStyle(context, started)),
+            Text(chapterTitle(chapter), style: _titleStyle(context, started)),
+            Text(status, style: text.bodySmall),
           ],
         ),
       ),

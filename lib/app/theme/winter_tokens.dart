@@ -324,6 +324,10 @@ abstract final class WinterOpacity {
   /// A selected tinted fill.
   static const double tintSelected = 0.28;
 
+  /// The faint accent wash over a completed card's glass (Phase 13C motion
+  /// addendum). Low enough that every text colour keeps its contrast.
+  static const double completionWash = 0.08;
+
   /// A coloured border on a tinted fill.
   static const double accentBorder = 0.7;
 
@@ -420,18 +424,38 @@ abstract final class WinterHabitAccents {
       _byIconKey[iconKey] ?? WinterColors.night.accent;
 }
 
-/// Animation durations, in four semantic categories. Read them through
-/// [WinterMotion] so they collapse to zero when the platform asks for
-/// reduced motion.
+/// Animation durations, by purpose. Read them through [WinterMotion] so
+/// they collapse to zero when the platform asks for reduced motion.
+///
+/// Phase 13C (motion addendum) groups them against the motion guidance:
+/// press feedback 80–120 ms, small state changes 150–250 ms (here 150 and
+/// 300 ms, kept from v1.3), progress 250–450 ms, scene and major content
+/// 300–500 ms, celebration effects 600–1,200 ms.
 abstract final class WinterDurations {
+  /// Press feedback: a card or button settling under a finger (80–120 ms).
+  static const Duration press = Duration(milliseconds: 100);
+
   /// Micro feedback: a check, a counter step (100–180 ms).
   static const Duration micro = Duration(milliseconds: 150);
 
   /// Standard state changes: progress, badges, colour (200–350 ms).
   static const Duration standard = Duration(milliseconds: 300);
 
+  /// A habit badge filling towards its target (250–450 ms).
+  static const Duration progress = Duration(milliseconds: 400);
+
+  /// One part of Today's opening reveal (300–500 ms).
+  static const Duration entrance = Duration(milliseconds: 450);
+
+  /// How much later the content below the hero starts its reveal.
+  static const Duration entranceStagger = Duration(milliseconds: 150);
+
   /// Celebrations: Perfect Day warmth, level up, badge reveal (400–700 ms).
   static const Duration celebration = Duration(milliseconds: 600);
+
+  /// A reward moment: the "+XP" rise after a completion, a celebration
+  /// card's burst (600–1,200 ms). Plays once per event; never loops.
+  static const Duration reward = Duration(milliseconds: 900);
 
   /// How long a celebration card stays up unless dismissed.
   static const Duration celebrationHold = Duration(milliseconds: 3200);
@@ -439,6 +463,26 @@ abstract final class WinterDurations {
   /// One loop of the ambient scene (snowfall, aurora drift). Multi-second
   /// and seamless; never needed to understand anything.
   static const Duration ambientLoop = Duration(seconds: 24);
+}
+
+/// The app's easing curves, by purpose (Phase 13C motion addendum). The
+/// values are the ones v1.3 already used; naming them keeps every screen's
+/// motion alike.
+abstract final class WinterCurves {
+  /// Something arriving or growing: fast, then settling.
+  static const Curve enter = Curves.easeOutCubic;
+
+  /// Something leaving or shrinking.
+  static const Curve exit = Curves.easeInCubic;
+
+  /// A move from one place to another (the Summary trail reveal).
+  static const Curve move = Curves.easeInOutCubic;
+
+  /// A small overshoot for a meaningful arrival (a check, a badge).
+  static const Curve emphasized = Curves.easeOutBack;
+
+  /// A plain ease for counters and a press.
+  static const Curve gentle = Curves.easeOut;
 }
 
 /// Motion settings for the current context.
@@ -449,13 +493,22 @@ final class WinterMotion {
       WinterMotion._(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
   /// The user asked the platform to remove or reduce animations. State
-  /// changes then apply immediately and ambient scene motion stops.
+  /// changes then apply immediately, decorative motion (Today's reveal, the
+  /// "+XP" rise, a celebration's burst, press feedback) doesn't play and
+  /// ambient scene motion stops. Nothing needs an animation to be
+  /// understood or completed.
   final bool reduced;
 
+  Duration get press => reduced ? Duration.zero : WinterDurations.press;
   Duration get micro => reduced ? Duration.zero : WinterDurations.micro;
   Duration get standard => reduced ? Duration.zero : WinterDurations.standard;
+  Duration get progress => reduced ? Duration.zero : WinterDurations.progress;
   Duration get celebration =>
       reduced ? Duration.zero : WinterDurations.celebration;
+  Duration get reward => reduced ? Duration.zero : WinterDurations.reward;
+
+  /// Whether purely decorative, one-off motion may play.
+  bool get decorative => !reduced;
 
   /// Whether looping ambient motion may run.
   bool get ambient => !reduced;

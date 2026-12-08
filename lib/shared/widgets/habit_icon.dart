@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// A habit's icon in its accent colour, keyed by `Habit.iconKey`. Custom
 /// artwork can replace the mapping later without changing the domain.
@@ -10,6 +11,7 @@ class HabitIcon extends StatelessWidget {
     required this.iconKey,
     this.active = false,
     this.accent,
+    this.fill,
   });
 
   final String iconKey;
@@ -17,8 +19,18 @@ class HabitIcon extends StatelessWidget {
   /// Fills the badge (e.g. when completed) and adds a small check.
   final bool active;
 
+  /// How full the badge is towards today's target, `0..1`, for a count or
+  /// minutes habit (Phase 13C motion addendum): Water's glass fills as
+  /// glasses are logged. It rises from the bottom and eases to a new value
+  /// (immediate under reduced motion); a first build shows the value as it
+  /// is, so nothing replays. Null draws no fill.
+  final double? fill;
+
   /// Defaults to the habit's accent from [WinterHabitAccents].
   final Color? accent;
+
+  /// The badge's width and height.
+  static const double extent = 46;
 
   static const Map<String, IconData> _icons = {
     'workout': Icons.fitness_center_rounded,
@@ -51,14 +63,14 @@ class HabitIcon extends StatelessWidget {
     final colors = context.winter;
     final tint = accent ?? WinterHabitAccents.of(iconKey);
     return SizedBox.square(
-      dimension: 46,
+      dimension: extent,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           AnimatedContainer(
             duration: context.motion.standard,
-            width: 46,
-            height: 46,
+            width: extent,
+            height: extent,
             decoration: BoxDecoration(
               color: tint.withValues(alpha: active ? 0.28 : 0.14),
               borderRadius: BorderRadius.circular(WinterRadii.button),
@@ -66,9 +78,35 @@ class HabitIcon extends StatelessWidget {
                 color: tint.withValues(alpha: active ? 0.8 : 0.3),
               ),
             ),
-            child: Icon(
-              _icons[iconKey] ?? Icons.check_circle_outline_rounded,
-              color: tint,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (fill case final fill?)
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(WinterRadii.button),
+                      child: SettlingTweenBuilder<double>(
+                        tween: Tween(end: fill.isNaN ? 0 : fill.clamp(0, 1)),
+                        duration: context.motion.progress,
+                        curve: WinterCurves.enter,
+                        builder: (context, level, _) => Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: level,
+                            widthFactor: 1,
+                            child: ColoredBox(
+                              color: tint.withValues(alpha: 0.16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Icon(
+                  _icons[iconKey] ?? Icons.check_circle_outline_rounded,
+                  color: tint,
+                ),
+              ],
             ),
           ),
           if (active)

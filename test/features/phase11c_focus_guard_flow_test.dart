@@ -174,9 +174,18 @@ void main() {
     await clearCelebrations(tester);
   }
 
+  /// Focus Guard's settings: from its Today card while the card shows
+  /// something (Focus Guard on), else from Today's Settings menu (Phase
+  /// 13C: while it is off Today shows no card).
   Future<void> openSettings(WidgetTester tester) async {
-    await reveal(tester, _card);
-    await _tap(tester, _card);
+    final shown = find.descendant(of: _card, matching: find.byType(Text));
+    if (shown.evaluate().isNotEmpty) {
+      await reveal(tester, _card);
+      await _tap(tester, _card);
+    } else {
+      await clearCelebrations(tester);
+      await openFromTodaySettings(tester, 'Focus Guard');
+    }
     expect(find.byType(FocusGuardSettingsScreen), findsOneWidget);
   }
 
@@ -215,15 +224,21 @@ void main() {
   });
 
   group('settings', () {
-    testWidgets('off by default: a discovery card on Today; settings explain '
-        'Focus Guard; nothing is asked or opened at startup', (tester) async {
+    testWidgets('off by default: no card on Today (Phase 13C; it was a '
+        'discovery card); settings explain Focus Guard; nothing is asked or '
+        'opened at startup', (tester) async {
       await seed();
       await launch(tester);
-      await reveal(tester, _card);
-      expect(_inCard('Focus Guard'), findsOneWidget);
+      // Phase 13C removed the promotional card from Today (E26, class A;
+      // it moves to the 13D Settings hub). Focus Guard stays one menu
+      // away, in Today's Settings menu.
       expect(
-        _inCard('Stay aware of time spent in selected apps.'),
-        findsOneWidget,
+        find.descendant(of: _card, matching: find.byType(Text)),
+        findsNothing,
+      );
+      expect(
+        find.text('Stay aware of time spent in selected apps.'),
+        findsNothing,
       );
       expect(platform.settingsOpened, 0);
       expect(scheduler.permissionRequests, 0);
@@ -654,7 +669,8 @@ void main() {
       await configureOn();
       platform.usage = const {_video: Duration(minutes: 75)};
       await launch(tester);
-      await _tap(tester, find.byTooltip('Share progress'));
+      // Phase 13C: Share progress is in Today's More menu.
+      await chooseFromTodayMore(tester, 'Share progress');
       expect(find.byType(ShareChoiceSheet), findsOneWidget);
       await _tap(tester, find.text("Today's Progress"));
       final preview = find.byType(SharePreviewScreen);
@@ -732,8 +748,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       await clearCelebrations(tester);
-      await reveal(tester, _card);
-      await _tap(tester, _card);
+      // Phase 13C: Focus Guard is off here, so Today shows no card; its
+      // settings are in Today's Settings menu.
+      await openFromTodaySettings(tester, 'Focus Guard');
       expect(find.byType(FocusGuardSettingsScreen), findsOneWidget);
       taps.add(focusGuardTapPayload);
       await tester.pumpAndSettle();

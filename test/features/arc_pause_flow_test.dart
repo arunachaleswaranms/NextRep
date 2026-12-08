@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:nextrep/domain/focus_guard/focus_guard_platform.dart';
 import 'package:nextrep/domain/reminder/reminder_plan.dart';
 import 'package:nextrep/features/arc_pause/pause_labels.dart';
 import 'package:nextrep/features/arc_pause/paused_arc_card.dart';
+import 'package:nextrep/features/focus_guard/focus_guard_card.dart';
 import 'package:nextrep/features/focus_guard/focus_guard_settings_screen.dart';
 import 'package:nextrep/features/habits/habits_screen.dart';
 import 'package:nextrep/features/today/widgets/habit_progress_tile.dart';
@@ -170,7 +172,14 @@ void main() {
     expect(find.text(PauseCopy.sheetTitle), findsNothing);
     expect(find.text(PauseCopy.bannerTomorrow), findsOneWidget);
     expect(find.text(PauseCopy.cancelAction), findsOneWidget);
-    expect(find.byTooltip('More options'), findsNothing, reason: 'F4');
+    // F4. Phase 13C: More is always there (Share progress, Edit habits);
+    // Pause Arc is not offered in it once a pause is scheduled.
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit habits'), findsOneWidget);
+    expect(find.text(PauseCopy.menuItem), findsNothing, reason: 'F4');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     var session = await stored(app, arc.id);
     expect(session.freezes.single.frozenFrom, d(26));
     // Reminders re-planned straight away: nothing for a paused date (at
@@ -200,8 +209,8 @@ void main() {
     );
     await _snackGone(tester);
 
-    // From the Habits screen.
-    await tapShown(tester, find.text('Edit habits'));
+    // From the Habits screen (Phase 13C: Edit habits is in More).
+    await chooseFromTodayMore(tester, 'Edit habits');
     expect(find.byType(HabitsScreen), findsOneWidget);
     await tapShown(tester, find.text(PauseCopy.menuItem));
     await tester.tap(find.text(PauseCopy.pauseAction));
@@ -298,8 +307,14 @@ void main() {
       }
       await tester.pumpWidget(_app(app));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('More options'), findsNothing);
-      await tapShown(tester, find.text('Edit habits'));
+      // Phase 13C: More is always there; Pause Arc is not in it.
+      await clearCelebrations(tester);
+      await tester.tap(find.byTooltip('More options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Share progress'), findsOneWidget);
+      expect(find.text(PauseCopy.menuItem), findsNothing);
+      await tester.tap(find.text('Edit habits'));
+      await tester.pumpAndSettle();
       await _scrolledToEnd(tester);
       expect(find.text(PauseCopy.menuItem), findsNothing);
       await tester.pumpWidget(const SizedBox());
@@ -483,7 +498,16 @@ void main() {
     await tester.pump(const Duration(days: 3));
     await tester.pumpAndSettle();
     expect(find.text(PausedCopy.heading), findsOneWidget);
-    expect(find.text('Focus Guard'), findsWidgets, reason: 'card kept');
+    // Phase 13C: the card keeps its place on the paused Today, and, like
+    // on any Today, shows nothing while Focus Guard is off (no promo);
+    // Focus Guard stays in the Settings menu.
+    expect(find.byType(FocusGuardCard), findsOneWidget, reason: 'card kept');
+    expect(find.text('Focus Guard'), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Focus Guard'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     final resumeCalls = (background.scheduleCalls, background.cancelCalls);
     await tester.tap(find.text(PausedCopy.resumeAction));
     await tester.pumpAndSettle();
@@ -657,7 +681,7 @@ void main() {
     await pauseServiceOf(app).pause(sessionId: arc.id, frozenFrom: d(11));
     await tester.pumpWidget(_app(app));
     await tester.pumpAndSettle();
-    await tapShown(tester, find.text('Edit habits'));
+    await chooseFromTodayMore(tester, 'Edit habits');
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(

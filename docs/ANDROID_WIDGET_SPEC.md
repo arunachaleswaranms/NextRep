@@ -123,6 +123,11 @@ a narrow, debug-only re-probe on disposable emulators; marked
 | Arc Progress | 13E2 | **GO, conditional on 13E1's launcher and component findings** (no headless code needed) |
 | Quick Hydration | 13E3 | **CONDITIONAL** on Gate 13E1 (criteria Q1–Q15, § 9.4) and on a replay mechanism that meets the required guarantee (G7a, § 6.5). If NO-GO: a labelled fallback (§ 6.10) or v1.5 |
 
+**(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
+13E2; Quick Hydration **GO** for 13E3 on this spec's revision 5. Building
+needs each phase's own authorization; shipping needs every stage I and R
+criterion and § 11.1 ([PHASE_13E1.md § 31](PHASE_13E1.md#31-gate-13e1-outcome-merge-record)).
+
 **(13E1)** Proposed verdicts awaiting Gate 13E1 ([PHASE_13E1.md § 22](PHASE_13E1.md#22-separate-go--no-go-verdicts)):
 
 - **Arc Progress: GO** (RO1, RO2, RO3, RO5, RO6, RO7 and RO8 PASS at

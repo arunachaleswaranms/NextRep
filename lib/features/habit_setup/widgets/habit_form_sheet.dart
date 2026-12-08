@@ -6,6 +6,7 @@ import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/habit/setup_habit_rules.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/habit_icon.dart';
+import '../../../shared/widgets/winter_focus_ring.dart';
 
 /// Creates a habit of the user's own, or changes one during setup. Pops a
 /// [HabitDraft], or null.
@@ -228,14 +229,26 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                         'Double tap to change.',
                     onTap: _pickTime,
                     excludeSemantics: true,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Goal: before'),
-                      trailing: Text(
-                        clockLabel(_target),
-                        style: text.titleMedium,
+                    // Keyboard focus as the ring (R1), just outside the
+                    // tile's text, which reaches its edges.
+                    child: WinterFocusRing(
+                      builder: (context, focusNode, ring) => WinterRingOverlay(
+                        ring: ring,
+                        borderRadius: BorderRadius.circular(WinterRadii.xs),
+                        outset: const EdgeInsets.symmetric(
+                          horizontal: WinterSpacing.xs,
+                        ),
+                        child: ListTile(
+                          focusNode: focusNode,
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Goal: before'),
+                          trailing: Text(
+                            clockLabel(_target),
+                            style: text.titleMedium,
+                          ),
+                          onTap: _pickTime,
+                        ),
                       ),
-                      onTap: _pickTime,
                     ),
                   ),
                   Text(
@@ -262,12 +275,31 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
                       label: 'Icon ${key.replaceAll('_', ' ')}',
                       onTap: () => setState(() => _icon = key),
                       excludeSemantics: true,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(WinterRadii.button),
-                        onTap: () => setState(() => _icon = key),
-                        child: Padding(
-                          padding: const EdgeInsets.all(WinterSpacing.xxs),
-                          child: HabitIcon(iconKey: key, active: key == _icon),
+                      // Keyboard focus as the ring (R2).
+                      child: WinterFocusRing(
+                        builder: (context, focusNode, ring) => InkWell(
+                          focusNode: focusNode,
+                          borderRadius: BorderRadius.circular(
+                            WinterRadii.button,
+                          ),
+                          onTap: () => setState(() => _icon = key),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(
+                                WinterRadii.button,
+                              ),
+                              border: ring == null
+                                  ? null
+                                  : Border.fromBorderSide(ring),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(WinterSpacing.xxs),
+                              child: HabitIcon(
+                                iconKey: key,
+                                active: key == _icon,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

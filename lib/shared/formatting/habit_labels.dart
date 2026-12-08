@@ -52,3 +52,41 @@ String habitTypeLabel(HabitType type) => switch (type) {
 
 /// "🔥 4 day streak".
 String streakLabel(int days) => '🔥 $days day streak';
+
+/// "4 day streak": [streakLabel] as a screen reader hears it, without the
+/// decorative flame.
+String spokenStreakLabel(int days) => '$days day streak';
+
+/// A Today habit card as a screen reader hears it (Phase 13C, C5): the
+/// habit's name first, then its progress, e.g. "Water, 3 of 8 glasses" or
+/// "Workout, 10 of 30 minutes, done". No emoji. [minimum] says today's
+/// target is the Minimum Day one.
+String spokenProgressLabel(
+  Habit habit,
+  int currentValue, {
+  required int target,
+  required bool completed,
+  bool minimum = false,
+  int streak = 0,
+}) {
+  final progress = switch (habit.type) {
+    HabitType.binary => completed ? 'done' : 'not done yet',
+    HabitType.count =>
+      '$currentValue of $target ${habit.unit ?? ''}'.trimRight() +
+          (completed ? ', done' : ''),
+    HabitType.duration =>
+      '$currentValue of $target minutes${completed ? ', done' : ''}',
+    HabitType.timeBefore => progressLabel(
+      habit,
+      currentValue,
+      target: target,
+      completed: completed,
+    ).replaceAll(' · ', ', '),
+  };
+  return [
+    habit.title,
+    progress,
+    if (minimum) 'Minimum Day target',
+    if (streak > 0) spokenStreakLabel(streak),
+  ].join(', ');
+}

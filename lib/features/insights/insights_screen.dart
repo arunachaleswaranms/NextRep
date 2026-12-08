@@ -1,13 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/insights/insight_snapshot.dart';
 import '../../domain/reflection/daily_reflection.dart';
+import '../../shared/widgets/empty_state_view.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/habit_icon.dart';
 import '../../shared/widgets/loading_view.dart';
+import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/winter_background.dart';
 import '../../shared/widgets/winter_card.dart';
 import '../journal/widgets/mood_style.dart';
@@ -46,30 +51,14 @@ class InsightsScreen extends ConsumerWidget {
   }
 }
 
+/// Before any Arc has started: the shared empty state (Phase 13C).
 class _Empty extends StatelessWidget {
   const _Empty();
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(WinterSpacing.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.insights_rounded,
-            size: 48,
-            color: context.winter.accentSecondary,
-          ),
-          const SizedBox(height: WinterSpacing.md),
-          Text(
-            'Insights appear once your first Winter Arc has started.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => const EmptyStateView(
+    icon: Icons.insights_rounded,
+    title: 'Insights appear once your first Winter Arc has started.',
   );
 }
 
@@ -117,72 +106,90 @@ class _Content extends StatelessWidget {
       ),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        WinterSpacing.md,
-        WinterSpacing.sm,
-        WinterSpacing.md,
-        WinterSpacing.xl,
-      ),
-      children: [
-        _Heading('ACROSS YOUR ARCS'),
-        for (var i = 0; i < stats.length; i += 2) ...[
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _Stat(stats[i])),
-                const SizedBox(width: WinterSpacing.sm),
-                Expanded(child: _Stat(stats[i + 1])),
-              ],
-            ),
+    // Two tiles a row; one a row with large text, where two would squeeze
+    // long values and labels (Phase 13C).
+    final stacked = WinterLayout.isLargeText(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = math.max(
+          WinterSpacing.md,
+          (constraints.maxWidth - WinterLayout.contentMaxWidth) / 2,
+        );
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            side,
+            WinterSpacing.sm,
+            side,
+            WinterSpacing.xl,
           ),
-          const SizedBox(height: WinterSpacing.sm),
-        ],
-        Text(
-          'Consistency counts every full day (Perfect Days and completed '
-          'Minimum Days) out of every day climbed, across all Arcs. A '
-          'running Arc counts up to today.',
-          style: text.bodySmall,
-        ),
-        if (snapshot.mostConsistent != null || snapshot.bestStreak != null) ...[
-          const SizedBox(height: WinterSpacing.lg),
-          _Heading('STRONGEST HABITS'),
-          if (snapshot.mostConsistent case final habit?)
-            _Highlight(
-              label: 'Most consistent',
-              habit: habit,
-              value: '${habit.completionPercent}%',
-              accent: colors.celebration,
+          children: [
+            _Heading('ACROSS YOUR ARCS'),
+            if (stacked)
+              for (final stat in stats) ...[
+                _Stat(stat),
+                const SizedBox(height: WinterSpacing.sm),
+              ]
+            else
+              for (var i = 0; i < stats.length; i += 2) ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _Stat(stats[i])),
+                      const SizedBox(width: WinterSpacing.sm),
+                      Expanded(child: _Stat(stats[i + 1])),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: WinterSpacing.sm),
+              ],
+            Text(
+              'Consistency counts every full day (Perfect Days and completed '
+              'Minimum Days) out of every day climbed, across all Arcs. A '
+              'running Arc counts up to today.',
+              style: text.bodySmall,
             ),
-          if (snapshot.bestStreak case final habit?) ...[
-            const SizedBox(height: WinterSpacing.sm),
-            _Highlight(
-              label: 'Best streak',
-              habit: habit,
-              value: plural(habit.bestStreak, 'day'),
-              accent: colors.ember,
+            if (snapshot.mostConsistent != null ||
+                snapshot.bestStreak != null) ...[
+              const SizedBox(height: WinterSpacing.lg),
+              _Heading('STRONGEST HABITS'),
+              if (snapshot.mostConsistent case final habit?)
+                _Highlight(
+                  label: 'Most consistent',
+                  habit: habit,
+                  value: '${habit.completionPercent}%',
+                  accent: colors.celebration,
+                ),
+              if (snapshot.bestStreak case final habit?) ...[
+                const SizedBox(height: WinterSpacing.sm),
+                _Highlight(
+                  label: 'Best streak',
+                  habit: habit,
+                  value: plural(habit.bestStreak, 'day'),
+                  accent: colors.ember,
+                ),
+              ],
+            ],
+            const SizedBox(height: WinterSpacing.lg),
+            _Heading('HABITS'),
+            if (snapshot.habits.isEmpty)
+              const _Muted('No habit has been tracked yet.')
+            else
+              for (final habit in snapshot.habits) ...[
+                _HabitRow(habit),
+                const SizedBox(height: WinterSpacing.sm),
+              ],
+            Text(
+              'Only days a habit was turned on count. A Minimum Day done at the '
+              'minimum counts as done.',
+              style: text.bodySmall,
             ),
+            const SizedBox(height: WinterSpacing.lg),
+            _Heading('YOUR REFLECTIONS'),
+            _Reflections(overall: o, moods: snapshot.moods),
           ],
-        ],
-        const SizedBox(height: WinterSpacing.lg),
-        _Heading('HABITS'),
-        if (snapshot.habits.isEmpty)
-          const _Muted('No habit has been tracked yet.')
-        else
-          for (final habit in snapshot.habits) ...[
-            _HabitRow(habit),
-            const SizedBox(height: WinterSpacing.sm),
-          ],
-        Text(
-          'Only days a habit was turned on count. A Minimum Day done at the '
-          'minimum counts as done.',
-          style: text.bodySmall,
-        ),
-        const SizedBox(height: WinterSpacing.lg),
-        _Heading('YOUR REFLECTIONS'),
-        _Reflections(overall: o, moods: snapshot.moods),
-      ],
+        );
+      },
     );
   }
 }
@@ -195,14 +202,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: WinterSpacing.sm),
-    child: Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: context.winter.accentSecondary, letterSpacing: 3),
-      ),
-    ),
+    child: SectionHeader(title: label, titleStyle: context.winterText.kicker),
   );
 }
 
@@ -247,7 +247,12 @@ class _Stat extends StatelessWidget {
           children: [
             Icon(data.icon, size: 18, color: context.winter.accentSecondary),
             const SizedBox(height: WinterSpacing.xs),
-            Text(data.value, style: text.titleLarge),
+            Text(
+              data.value,
+              style: context.winterText.statValue.copyWith(
+                fontSize: text.titleLarge?.fontSize,
+              ),
+            ),
             Text(data.label, style: text.bodySmall),
             if (data.detail case final detail?)
               Text(detail, style: text.bodySmall),
@@ -274,6 +279,10 @@ class _Highlight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // With large text the value goes under the habit's name, so neither is
+    // squeezed (Phase 13C: 360 dp at 2× text).
+    final stacked = WinterLayout.isLargeText(context);
+    final valueText = Text(value, style: text.titleLarge);
     return Semantics(
       container: true,
       label: '$label: ${habit.title}, $value',
@@ -297,10 +306,11 @@ class _Highlight extends StatelessWidget {
                     ),
                   ),
                   Text(habit.title, style: text.titleMedium),
+                  if (stacked) valueText,
                 ],
               ),
             ),
-            Text(value, style: text.titleLarge),
+            if (!stacked) valueText,
           ],
         ),
       ),
@@ -356,7 +366,6 @@ class _Reflections extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.winter;
     final text = Theme.of(context).textTheme;
     if (moods.isEmpty) {
       return const _Muted(
@@ -395,33 +404,10 @@ class _Reflections extends StatelessWidget {
               container: true,
               label: '${mood.label}: ${moods.counts[mood]}',
               excludeSemantics: true,
-              child: Row(
-                children: [
-                  Icon(mood.icon, size: 18, color: mood.colorOf(colors)),
-                  const SizedBox(width: WinterSpacing.xs),
-                  // Grows with large text instead of wrapping the label.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: MediaQuery.textScalerOf(context).scale(76),
-                    ),
-                    child: Text(mood.label, style: text.bodyMedium),
-                  ),
-                  const SizedBox(width: WinterSpacing.xs),
-                  Expanded(
-                    child: RatioBar(
-                      value: most == 0 ? 0 : moods.counts[mood]! / most,
-                      color: mood.colorOf(colors),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 36,
-                    child: Text(
-                      '${moods.counts[mood]}',
-                      textAlign: TextAlign.end,
-                      style: text.titleSmall,
-                    ),
-                  ),
-                ],
+              child: _MoodCountRow(
+                mood: mood,
+                count: moods.counts[mood]!,
+                most: most,
               ),
             ),
             const SizedBox(height: WinterSpacing.sm),
@@ -445,6 +431,71 @@ class _Reflections extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One mood's count: icon, label, bar and number on one line; with large
+/// text the bar goes under the label and number, so neither is cut short
+/// (Phase 13C: 360 dp at 2× text).
+class _MoodCountRow extends StatelessWidget {
+  const _MoodCountRow({
+    required this.mood,
+    required this.count,
+    required this.most,
+  });
+
+  final Mood mood;
+  final int count;
+  final int most;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.winter;
+    final text = Theme.of(context).textTheme;
+    final icon = Icon(mood.icon, size: 18, color: mood.colorOf(colors));
+    final bar = RatioBar(
+      value: most == 0 ? 0 : count / most,
+      color: mood.colorOf(colors),
+    );
+    final number = Text(
+      '$count',
+      textAlign: TextAlign.end,
+      style: text.titleSmall,
+    );
+    if (WinterLayout.isLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              icon,
+              const SizedBox(width: WinterSpacing.xs),
+              Expanded(child: Text(mood.label, style: text.bodyMedium)),
+              const SizedBox(width: WinterSpacing.xs),
+              number,
+            ],
+          ),
+          const SizedBox(height: WinterSpacing.xxs),
+          bar,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        icon,
+        const SizedBox(width: WinterSpacing.xs),
+        // Grows with the text scale, so labels line up.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: MediaQuery.textScalerOf(context).scale(76),
+          ),
+          child: Text(mood.label, style: text.bodyMedium),
+        ),
+        const SizedBox(width: WinterSpacing.xs),
+        Expanded(child: bar),
+        SizedBox(width: 36, child: number),
+      ],
     );
   }
 }

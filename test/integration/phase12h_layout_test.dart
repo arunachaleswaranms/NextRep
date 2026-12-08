@@ -22,7 +22,8 @@ import '../support/layouts.dart';
 ///
 /// * Arc History holding a completed, an ended and a paused Arc;
 /// * an ended Arc's Summary ("Ended early");
-/// * Today's header (Phase 12G: five actions, wrapped under the title);
+/// * Today's header (Phase 12G: five actions, wrapped under the title;
+///   Phase 13C: three);
 /// * Habits with a scheduled pause and the Restart link;
 /// * Journal while paused;
 /// * Habit Setup with a habit's Move up / Move down menu open;
@@ -136,7 +137,10 @@ Future<void> _open(WidgetTester tester, _Scene scene) async {
     case _Scene.summaryEnded:
       expect(find.textContaining('Ended early'), findsWidgets);
     case _Scene.todayHeader:
-      expect(find.byTooltip('Sound & Feedback'), findsOneWidget);
+      // Phase 13C: three header actions (Sound & Feedback is in the
+      // Settings menu).
+      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.byTooltip('More options'), findsOneWidget);
     case _Scene.habitsScheduledPause:
       await tester.scrollUntilVisible(
         find.text('Restart with this setup'),

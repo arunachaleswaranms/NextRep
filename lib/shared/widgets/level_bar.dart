@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../domain/xp/level_rules.dart';
 import 'winter_progress_bar.dart';
+import 'reduced_motion.dart';
 
 /// "Level N" with XP progress towards the next level. The bar animates
 /// between persisted values; it never decides anything.
@@ -61,10 +62,10 @@ class AnimatedCount extends StatelessWidget {
   final Widget Function(BuildContext context, int value) builder;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<int>(
+  Widget build(BuildContext context) => SettlingTweenBuilder<int>(
     tween: IntTween(end: value),
     duration: context.motion.standard,
-    curve: Curves.easeOut,
+    curve: WinterCurves.gentle,
     builder: (context, shown, _) => builder(context, shown),
   );
 }

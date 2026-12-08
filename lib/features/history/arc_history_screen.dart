@@ -15,6 +15,8 @@ import '../focus_guard/focus_guard_entry.dart';
 import '../sound/sound_settings_screen.dart';
 import 'arc_history_controller.dart';
 import 'widgets/arc_history_tile.dart';
+import '../../app/theme/winter_text.dart';
+import '../../shared/widgets/section_header.dart';
 
 /// Arc History: every started arc, newest first. The History tab while an
 /// arc runs; a full-screen page from the summary otherwise.
@@ -38,8 +40,6 @@ class ArcHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(arcHistoryProvider);
-    final colors = context.winter;
-    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: standalone
           ? AppBar(
@@ -67,33 +67,33 @@ class ArcHistoryScreen extends ConsumerWidget {
                       WinterSpacing.lg,
                       WinterSpacing.sm,
                     ),
+                    // The heading and the settings entries (kept until the
+                    // 13D hub). On one line when they fit; otherwise the
+                    // entries move under the heading rather than squeeze
+                    // it (Phase 13C). E48's intro ("Every climb you have
+                    // made, newest first.") was removed (class A).
                     sliver: SliverToBoxAdapter(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: OverflowBar(
+                        alignment: MainAxisAlignment.spaceBetween,
+                        overflowAlignment: OverflowBarAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'ARC HISTORY',
-                                  style: text.labelLarge?.copyWith(
-                                    color: colors.accentSecondary,
-                                    letterSpacing: 3,
-                                  ),
-                                ),
-                                const SizedBox(height: WinterSpacing.xs),
-                                Text(
-                                  'Every climb you have made, newest first.',
-                                  style: text.bodyMedium,
-                                ),
-                              ],
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: WinterSpacing.smd,
+                            ),
+                            child: SectionHeader(
+                              title: 'ARC HISTORY',
+                              titleStyle: context.winterText.kicker,
                             ),
                           ),
-                          const FocusGuardButton(),
-                          const SoundSettingsButton(),
-                          const _DataBackupButton(),
-                          const AboutButton(),
+                          const Wrap(
+                            children: [
+                              FocusGuardButton(),
+                              SoundSettingsButton(),
+                              _DataBackupButton(),
+                              AboutButton(),
+                            ],
+                          ),
                         ],
                       ),
                     ),

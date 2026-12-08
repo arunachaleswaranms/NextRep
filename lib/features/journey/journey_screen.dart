@@ -15,7 +15,9 @@ import '../../shared/formatting/arc_labels.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/level_bar.dart';
 import '../../shared/widgets/loading_view.dart';
+import '../../shared/widgets/reduced_motion.dart';
 import '../../shared/widgets/winter_card.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
 import '../../shared/winter_scene/scene_progress.dart';
 import '../../shared/winter_scene/winter_scene.dart';
 import '../achievements/widgets/trophy_button.dart';
@@ -29,13 +31,32 @@ import 'widgets/journey_path.dart';
 /// Calendar's 13 week blocks.
 enum JourneyView { path, calendar }
 
+/// The Journey tab's layout chosen last, for as long as the app runs
+/// (Phase 13C, C9): leaving Journey for another tab or screen and coming
+/// back keeps it; a new app session starts on the Path again. Memory only:
+/// never stored, backed up or read from storage. A past Arc's Journey
+/// (Arc History) keeps its own choice while it is open, as in v1.3, and
+/// doesn't change this one.
+final journeyViewProvider = NotifierProvider<JourneyViewChoice, JourneyView>(
+  JourneyViewChoice.new,
+);
+
+class JourneyViewChoice extends Notifier<JourneyView> {
+  @override
+  JourneyView build() => JourneyView.path;
+
+  void show(JourneyView view) => state = view;
+}
+
 /// Journey v2: the arc's days as a climb up the mountain, from stored
 /// history. Without [sessionId] it shows the active arc (the Journey tab);
 /// with one, that arc from Arc History, read-only.
 ///
 /// A Path | Calendar switch (Phase 12C) shows the same loaded Journey as
-/// the Arc Consistency Calendar instead. The choice lasts while the screen
-/// is open and is never stored; switching reads and writes nothing.
+/// the Arc Consistency Calendar instead. On the Journey tab the choice
+/// lasts for the app session ([journeyViewProvider]); on a past Arc it
+/// lasts while the screen is open. It is never stored; switching reads and
+/// writes nothing.
 class JourneyScreen extends ConsumerStatefulWidget {
   const JourneyScreen({super.key, this.sessionId});
 
@@ -48,17 +69,16 @@ class JourneyScreen extends ConsumerStatefulWidget {
 class _JourneyScreenState extends ConsumerState<JourneyScreen> {
   late final AppLifecycleListener _lifecycle;
 
-  /// Path by default; not persisted.
-  JourneyView _view = JourneyView.path;
-
-  /// The calendar is built the first time it is chosen, then kept (with
+  /// The calendar is built the first time it is shown, then kept (with
   /// its scroll position) while the screen is open, as the path is.
   bool _calendarBuilt = false;
 
-  void _show(JourneyView view) => setState(() {
-    _view = view;
-    if (view == JourneyView.calendar) _calendarBuilt = true;
-  });
+  /// A past Arc's choice, while its Journey is open (v1.3's behaviour).
+  JourneyView _pastArcView = JourneyView.path;
+
+  void _show(JourneyView view) => widget.sessionId == null
+      ? ref.read(journeyViewProvider.notifier).show(view)
+      : setState(() => _pastArcView = view);
 
   @override
   void initState() {
@@ -90,6 +110,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
       final id => ref.watch(arcJourneyProvider(id)),
     };
     final colors = context.winter;
+    final view = widget.sessionId == null
+        ? ref.watch(journeyViewProvider)
+        : _pastArcView;
+    if (view == JourneyView.calendar) _calendarBuilt = true;
     // Keep showing the previous Journey while a refresh is loading, so the
     // path (and its scroll position) is not torn down.
     final value = journey.hasError ? null : journey.value;
@@ -125,16 +149,24 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
                         ),
                       ),
                     ),
-                    _ViewSwitch(view: _view, onChanged: _show),
+                    _ViewSwitch(view: view, onChanged: _show),
                     Expanded(
+                      // Both views stay built (and keep their scroll); the
+                      // one chosen fades in (Phase 13C motion addendum).
                       child: IndexedStack(
-                        index: _view.index,
+                        index: view.index,
                         children: [
-                          JourneyPath(journey: value),
+                          _FadeInWhenShown(
+                            shown: view == JourneyView.path,
+                            child: JourneyPath(journey: value),
+                          ),
                           if (_calendarBuilt)
-                            ArcCalendarView(
-                              journey: value,
-                              historical: widget.sessionId != null,
+                            _FadeInWhenShown(
+                              shown: view == JourneyView.calendar,
+                              child: ArcCalendarView(
+                                journey: value,
+                                historical: widget.sessionId != null,
+                              ),
                             )
                           else
                             const SizedBox.shrink(),
@@ -167,6 +199,59 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
       ArcEnded(:final lastDayNumber) => lastDayNumber,
     },
     totalDays: journey.position.totalDays,
+  );
+}
+
+/// Fades [child] in each time it becomes the [shown] view of Journey's
+/// Path / Calendar switch. Keeps its state either way; a first build, a
+/// refresh or a rebuild doesn't fade. Immediate under reduced motion, and
+/// reduced motion turned on mid-fade shows the view in full at once.
+class _FadeInWhenShown extends StatefulWidget {
+  const _FadeInWhenShown({required this.shown, required this.child});
+
+  final bool shown;
+  final Widget child;
+
+  @override
+  State<_FadeInWhenShown> createState() => _FadeInWhenShownState();
+}
+
+class _FadeInWhenShownState extends State<_FadeInWhenShown>
+    with SingleTickerProviderStateMixin, ReducedMotionSettle {
+  late final AnimationController _opacity = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_FadeInWhenShown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.shown && !oldWidget.shown) {
+      final duration = context.motion.standard;
+      if (duration == Duration.zero) {
+        _opacity.value = 1;
+      } else {
+        _opacity
+          ..value = 0
+          ..animateTo(1, duration: duration, curve: WinterCurves.enter);
+      }
+    }
+  }
+
+  @override
+  void settleForReducedMotion() => _opacity.value = 1;
+
+  @override
+  void dispose() {
+    _opacity.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _opacity,
+    alwaysIncludeSemantics: true,
+    child: widget.child,
   );
 }
 
@@ -416,16 +501,48 @@ class _ViewSwitch extends StatelessWidget {
           width: double.infinity,
           child: SegmentedButton<JourneyView>(
             showSelectedIcon: false,
+            // The focused segment rings itself (_SegmentLabel, R4), so the
+            // outline keeps Material's colours instead of the theme's ring,
+            // which Material would draw around both segments.
+            style: ButtonStyle(
+              // Material's padding for a segment with an icon (12, 8, 16, 8
+              // at 1× text, 4 at the sides from 2×), which these segments
+              // have inside their label (_SegmentLabel).
+              padding: WidgetStatePropertyAll(
+                ButtonStyleButton.scaledPadding(
+                  const EdgeInsetsDirectional.fromSTEB(
+                    WinterSpacing.smd,
+                    WinterSpacing.sm,
+                    WinterSpacing.md,
+                    WinterSpacing.sm,
+                  ),
+                  const EdgeInsets.symmetric(horizontal: WinterSpacing.xs),
+                  const EdgeInsets.symmetric(horizontal: WinterSpacing.xs),
+                  MediaQuery.textScalerOf(context).scale(14) / 14,
+                ),
+              ),
+              side: WidgetStateProperty.resolveWith((states) {
+                final scheme = Theme.of(context).colorScheme;
+                return BorderSide(
+                  color: states.contains(WidgetState.disabled)
+                      ? scheme.onSurface.withValues(alpha: 0.12)
+                      : scheme.outline,
+                );
+              }),
+            ),
+            // Each segment shows its own keyboard focus (R4): Material
+            // rings only the whole control and tints the segment.
             segments: const [
               ButtonSegment(
                 value: JourneyView.path,
-                icon: Icon(Icons.route_rounded),
-                label: Text('Path'),
+                label: _SegmentLabel(icon: Icons.route_rounded, label: 'Path'),
               ),
               ButtonSegment(
                 value: JourneyView.calendar,
-                icon: Icon(Icons.calendar_month_rounded),
-                label: Text('Calendar'),
+                label: _SegmentLabel(
+                  icon: Icons.calendar_month_rounded,
+                  label: 'Calendar',
+                ),
               ),
             ],
             selected: {view},
@@ -434,5 +551,49 @@ class _ViewSwitch extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A segment's icon and label, ringed while that segment has keyboard
+/// focus (R4). The ring sits inside the segment, around its content, in
+/// the segment's own text colour: light on the plain segment, the selected
+/// colour's text on the selected one, so it keeps 3:1 on either fill.
+///
+/// The content is laid out as Material lays out a segment's icon and
+/// label, so the segment keeps v1.3's size: "Calendar" stays on one line at
+/// 360 dp and 2× text. The ring is painted in the segment's padding and
+/// takes no space, so nothing moves when it appears.
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  /// The ring and a 1 dp gap, beside the content: inside the 4 dp side
+  /// padding a segment keeps at 2× text. Above and below, the label's line
+  /// height leaves the room, as the segment has no vertical padding at 2×.
+  static const _ringInset = WinterSizes.focusRing + 1;
+
+  @override
+  Widget build(BuildContext context) => WinterEnclosingFocusRing(
+    builder: (context, ring) {
+      final color = DefaultTextStyle.of(context).style.color;
+      final scale =
+          (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 2.0) - 1;
+      return WinterRingOverlay(
+        ring: ring?.copyWith(color: color),
+        borderRadius: BorderRadius.circular(WinterRadii.xs),
+        outset: const EdgeInsets.symmetric(horizontal: _ringInset),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          // Material's icon gap: 8 at 1× text, 4 from 2×.
+          spacing: WinterSpacing.sm - WinterSpacing.xs * scale,
+          children: [
+            Icon(icon, size: 18, color: color),
+            Flexible(child: Text(label)),
+          ],
+        ),
+      );
+    },
   );
 }

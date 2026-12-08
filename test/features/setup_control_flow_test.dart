@@ -351,7 +351,7 @@ void main() {
     expect(await _stored(app), chosen);
     expect(find.text('9 glasses · Minimum 3 glasses'), findsOneWidget);
 
-    // 14–15. Review & Start: on habits in order, Learning under Off.
+    // 14–15. Review: on habits in order, Learning under Off.
     await startFromSetupReviewOnly(tester);
     expect(find.byType(ReviewSetupScreen), findsOneWidget);
     expect(find.text('YOUR HABITS (4)'), findsOneWidget);
@@ -375,7 +375,7 @@ void main() {
     );
 
     // 16–17. Confirm & Start: Day 1 is the day it is confirmed.
-    await tapShown(tester, find.text('Continue to Start'));
+    await tapShown(tester, find.text('Continue'));
     expect(find.byType(ConfirmStartScreen), findsOneWidget);
     expect(find.text(SetupLabels.confirmTitle), findsOneWidget);
     expect(find.text('Rolling 92-Day Arc · 4 habits'), findsOneWidget);
@@ -390,7 +390,7 @@ void main() {
     await tapShown(tester, find.text('Save for Later'));
     expect(find.byType(SavedSetupScreen), findsOneWidget);
     await _stillSetup(app);
-    await tapShown(tester, find.text('Start Challenge'));
+    await tapShown(tester, find.text('Review & Start'));
     expect(find.byType(ReviewSetupScreen), findsOneWidget);
     await _stillSetup(app);
 
@@ -637,21 +637,24 @@ void main() {
       expect(find.byType(SavedSetupScreen), findsOneWidget);
       expect(find.text('Rolling 92-Day · 0 habits · 0 on'), findsOneWidget);
       expect(find.text(SetupLabels.addAHabit), findsWidgets);
-      expect(_filled(tester, 'Start Challenge').onPressed, isNull);
+      // Phase 13C: the hub's one way to Review (Review & Start, outlined
+      // here; it replaced Start Challenge and Review Setup). Continue
+      // Editing leads, and "Add a habit to start." says why it can't
+      // start.
       expect(_filled(tester, 'Continue Editing').onPressed, isNotNull);
+      expect(find.widgetWithText(FilledButton, 'Review & Start'), findsNothing);
       expect(
-        find.bySemanticsLabel(
-          'Start Challenge, unavailable. Add a habit to start.',
-        ),
-        findsOneWidget,
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Review & Start'),
+            )
+            .onPressed,
+        isNotNull,
       );
       // Review stays readable, with no way on to Confirm.
-      await tapShown(tester, find.text('Review Setup'));
+      await tapShown(tester, find.text('Review & Start'));
       expect(find.text(SetupLabels.noHabitsYet), findsOneWidget);
-      expect(
-        (await _filledShown(tester, 'Continue to Start')).onPressed,
-        isNull,
-      );
+      expect((await _filledShown(tester, 'Continue')).onPressed, isNull);
       expect((await _filledShown(tester, 'Edit Setup')).onPressed, isNotNull);
       // Save for Later works with nothing in it.
       await tapShown(tester, find.text('Save for Later'));
@@ -668,15 +671,14 @@ void main() {
         await app.winterArc.setHabitEnabled(id, enabled: false);
       }
       await _launch(tester, app);
-      expect(_filled(tester, 'Start Challenge').onPressed, isNull);
+      // Phase 13C: Review & Start still opens the review (as Review
+      // Setup did); why it can't start is said under it.
+      expect(_filled(tester, 'Review & Start').onPressed, isNotNull);
       expect(find.text(SetupLabels.turnOneOn), findsOneWidget);
-      await tapShown(tester, find.text('Review Setup'));
+      await tapShown(tester, find.text('Review & Start'));
       expect(find.text(SetupLabels.noneOn), findsOneWidget);
       expect(find.text('OFF (7)'), findsOneWidget);
-      expect(
-        (await _filledShown(tester, 'Continue to Start')).onPressed,
-        isNull,
-      );
+      expect((await _filledShown(tester, 'Continue')).onPressed, isNull);
       await _shutDown(tester);
     });
 
@@ -689,12 +691,10 @@ void main() {
       await app.winterArc.beginSetup(kind: ArcKind.seasonalWinter);
       await _launch(tester, app);
       expect(find.text(SetupLabels.seasonNotStarted), findsWidgets);
-      expect(_filled(tester, 'Start Challenge').onPressed, isNull);
-      await tapShown(tester, find.text('Review Setup'));
-      expect(
-        (await _filledShown(tester, 'Continue to Start')).onPressed,
-        isNull,
-      );
+      // Phase 13C: the review opens (as Review Setup did); nothing starts.
+      expect(_filled(tester, 'Review & Start').onPressed, isNotNull);
+      await tapShown(tester, find.text('Review & Start'));
+      expect((await _filledShown(tester, 'Continue')).onPressed, isNull);
       // Straight to Confirm & Start: still refused.
       GoRouter.of(tester.element(find.byType(ReviewSetupScreen)))
           .push('/setup/confirm');
@@ -712,8 +712,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tapShown(tester, find.text('Start Challenge'));
-      await tapShown(tester, find.text('Continue to Start'));
+      await tapShown(tester, find.text('Review & Start'));
+      await tapShown(tester, find.text('Continue'));
       expect(find.text('You join today on Day 18 of 92.'), findsOneWidget);
       expect(find.textContaining("Earlier days won't count"), findsOneWidget);
       expect(find.text('Thu 1 Oct 2026'), findsOneWidget);
@@ -723,15 +723,10 @@ void main() {
       app.clock.current = DateTime(2027, 1, 1, 9);
       await _launch(tester, app);
       expect(find.text(SetupLabels.seasonEnded), findsWidgets);
-      expect(_filled(tester, 'Start Challenge').onPressed, isNull);
-      expect(
-        tester
-            .widget<OutlinedButton>(
-              find.widgetWithText(OutlinedButton, 'Review Setup'),
-            )
-            .onPressed,
-        isNull,
-      );
+      // Phase 13C: the one Review & Start is unavailable, as both of its
+      // predecessors were.
+      expect(_filled(tester, 'Review & Start').onPressed, isNull);
+      expect(find.text('Review Setup'), findsNothing);
       await _stillSetup(app);
       await _shutDown(tester);
     });
@@ -790,7 +785,7 @@ void main() {
       _phone(tester);
       await app.winterArc.beginSetup();
       await _launch(tester, app);
-      // Gate H copy C-1: Title Case, like Start Challenge, Review Setup,
+      // Gate H copy C-1: Title Case, like Review & Start (Phase 13C),
       // Continue Editing and the dialog's own button.
       final hubCancel = find.widgetWithText(TextButton, 'Cancel Setup');
       await showIn(tester, hubCancel);
@@ -838,7 +833,7 @@ void main() {
         ),
       );
       await _launch(tester, app);
-      await tapShown(tester, find.text('Review Setup'));
+      await tapShown(tester, find.text('Review & Start'));
       expect(find.text('Rolling 92-Day Arc'), findsOneWidget);
       expect(find.text('Starts the day you confirm · 92 days'), findsOneWidget);
       expect(find.text('30 min · Min 10 min'), findsOneWidget);
@@ -865,7 +860,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(SavedSetupScreen), findsOneWidget);
-      await tapShown(tester, find.text('Review Setup'));
+      await tapShown(tester, find.text('Review & Start'));
       await tapShown(tester, find.text('Edit Setup'));
       expect(find.byType(HabitSetupScreen), findsOneWidget);
       await _systemBack(tester);
@@ -873,7 +868,7 @@ void main() {
 
       // Opened from the editor: Edit Setup goes back to it.
       await continueEditing(tester);
-      await tapShown(tester, find.text('Review & Start'));
+      await tapShown(tester, find.text('Review'));
       await tapShown(tester, find.text('Edit Setup'));
       expect(find.byType(HabitSetupScreen), findsOneWidget);
       expect(find.byType(ReviewSetupScreen), findsNothing);
@@ -887,8 +882,8 @@ void main() {
       await app.winterArc.beginSetup();
       _phone(tester);
       await _launch(tester, app);
-      await tapShown(tester, find.text('Start Challenge'));
-      await tapShown(tester, find.text('Continue to Start'));
+      await tapShown(tester, find.text('Review & Start'));
+      await tapShown(tester, find.text('Continue'));
       expect(find.byType(ConfirmStartScreen), findsOneWidget);
     }
 
@@ -1035,7 +1030,7 @@ void main() {
       await app.winterArc.beginSetup(kind: ArcKind.seasonalWinter);
       _phone(tester);
       await _launch(tester, app);
-      await tapShown(tester, find.text('Review Setup'));
+      await tapShown(tester, find.text('Review & Start'));
       GoRouter.of(tester.element(find.byType(ReviewSetupScreen)))
           .push('/setup/confirm');
       await tester.pumpAndSettle();
@@ -1048,8 +1043,8 @@ void main() {
 
       app.clock.current = DateTime(2026, 12, 31, 23, 59, 50);
       await _launch(tester, app);
-      await tapShown(tester, find.text('Start Challenge'));
-      await tapShown(tester, find.text('Continue to Start'));
+      await tapShown(tester, find.text('Review & Start'));
+      await tapShown(tester, find.text('Continue'));
       expect(find.text('You join today on Day 92 of 92.'), findsOneWidget);
       expect(_filled(tester, 'Confirm & Join Season').onPressed, isNotNull);
       await _stayOpen(tester, app.clock, const Duration(seconds: 15));
@@ -1094,6 +1089,7 @@ void main() {
   });
 }
 
-/// Review & Start from Habit Setup, stopping on Review Setup.
+/// Review from Habit Setup (Phase 13C; it was "Review & Start"),
+/// stopping on Review Setup.
 Future<void> startFromSetupReviewOnly(WidgetTester tester) =>
-    tapShown(tester, find.text('Review & Start'));
+    tapShown(tester, find.text('Review'));

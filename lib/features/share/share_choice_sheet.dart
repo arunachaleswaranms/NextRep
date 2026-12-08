@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
 
 /// The cards Today can share.
 enum ShareChoice { todayProgress, myArc }
@@ -81,27 +82,31 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.winter;
-    return Material(
-      color: colors.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WinterRadii.card),
-        side: BorderSide(color: colors.glassBorder),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        minTileHeight: 64,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: WinterSpacing.md,
-          vertical: WinterSpacing.xs,
+    // Keyboard focus: the ring replaces the card's edge (R1).
+    return WinterFocusRing(
+      builder: (context, focusNode, ring) => Material(
+        color: colors.surfaceElevated,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WinterRadii.card),
+          side: ring ?? BorderSide(color: colors.glassBorder),
         ),
-        leading: Icon(icon, color: accent),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: colors.textSecondary,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          focusNode: focusNode,
+          minTileHeight: 64,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: WinterSpacing.md,
+            vertical: WinterSpacing.xs,
+          ),
+          leading: Icon(icon, color: accent),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: colors.textSecondary,
+          ),
+          onTap: onTap,
         ),
-        onTap: onTap,
       ),
     );
   }

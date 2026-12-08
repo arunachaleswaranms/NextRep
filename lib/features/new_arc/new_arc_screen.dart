@@ -152,8 +152,8 @@ class _KindStep extends StatelessWidget {
           returning
               ? 'Pick how your Winter Arc runs. Your finished arcs stay in '
                     'Arc History.'
-              : 'Pick how your Winter Arc runs. You can change your habits '
-                    'before you start.',
+              // E3's second sentence repeated E7: removed (Phase 13C).
+              : 'Pick how your Winter Arc runs.',
           style: text.bodyLarge?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: WinterSpacing.lg),
@@ -243,7 +243,9 @@ class _BaselineStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: WinterSpacing.xs),
-        Text('Choose your habits', style: text.headlineMedium),
+        // "Start from" (Phase 13C): this step picks where the habits come
+        // from; Habit Setup, next, is where they are chosen.
+        Text('Start from', style: text.headlineMedium),
         const SizedBox(height: WinterSpacing.sm),
         Text(
           kind.isSeasonal
@@ -273,11 +275,8 @@ class _BaselineStep extends StatelessWidget {
           enabled: busy == null,
           onTap: () => onChoose(NewArcBaseline.fresh),
         ),
-        const SizedBox(height: WinterSpacing.md),
-        Text(
-          'You can add, change or remove habits before you start.',
-          style: text.bodySmall,
-        ),
+        // E7 ("You can add, change or remove habits before you start.")
+        // removed in Phase 13C (class A): Habit Setup, next, shows it.
       ],
     );
   }

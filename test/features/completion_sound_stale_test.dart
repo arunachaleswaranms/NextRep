@@ -145,9 +145,8 @@ void main() {
       final app = await open(tester);
       await completeStretchHeld(tester);
       await clearCelebrations(tester);
-      await reveal(tester, find.byTooltip('Reminders'));
-      await tester.tap(find.byTooltip('Reminders'));
-      await tester.pumpAndSettle();
+      // Phase 13C: Reminders is in Today's Settings menu.
+      await openFromTodaySettings(tester, 'Reminders');
       expect(location(tester), AppRoutes.reminders);
       await releaseReads(tester);
       expect(player.plays, isEmpty);
@@ -170,11 +169,17 @@ void main() {
       await open(tester, reads: FakeFeedbackPreferences());
       await completeStretchHeld(tester);
       await clearCelebrations(tester);
-      await reveal(tester, find.byTooltip('Reminders'));
+      // Phase 13C: Reminders is in Today's Settings menu. The menu (a
+      // popup over Today, which keeps Today drawn and ticking) opens
+      // first; the push under test is choosing Reminders.
+      await tester.ensureVisible(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
       final today = tester.element(find.byType(TodayScreen));
       bool tickersOn() => TickerMode.valuesOf(today).enabled;
 
-      await tester.tap(find.byTooltip('Reminders')); // no frame pumped
+      await tester.tap(find.text('Reminders')); // no frame pumped
       expect(location(tester), AppRoutes.reminders);
       expect(tickersOn(), isTrue, reason: 'no frame since the push');
 
@@ -418,9 +423,8 @@ void main() {
 
     Future<void> openSettings(WidgetTester tester) async {
       await clearCelebrations(tester);
-      await reveal(tester, find.byTooltip(SoundCopy.title));
-      await tester.tap(find.byTooltip(SoundCopy.title));
-      await tester.pumpAndSettle();
+      // Phase 13C: Sound & Feedback is in Today's Settings menu.
+      await openFromTodaySettings(tester, SoundCopy.title);
       expect(location(tester), AppRoutes.soundSettings);
     }
 

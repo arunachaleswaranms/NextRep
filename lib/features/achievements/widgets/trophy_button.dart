@@ -33,11 +33,16 @@ class TrophyButton extends ConsumerWidget {
           : 'Achievements, ${board!.unlockedCount} of ${board.total} unlocked',
       onTap: open,
       excludeSemantics: true,
-      child: TextButton.icon(
-        onPressed: open,
-        style: TextButton.styleFrom(foregroundColor: colors.celebration),
-        icon: const Icon(Icons.emoji_events_rounded),
-        label: Text(count ?? ''),
+      // The tooltip is visual (long press, hover); the label above is what
+      // a screen reader hears.
+      child: Tooltip(
+        message: 'Achievements',
+        child: TextButton.icon(
+          onPressed: open,
+          style: TextButton.styleFrom(foregroundColor: colors.celebration),
+          icon: const Icon(Icons.emoji_events_rounded),
+          label: Text(count ?? ''),
+        ),
       ),
     );
   }

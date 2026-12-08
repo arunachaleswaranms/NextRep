@@ -4,7 +4,10 @@ import '../../app/theme/winter_tokens.dart';
 import '../../domain/achievement/achievement_catalog.dart';
 import '../../domain/xp/xp.dart';
 import '../achievements/widgets/achievement_badge.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
+import 'celebration_burst.dart';
 import 'celebration_queue.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// The card for one [CelebrationEvent]. Tapping it dismisses it.
 class CelebrationCard extends StatelessWidget {
@@ -31,25 +34,35 @@ class CelebrationCard extends StatelessWidget {
       liveRegion: true,
       button: true,
       hint: 'Tap to dismiss',
-      child: Material(
-        color: colors.surfaceElevated,
-        elevation: 10,
-        shadowColor: accent.withValues(alpha: 0.4),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(WinterRadii.card),
-          side: BorderSide(color: accent.withValues(alpha: 0.7)),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(WinterRadii.card),
-          onTap: onDismiss,
-          child: Padding(
-            padding: const EdgeInsets.all(WinterSpacing.lg),
-            child: switch (event) {
-              final DayCelebration day => _DayContent(day),
-              final AchievementCelebration achievements => _AchievementContent(
-                achievements,
-              ),
-            },
+      // Keyboard focus: the ring replaces the accent edge (R2).
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => Material(
+          color: colors.surfaceElevated,
+          elevation: 10,
+          shadowColor: accent.withValues(alpha: 0.4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(WinterRadii.card),
+            side: ring ?? BorderSide(color: accent.withValues(alpha: 0.7)),
+          ),
+          child: InkWell(
+            focusNode: focusNode,
+            borderRadius: BorderRadius.circular(WinterRadii.card),
+            onTap: onDismiss,
+            child: Stack(
+              children: [
+                // The major moment's burst, behind the words (Phase 13C
+                // motion addendum).
+                Positioned.fill(child: CelebrationBurst(color: accent)),
+                Padding(
+                  padding: const EdgeInsets.all(WinterSpacing.lg),
+                  child: switch (event) {
+                    final DayCelebration day => _DayContent(day),
+                    final AchievementCelebration achievements =>
+                      _AchievementContent(achievements),
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -87,7 +100,12 @@ class _DayContent extends StatelessWidget {
             '+${XpRules.perfectDayBonus} XP bonus',
             style: text.titleMedium?.copyWith(color: colors.warmLight),
           ),
-          Text('🔥 Perfect streak: $streak', style: text.bodyMedium),
+          // The flame is decoration: spoken without it.
+          Semantics(
+            label: 'Perfect streak: $streak',
+            excludeSemantics: true,
+            child: Text('🔥 Perfect streak: $streak', style: text.bodyMedium),
+          ),
         ],
         if (day.perfectStreak != null && day.level != null)
           const Divider(height: WinterSpacing.xl),
@@ -134,11 +152,11 @@ class _AchievementContent extends StatelessWidget {
           )?.copyWith(fontSize: text.titleMedium?.fontSize),
         ),
         const SizedBox(height: WinterSpacing.md),
-        TweenAnimationBuilder<double>(
+        SettlingTweenBuilder<double>(
           // Badge reveal; immediate under reduced motion.
           tween: Tween(begin: 0.6, end: 1),
           duration: context.motion.celebration,
-          curve: Curves.easeOutBack,
+          curve: WinterCurves.emphasized,
           builder: (context, scale, child) =>
               Transform.scale(scale: scale, child: child),
           child: Wrap(

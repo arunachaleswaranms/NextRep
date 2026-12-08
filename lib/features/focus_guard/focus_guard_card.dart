@@ -12,7 +12,9 @@ import '../../shared/widgets/winter_progress_bar.dart';
 import 'focus_guard_controller.dart';
 
 /// Focus Guard on Today: today's combined time in the chosen apps against
-/// the budget, or a way to set it up. Tapping opens Focus Guard's settings.
+/// the budget, or what needs attention (no apps chosen, Usage Access off,
+/// a failed read), only while Focus Guard is on. Tapping opens Focus
+/// Guard's settings.
 ///
 /// Omitted where Focus Guard is unsupported (iOS) and until the first read
 /// completes, so nothing stale or invented is ever shown: a measurement
@@ -62,14 +64,11 @@ class _FocusGuardCardState extends ConsumerState<FocusGuardCard> {
 
   Widget _forToday(FocusGuardToday today) {
     final status = today.status;
-    if (!status.supported) return const SizedBox.shrink();
-    if (!status.settings.enabled) {
-      return _Message(
-        icon: Icons.shield_outlined,
-        title: 'Focus Guard',
-        message: 'Stay aware of time spent in selected apps.',
-        onTap: _open,
-      );
+    // Off: nothing on Today (Phase 13C, spec § 2.7). The invitation to
+    // turn it on moves to the Settings hub in 13D; until then Focus Guard
+    // stays reachable from the Settings menu and Arc History.
+    if (!status.supported || !status.settings.enabled) {
+      return const SizedBox.shrink();
     }
     if (!status.hasApps) {
       return _Message(
@@ -222,11 +221,12 @@ class _Meter extends StatelessWidget {
                   size: 20,
                 ),
                 const SizedBox(width: WinterSpacing.xs),
+                // Wraps at large text instead of being cut short (Phase
+                // 13C: 360 dp at 2× text).
                 Flexible(
                   child: Text(
                     label,
                     style: text.labelLarge?.copyWith(color: accent),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

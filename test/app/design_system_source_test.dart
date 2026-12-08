@@ -77,21 +77,6 @@ const List<_Exception> _exceptions = [
         "aligns the preview under the radio tile's title (ListTile "
         'geometry: 40 dp leading plus 16 dp gap)',
   ),
-  (
-    file: 'lib/shared/widgets/habit_icon.dart',
-    site: 'SizedBox dimension: 46',
-    reason: 'habit icon tile size',
-  ),
-  (
-    file: 'lib/shared/widgets/habit_icon.dart',
-    site: 'SizedBox width: 46',
-    reason: 'habit icon tile size',
-  ),
-  (
-    file: 'lib/shared/widgets/habit_icon.dart',
-    site: 'SizedBox height: 46',
-    reason: 'habit icon tile size',
-  ),
 ];
 
 final _number = RegExp(r'(?<![\w.])\d+(?:\.\d+)?(?![\w.])');

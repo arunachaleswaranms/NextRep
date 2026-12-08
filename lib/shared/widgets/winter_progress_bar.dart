@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/winter_tokens.dart';
+import 'reduced_motion.dart';
 
 /// How a [WinterProgressBar] moves to a new value.
 enum WinterProgressMotion {
@@ -59,10 +60,10 @@ class WinterProgressBar extends StatelessWidget {
     };
     return ClipRRect(
       borderRadius: BorderRadius.circular(WinterRadii.pill),
-      child: TweenAnimationBuilder<double>(
+      child: SettlingTweenBuilder<double>(
         tween: Tween(end: clampedValue),
         duration: duration,
-        curve: Curves.easeOutCubic,
+        curve: WinterCurves.enter,
         builder: (context, shown, _) => LinearProgressIndicator(
           value: shown,
           minHeight: WinterSizes.progressBar,

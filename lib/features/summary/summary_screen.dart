@@ -19,6 +19,9 @@ import '../about/about_entry.dart';
 import '../arc_pause/pause_labels.dart';
 import '../arc_restart/restart_labels.dart';
 import 'summary_controller.dart';
+import '../../shared/widgets/winter_action_button.dart';
+import '../../shared/widgets/winter_menu.dart';
+import '../../shared/widgets/reduced_motion.dart';
 
 /// End-of-Arc summary of arc [sessionId]: the summit, warm and fully
 /// revealed, with the arc's results derived from its stored history. The
@@ -127,10 +130,10 @@ class SummaryScreen extends ConsumerWidget {
             children: [
               // Summit reveal: the walked trail draws itself to the top.
               Positioned.fill(
-                child: TweenAnimationBuilder<double>(
+                child: SettlingTweenBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: context.motion.celebration * 3,
-                  curve: Curves.easeInOutCubic,
+                  curve: WinterCurves.move,
                   builder: (context, reveal, _) => WinterScene(
                     // An arc ended early (schema v7) didn't reach the summit:
                     // its trail stops at its last counted day.
@@ -236,16 +239,13 @@ class SummaryScreen extends ConsumerWidget {
                     child: PopupMenuButton<void>(
                       tooltip: 'Arc options',
                       icon: const Icon(Icons.more_vert_rounded),
+                      // Rows show keyboard focus as a ring (R1).
                       itemBuilder: (context) => [
-                        PopupMenuItem(
+                        winterMenuItem(
+                          icon: Icons.delete_forever_rounded,
+                          label: 'Delete Arc',
                           onTap: onDelete,
-                          child: ListTile(
-                            leading: Icon(
-                              Icons.delete_forever_rounded,
-                              color: colors.danger,
-                            ),
-                            title: const Text('Delete Arc'),
-                          ),
+                          destructive: true,
                         ),
                       ],
                     ),
@@ -330,11 +330,12 @@ class SummaryScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // The shared button sizes (DS2; Phase 13C).
                   if (isHome) ...[
-                    FilledButton.icon(
+                    WinterActionButton.primary(
                       onPressed: () => context.push(AppRoutes.newArc),
-                      icon: const Icon(Icons.add_rounded),
-                      label: const Text('Start New Arc'),
+                      icon: Icons.add_rounded,
+                      label: 'Start New Arc',
                     ),
                     const SizedBox(height: WinterSpacing.sm),
                   ],
@@ -360,15 +361,21 @@ class SummaryScreen extends ConsumerWidget {
                       AppRoutes.arcAchievements(view.session.id),
                     ),
                   ),
+                  // Insights across every Arc, on its existing route
+                  // (Phase 13C, C10; before, only from Arc History).
+                  const SizedBox(height: WinterSpacing.sm),
+                  _SecondaryAction(
+                    icon: Icons.insights_rounded,
+                    label: 'Insights',
+                    onPressed: () => context.push(AppRoutes.insights),
+                  ),
                   if (isHome) ...[
                     const SizedBox(height: WinterSpacing.xs),
-                    SizedBox(
-                      width: double.infinity,
-                      child: TextButton.icon(
-                        onPressed: () => context.push(AppRoutes.arcs),
-                        icon: const Icon(Icons.history_rounded),
-                        label: const Text('Arc History'),
-                      ),
+                    WinterActionButton.tertiary(
+                      onPressed: () => context.push(AppRoutes.arcs),
+                      icon: Icons.history_rounded,
+                      label: 'Arc History',
+                      expand: true,
                     ),
                     const AboutLink(),
                   ],
@@ -409,18 +416,16 @@ class _SecondaryAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => filled
-      ? FilledButton.icon(
+      ? WinterActionButton.primary(
           onPressed: onPressed,
-          icon: Icon(icon),
-          label: Text(label),
+          icon: icon,
+          label: label,
         )
-      : SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon),
-            label: Text(label),
-          ),
+      : WinterActionButton.secondary(
+          onPressed: onPressed,
+          icon: icon,
+          label: label,
+          expand: true,
         );
 }
 

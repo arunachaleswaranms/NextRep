@@ -20,6 +20,7 @@ import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/habit_icon.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_card.dart';
+import '../../shared/widgets/winter_focus_ring.dart';
 import '../journey/widgets/day_detail_sheet.dart';
 import '../journey/widgets/journey_marker.dart';
 import 'review_labels.dart';
@@ -394,35 +395,45 @@ class _DayCell extends StatelessWidget {
       label: reviewDayLabel(day),
       onTap: onTap,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(WinterRadii.button),
-        child: SizedBox(
-          width: width,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: markerSize,
-                child: FittedBox(child: JourneyMarker(day: journeyDay)),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: WinterSpacing.xs),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    switch (day.date) {
-                      final date? => DateFormat(
-                        'EEE',
-                      ).format(date.toLocalDateTime()),
-                      null => '–',
-                    },
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: colors.textPrimary),
+      // Keyboard focus as the ring around the day (R2).
+      child: WinterFocusRing(
+        builder: (context, focusNode, ring) => InkWell(
+          focusNode: focusNode,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(WinterRadii.button),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(WinterRadii.button),
+              border: ring == null ? null : Border.fromBorderSide(ring),
+            ),
+            child: SizedBox(
+              width: width,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: markerSize,
+                    child: FittedBox(child: JourneyMarker(day: journeyDay)),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: WinterSpacing.xs),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        switch (day.date) {
+                          final date? => DateFormat(
+                            'EEE',
+                          ).format(date.toLocalDateTime()),
+                          null => '–',
+                        },
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -11,6 +11,7 @@ import '../../../domain/journey/journey_overview.dart';
 import '../calendar_labels.dart';
 import 'calendar_day_cell.dart';
 import 'day_detail_sheet.dart';
+import '../../../shared/widgets/winter_focus_ring.dart';
 
 /// The Arc Consistency Calendar (ARC_MOMENTUM_SPEC §§ 7, 12.4): the
 /// Journey's 92 days in 13 Arc-week blocks, Week 1 first.
@@ -308,11 +309,21 @@ class _WeekHeading extends StatelessWidget {
           ? content
           : Material(
               type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(WinterRadii.button),
-                focusColor: colors.accent.withValues(alpha: 0.35),
-                child: content,
+              // The week heading's keyboard focus ring (R2).
+              child: WinterFocusRing(
+                builder: (context, focusNode, ring) => InkWell(
+                  focusNode: focusNode,
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(WinterRadii.button),
+                  focusColor: colors.accent.withValues(alpha: 0.35),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(WinterRadii.button),
+                      border: ring == null ? null : Border.fromBorderSide(ring),
+                    ),
+                    child: content,
+                  ),
+                ),
               ),
             ),
     );

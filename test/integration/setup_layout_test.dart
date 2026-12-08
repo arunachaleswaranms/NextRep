@@ -201,7 +201,9 @@ void main() {
 
         switch (scene) {
           case _Scene.editor12:
-            expect(find.text('Review & Start'), findsOneWidget);
+            // Phase 13C: Habit Setup's main action is "Review" (it was
+            // "Review & Start").
+            expect(find.text('Review'), findsOneWidget);
           case _Scene.review12:
             expect(find.text('Save for Later'), findsOneWidget);
           case _Scene.confirmRolling ||

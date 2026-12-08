@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'winter_page_transitions.dart';
 import 'winter_text.dart';
 import 'winter_tokens.dart';
 
@@ -105,6 +106,11 @@ ThemeData buildWinterTheme([WinterColors? palette]) {
 
   return base.copyWith(
     textTheme: textTheme,
+    // Each platform's default page transition, which steps aside when
+    // the user asks for reduced motion (Phase 13C motion addendum).
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: WinterPageTransitionsBuilder.all,
+    ),
     extensions: [
       colors,
       WinterText.from(sized, colors),

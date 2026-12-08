@@ -6,6 +6,7 @@ import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/journey/arc_calendar.dart';
 import '../../../domain/journey/journey_day.dart';
 import '../calendar_labels.dart';
+import '../../../shared/widgets/winter_focus_ring.dart';
 import 'journey_day_style.dart';
 
 /// The outline colour of a calendar glyph in [state]: the state's Journey
@@ -69,28 +70,41 @@ class CalendarDayCell extends StatelessWidget {
         width: math.max(width, minExtent),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(WinterRadii.button),
-            focusColor: colors.accent.withValues(alpha: 0.35),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: minExtent),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: WinterSpacing.xs),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Always shown, never dimmed, even under an icon.
-                    Text(
-                      '${day.dayNumber}',
-                      maxLines: 1,
-                      softWrap: false,
-                      style: number,
+          // Keyboard focus: the ring around the cell (R2), over the earlier
+          // accent tint (1.86:1 alone).
+          child: WinterFocusRing(
+            builder: (context, focusNode, ring) => InkWell(
+              focusNode: focusNode,
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(WinterRadii.button),
+              focusColor: colors.accent.withValues(alpha: 0.35),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(WinterRadii.button),
+                  border: ring == null ? null : Border.fromBorderSide(ring),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: minExtent),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: WinterSpacing.xs,
                     ),
-                    const SizedBox(height: WinterSpacing.xxs),
-                    CalendarGlyph(state: day.state, isToday: today),
-                  ],
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Always shown, never dimmed, even under an icon.
+                        Text(
+                          '${day.dayNumber}',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: number,
+                        ),
+                        const SizedBox(height: WinterSpacing.xxs),
+                        CalendarGlyph(state: day.state, isToday: today),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
