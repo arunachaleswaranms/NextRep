@@ -27,9 +27,10 @@ internal enum class ArcLayout {
  *    fit on one line and the detail below it.
  * 3. The date (its own row when narrow, the title's row when wide, the
  *    header when large).
- * 4. Then, while they fit, the badge line (Minimum Day, Perfect Day, a
- *    scheduled pause), the Arc row (bar and "20% of Arc") and the habits
- *    bar; once one is dropped, so is every row after it.
+ * 4. Then, only if 1–3 are all shown and while they fit, the badge line
+ *    (Minimum Day, Perfect Day, a scheduled pause), the Arc row (bar and
+ *    "20% of Arc") and the habits bar; once one is dropped, so is every
+ *    row after it.
  *
  * Only very large text in the smallest sizes hides 2 or 3 (a 2 × 1 at
  * 200 %): the spoken summary still says them ([ArcWidgetPresenter.spoken]).
@@ -124,8 +125,9 @@ internal object ArcWidgetSizing {
         val titleLines = plan.titleLines
         var used = plan.used
         // Optional rows in priority order; once one doesn't fit, none after
-        // it is shown (a later, smaller row never jumps a dropped one).
-        var room = true
+        // it is shown (a later, smaller row never jumps a dropped one), and
+        // none at all once an essential row is hidden.
+        var room = plan.showDetail == (content.detail != null) && plan.showDate == (content.dateLabel != null)
         fun take(extra: Float): Boolean {
             room = room && used + extra <= height
             if (room) used += extra

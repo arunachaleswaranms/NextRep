@@ -109,7 +109,7 @@ class ArcWidgetSizingTest {
 
     @Test
     fun wideMovesTheDateOffTheTitleRowToKeepTheDetail() {
-        // A Pixel 4 × 1 (346 × 105 dp) at 200 %: beside the date the title
+        // A 4 × 1 on a taller grid (346 × 105 dp) at 200 %: beside the date the title
         // needs two lines and leaves no room for the detail; without the
         // date it fits on one line with the detail below.
         val fit = ArcWidgetSizing.fit(busy, 346, 105, 2f)
@@ -121,6 +121,20 @@ class ArcWidgetSizingTest {
         val roomy = ArcWidgetSizing.fit(busy, 346, 105, 1f)
         assertTrue(roomy.showDetail)
         assertTrue(roomy.showDate)
+    }
+
+    @Test
+    fun noOptionalRowJumpsAHiddenEssentialRow() {
+        // The sizes a Pixel launcher reports for a 4 × 1 and a 2 × 1. At
+        // 200 % the detail doesn't fit, and then neither may the smaller
+        // Arc row below it.
+        for ((w, h) in listOf(346f to 94.9f, 165f to 94.9f)) {
+            val fit = ArcWidgetSizing.fit(busy, w.toInt(), h.toInt(), 2f)
+            assertFalse("$w x $h", fit.showDetail)
+            assertFalse("$w x $h", fit.showArcBar)
+            assertFalse("$w x $h", fit.showArcRow)
+            assertFalse("$w x $h", fit.showBadge)
+        }
     }
 
     @Test
