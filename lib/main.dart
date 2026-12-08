@@ -10,6 +10,7 @@ import 'core/database/app_database.dart';
 import 'core/errors/app_failure.dart';
 import 'core/errors/error_reporter.dart';
 import 'data/android_focus_guard.dart';
+import 'data/android_system_settings.dart';
 import 'data/github_release_feed.dart';
 import 'data/local_notification_scheduler.dart';
 import 'data/native_sound_player.dart';
@@ -90,6 +91,10 @@ Future<void> main() async {
           ),
           focusGuardSchedulerProvider.overrideWithValue(
             const AndroidFocusGuardBackgroundScheduler(),
+          ),
+          // Opens only NextRep's own settings pages, on a tap (13D J3/J4).
+          systemSettingsProvider.overrideWithValue(
+            const AndroidSystemSettings(),
           ),
           // Manual update checks (About). Constructing it sends nothing;
           // only "Check for updates" does.
