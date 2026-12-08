@@ -370,6 +370,12 @@ void main() {
                 value: false,
                 onChanged: (_) {},
               ),
+              // Phase 13D: the radio rows of Hydration Coach and Sound.
+              'settings radio row': () => RadioGroup<int>(
+                groupValue: 0,
+                onChanged: (_) {},
+                child: const SettingsRadioRow<int>(value: 1, title: 'Row'),
+              ),
             };
             for (final MapEntry(key: name, value: build) in controls.entries) {
               testWidgets('$name: the focus ring', (tester) async {
