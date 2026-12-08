@@ -45,7 +45,10 @@ internal data class ArcWidgetContent(
     val arcPercent: Int?,
     val habitsDone: Int?,
     val habitsTotal: Int?,
-    /** One spoken summary of exactly what is shown; nothing hidden. */
+    /**
+     * The spoken summary when every row fits. A render speaks
+     * [ArcWidgetPresenter.spoken] instead: exactly the rows it shows.
+     */
     val contentDescription: String,
 ) {
     val arcPercentLabel get() = arcPercent?.let { "$it% of Arc" }
@@ -155,6 +158,19 @@ internal object ArcWidgetPresenter {
         habitsDone = null,
         habitsTotal = null,
         contentDescription = describe(title, dateLabel, arcPercent, detail, null),
+    )
+
+    /**
+     * What a render of [content] fitted as [fit] says: the title, date and
+     * detail always; the Arc share only while its bar is shown, the badge
+     * only while it is shown. Never anything the widget doesn't show.
+     */
+    fun spoken(content: ArcWidgetContent, fit: ArcFit): String = describe(
+        content.title,
+        content.dateLabel,
+        content.arcPercent.takeIf { fit.showArcBar },
+        content.detail,
+        content.badge.takeIf { fit.showBadge },
     )
 
     /** "NextRep. Tue 8 Dec. Day 18 of 92. 20% of Arc. 4 of 6 habits today. Minimum Day." */

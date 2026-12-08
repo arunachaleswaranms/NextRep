@@ -69,4 +69,20 @@ class ArcWidgetSizingTest {
         assertEquals(1, ArcWidgetSizing.fit(busy, 330, 80, 1f).titleLines)
         assertEquals(2, ArcWidgetSizing.fit(busy, 180, 80, 2f).titleLines)
     }
+
+    @Test
+    fun theSpokenSummaryNamesOnlyTheRowsShown() {
+        val roomy = ArcWidgetSizing.fit(busy, 300, 220, 1f)
+        assertEquals(busy.contentDescription, ArcWidgetPresenter.spoken(busy, roomy))
+        assertTrue(ArcWidgetPresenter.spoken(busy, roomy).contains("20% of Arc"))
+        assertTrue(ArcWidgetPresenter.spoken(busy, roomy).contains("Minimum Day"))
+        val tight = ArcWidgetSizing.fit(busy, 110, 50, 2f)
+        val said = ArcWidgetPresenter.spoken(busy, tight)
+        assertEquals("NextRep. Tue 8 Dec. Day 18 of 92. 4 of 6 habits today.", said)
+        // The 13E2 emulator case: a 2 × 1 cell of 165 × 99 dp keeps the
+        // title, habits and date but has no room for the Arc row.
+        val pixel = ArcWidgetSizing.fit(busy, 165, 99, 1f)
+        assertFalse(pixel.showArcRow)
+        assertFalse(ArcWidgetPresenter.spoken(busy, pixel).contains("% of Arc"))
+    }
 }

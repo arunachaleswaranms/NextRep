@@ -108,7 +108,8 @@ internal object ArcProgressRenderer {
             views.setProgressBar(R.id.arc_habits_bar, content.habitsTotal ?: 1, content.habitsDone ?: 0, false)
             views.setViewVisibility(R.id.arc_habits_bar, if (fit.showHabitsBar) View.VISIBLE else View.GONE)
         }
-        views.setContentDescription(R.id.arc_root, content.contentDescription)
+        // One spoken summary of exactly the rows this size shows.
+        views.setContentDescription(R.id.arc_root, ArcWidgetPresenter.spoken(content, fit))
         views.setOnClickPendingIntent(R.id.arc_root, openApp(context))
         return views
     }
