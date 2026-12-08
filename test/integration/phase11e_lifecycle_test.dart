@@ -392,8 +392,8 @@ void main() {
       expect(find.byType(TodayScreen), findsNothing, reason: payload);
     }
 
-    await reveal(tester, find.text('About NextRep'));
-    await _tap(tester, find.text('About NextRep'));
+    // Phase 13D: the summary's Settings button, then About.
+    await openFromSettings(tester, 'About NextRep');
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Version 1.1.0'), findsOneWidget);
     expect(h.github.requests, isEmpty);
@@ -450,7 +450,7 @@ void main() {
     expect(h.background.scheduled, isTrue);
 
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('Data & Backup'));
+    await openFromSettings(tester, 'Data & Backup');
     expect(find.byType(DataBackupScreen), findsOneWidget);
     await _tap(tester, find.text('Restore Backup'));
     await _tap(
@@ -502,7 +502,7 @@ void main() {
     await tester.pumpWidget(h.appWidget());
     await tester.pumpAndSettle();
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('About NextRep'));
+    await openFromSettings(tester, 'About NextRep');
     expect(find.byType(AboutScreen), findsOneWidget);
 
     h.clock.current = DateTime(2026, 10, 2, 0, 0, 2);

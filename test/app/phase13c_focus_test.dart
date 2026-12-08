@@ -11,6 +11,7 @@ import 'package:nextrep/features/celebration/celebration_cards.dart';
 import 'package:nextrep/features/journey/widgets/calendar_day_cell.dart';
 import 'package:nextrep/features/journey/widgets/journey_day_style.dart';
 import 'package:nextrep/features/journey/widgets/journey_marker.dart';
+import 'package:nextrep/shared/widgets/settings_rows.dart';
 
 import '../support/a11y.dart';
 import '../support/arcs.dart';
@@ -212,7 +213,9 @@ void main() {
           )
           .first;
     },
-    'R1 Today Settings menu row': (tester, app) async {
+    // Phase 13D: the gear opens the Settings hub, whose rows replaced the
+    // interim menu's.
+    'R1 Settings hub row (Reminders)': (tester, app) async {
       await startRolling(app, _day1);
       await _launch(tester, app, AppRoutes.today);
       await tester.tap(find.byTooltip('Settings'));
@@ -220,7 +223,7 @@ void main() {
       return find
           .ancestor(
             of: find.text('Reminders'),
-            matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+            matching: find.byType(SettingsNavRow),
           )
           .first;
     },

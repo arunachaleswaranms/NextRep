@@ -33,7 +33,7 @@ import '../support/ui.dart';
 enum _Scene {
   today,
   todayMoreMenu,
-  todaySettingsMenu,
+  settingsHub,
   todayMinimumDay,
   todayPaused,
   savedSetup,
@@ -56,7 +56,6 @@ enum _Scene {
 /// without scrolling the page beneath.
 const _overlays = {
   _Scene.todayMoreMenu,
-  _Scene.todaySettingsMenu,
   _Scene.removeDialog,
   _Scene.addHabitSheet,
   _Scene.habitEditSheet,
@@ -79,7 +78,7 @@ Future<void> _open(
   switch (scene) {
     case _Scene.today ||
         _Scene.todayMoreMenu ||
-        _Scene.todaySettingsMenu ||
+        _Scene.settingsHub ||
         _Scene.weeklyReview ||
         _Scene.journeyPath ||
         _Scene.journeyCalendar ||
@@ -175,10 +174,11 @@ Future<void> _open(
       await tester.tap(find.byTooltip('More options'));
       await tester.pumpAndSettle();
       expect(find.text('Share progress'), findsOneWidget);
-    case _Scene.todaySettingsMenu:
+    case _Scene.settingsHub:
+      // Phase 13D: the gear opens the Settings hub, a page (it was a menu).
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('About NextRep'), findsOneWidget);
+      await _expectBelow(tester, find.text('About NextRep'));
     case _Scene.todayMinimumDay:
       expect(find.text('Keep moving, even if today is smaller.'), findsOne);
     case _Scene.todayPaused:

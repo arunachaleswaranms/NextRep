@@ -13,6 +13,7 @@ import 'package:nextrep/features/about/about_screen.dart';
 import 'package:nextrep/features/habit_setup/saved_setup_screen.dart';
 import 'package:nextrep/features/history/arc_history_screen.dart';
 import 'package:nextrep/features/onboarding/onboarding_screen.dart';
+import 'package:nextrep/features/settings/settings_hub_screen.dart';
 import 'package:nextrep/features/sound/sound_settings_screen.dart';
 import 'package:nextrep/features/summary/summary_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
@@ -319,8 +320,8 @@ void main() {
       await clearCelebrations(tester);
       await tester.tap(find.text('History').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Data & Backup'));
-      await tester.pumpAndSettle();
+      // Phase 13D: Data & Backup is in the Settings hub.
+      await openFromSettings(tester, 'Data & Backup');
       Finder button(String label) => find.ancestor(
         of: find.text(label),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
@@ -410,15 +411,20 @@ void main() {
   });
 
   group('entry points, in every state', () {
+    /// Back from Sound & Feedback to the Settings hub (Phase 13D), then
+    /// to [from].
     Future<void> openAndBack(WidgetTester tester, Type from) async {
       expect(find.byType(SoundSettingsScreen), findsOneWidget);
       expect(find.text('Completion sounds'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(find.byType(SettingsHubScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.byType(from), findsOneWidget);
     }
 
-    testWidgets('active Arc: Today, beside Reminders; the History tab', (
+    testWidgets('active Arc: Today and the History tab, through Settings', (
       tester,
     ) async {
       await phoneSize(tester);
@@ -428,28 +434,26 @@ void main() {
         soundApp(app, player: player, monotonic: monotonic),
       );
       await tester.pumpAndSettle();
-      // Phase 13C: beside Reminders in Today's Settings menu, the row
-      // under it (they were neighbouring header buttons).
-      await tester.tap(find.byTooltip('Settings'));
-      await tester.pumpAndSettle();
-      final reminders = tester.getCenter(find.text('Reminders'));
-      final sound = tester.getCenter(find.text(SoundCopy.title));
-      expect(sound.dy, greaterThan(reminders.dy));
-      expect(sound.dy - reminders.dy, lessThanOrEqualTo(56));
-      await tester.tap(find.text(SoundCopy.title));
-      await tester.pumpAndSettle();
+      // Phase 13D: the Settings hub's FEEDBACK group (Phase 13C had it in
+      // Today's interim Settings menu).
+      await openSettingsHub(tester);
+      await showIn(tester, find.text(SoundCopy.title));
+      expect(
+        tester.getTopLeft(find.text(SoundCopy.title)).dy,
+        greaterThan(tester.getTopLeft(find.text('FEEDBACK')).dy),
+      );
+      await tapShown(tester, find.text(SoundCopy.title));
       await openAndBack(tester, TodayScreen);
 
       await tester.tap(find.text('History').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip(SoundCopy.title));
-      await tester.pumpAndSettle();
+      await openFromSettings(tester, SoundCopy.title);
       await openAndBack(tester, ArcHistoryScreen);
       expect(player.plays, isEmpty);
       await shutDown(tester);
     });
 
-    testWidgets('paused Arc: Today, beside Reminders', (tester) async {
+    testWidgets('paused Arc: Today, through Settings', (tester) async {
       await phoneSize(tester);
       final app = await activeArc();
       addTearDown(app.db.close);
@@ -462,7 +466,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Pause'), findsNothing);
-      // Phase 13C: in the paused Today's Settings menu.
+      // The paused Today's Settings button opens the same hub.
       await openFromTodaySettings(tester, SoundCopy.title);
       await openAndBack(tester, TodayScreen);
       await shutDown(tester);
@@ -481,12 +485,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(SavedSetupScreen), findsOneWidget);
+      // Phase 13D: the hub's one Settings row (it listed each screen).
+      await tapShown(tester, find.text('Settings'));
       await tapShown(tester, find.text('Sound & Feedback'));
       await openAndBack(tester, SavedSetupScreen);
       await shutDown(tester);
     });
 
-    testWidgets('completed history: Arc History, and About from the summary', (
+    testWidgets('completed history: Arc History, through Settings', (
       tester,
     ) async {
       await phoneSize(tester);
@@ -501,13 +507,8 @@ void main() {
       expect(find.byType(SummaryScreen), findsOneWidget);
       await tapShown(tester, find.text('Arc History'));
       expect(find.byType(ArcHistoryScreen), findsOneWidget);
-      await tester.tap(find.byTooltip(SoundCopy.title));
-      await tester.pumpAndSettle();
+      await openFromSettings(tester, SoundCopy.title);
       await openAndBack(tester, ArcHistoryScreen);
-      await tester.tap(find.byTooltip('About NextRep'));
-      await tester.pumpAndSettle();
-      await tapShown(tester, find.text('Sound & Feedback'));
-      await openAndBack(tester, AboutScreen);
       expect(player.plays, isEmpty);
       await shutDown(tester);
     });

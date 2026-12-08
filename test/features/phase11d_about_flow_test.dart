@@ -22,6 +22,7 @@ import 'package:nextrep/features/backup/data_backup_screen.dart';
 import 'package:nextrep/features/habit_setup/habit_setup_screen.dart';
 import 'package:nextrep/features/history/arc_history_screen.dart';
 import 'package:nextrep/features/onboarding/onboarding_screen.dart';
+import 'package:nextrep/features/settings/settings_hub_screen.dart';
 import 'package:nextrep/features/summary/summary_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 
@@ -194,9 +195,11 @@ void main() {
     await app.winterArc.startWinterArc();
   }
 
+  /// Phase 13D: History's Settings button, then the hub's About row (13C
+  /// had an About button in History's header).
   Future<void> openAboutFromHistoryTab(WidgetTester tester) async {
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('About NextRep'));
+    await openFromSettings(tester, 'About NextRep');
     expect(find.byType(AboutScreen), findsOneWidget);
   }
 
@@ -286,7 +289,7 @@ void main() {
       // A full restore, which restarts the app on the restored data.
       files.toPick = (await app.backup.export()).bytes;
       await _openTab(tester, 'History');
-      await _tap(tester, find.byTooltip('Data & Backup'));
+      await openFromSettings(tester, 'Data & Backup');
       await _tap(tester, find.text('Restore Backup'));
       await _tap(tester, _button('Restore'));
       await _tap(tester, _button('Replace Data'));
@@ -324,7 +327,7 @@ void main() {
       await _back(tester);
       expect(find.byType(AboutScreen), findsNothing);
       expect(github.requests, isEmpty, reason: 'leaving without checking');
-      await _tap(tester, find.byTooltip('About NextRep'));
+      await tapShown(tester, find.text('About NextRep'));
       expect(find.text(_idle), findsOneWidget);
       expect(github.requests, isEmpty, reason: 'reopening About');
 
@@ -413,7 +416,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      await _tap(tester, find.byTooltip('About NextRep'));
+      await tapShown(tester, find.text('About NextRep'));
       expect(find.text(_idle), findsOneWidget);
       expect(find.text(_available), findsNothing);
       expect(github.requests, hasLength(1));
@@ -434,7 +437,7 @@ void main() {
       await tester.pump();
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await _tap(tester, find.byTooltip('About NextRep'));
+      await tapShown(tester, find.text('About NextRep'));
       expect(find.text(_idle), findsOneWidget);
       await tester.ensureVisible(_button(_check));
       await tester.pumpAndSettle();
@@ -945,30 +948,31 @@ void main() {
       await openAboutFromHistoryTab(tester);
       expect(find.text('Version 1.1.0'), findsOneWidget);
       await _back(tester);
+      // Back to the Settings hub, which still offers Focus Guard and Data &
+      // Backup beside About; then back to History.
+      expect(find.byType(SettingsHubScreen), findsOneWidget);
+      expect(find.text('Focus Guard'), findsOneWidget);
+      await showIn(tester, find.text('Data & Backup'));
+      await _back(tester);
       expect(find.byType(ArcHistoryScreen), findsOneWidget);
-      // Focus Guard and Data & Backup are still there beside it.
-      expect(find.byTooltip('Focus Guard'), findsOneWidget);
-      expect(find.byTooltip('Data & Backup'), findsOneWidget);
       expect(await snapshotOf(db, arc.id), before);
       expect(github.requests, isEmpty);
       await _shutDown(tester);
     });
 
-    testWidgets('a completed Arc (home): About from the summary and from '
-        'Arc History', (tester) async {
+    testWidgets('a completed Arc (home): About through Settings from the '
+        'summary and from Arc History', (tester) async {
       seed();
       final done = await runFirstArc(app);
       final before = await snapshotOf(db, done.id);
       await launch(tester);
       expect(find.byType(SummaryScreen), findsOneWidget);
 
-      await tester.scrollUntilVisible(
-        _button('About NextRep'),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await _tap(tester, _button('About NextRep'));
+      // Phase 13D: the summary's Settings button replaced its About link.
+      expect(_button('About NextRep'), findsNothing);
+      await openFromSettings(tester, 'About NextRep');
       expect(find.byType(AboutScreen), findsOneWidget);
+      await _back(tester);
       await _back(tester);
       expect(find.byType(SummaryScreen), findsOneWidget);
 
@@ -979,11 +983,11 @@ void main() {
       );
       await _tap(tester, _button('Arc History'));
       expect(find.byType(ArcHistoryScreen), findsOneWidget);
-      await _tap(tester, find.byTooltip('About NextRep'));
+      await openFromSettings(tester, 'About NextRep');
       expect(find.byType(AboutScreen), findsOneWidget);
       await _back(tester);
+      await _back(tester);
       expect(find.byType(ArcHistoryScreen), findsOneWidget);
-      expect(find.byTooltip('Data & Backup'), findsOneWidget);
       expect(await snapshotOf(db, done.id), before);
       expect(github.requests, isEmpty);
       await _shutDown(tester);

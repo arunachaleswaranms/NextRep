@@ -19,6 +19,7 @@ import 'package:nextrep/features/backup/data_backup_screen.dart';
 import 'package:nextrep/features/focus_guard/focus_guard_app_picker_screen.dart';
 import 'package:nextrep/features/focus_guard/focus_guard_card.dart';
 import 'package:nextrep/features/focus_guard/focus_guard_settings_screen.dart';
+import 'package:nextrep/features/reminders/hydration_coach_screen.dart';
 import 'package:nextrep/features/reminders/reminder_settings_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 
@@ -190,9 +191,12 @@ void main() {
     expect(find.text('Started the Arc'), findsOneWidget);
 
     // 8–10. Reminders → Hydration Coach, Supportive (the permission is
-    // asked for here, on the user's tap, and granted).
+    // asked for here, on the user's tap, and granted). Phase 13D: Hydration
+    // Coach has its own screen, a row of Reminders.
     await _tap(tester, find.byTooltip('Reminders'));
     expect(find.byType(ReminderSettingsScreen), findsOneWidget);
+    await tapShown(tester, find.text('Hydration Coach'));
+    expect(find.byType(HydrationCoachScreen), findsOneWidget);
     await _seek(tester, _switchOf('Hydration Coach'));
     await _tap(tester, _switchOf('Hydration Coach'));
     expect(scheduler.permissionRequests, 1);
@@ -201,9 +205,10 @@ void main() {
     final hydrationKinds = {for (final r in scheduler.pending) r.kind};
     expect(hydrationKinds, {ReminderKind.hydration});
     await _back(tester);
+    await _back(tester);
     await _openTab(tester, 'Today');
 
-    // 11–15. Focus Guard from Today's Settings menu (Phase 13C: while it
+    // 11–15. Focus Guard from Today's Settings hub (Phase 13C: while it
     // is off Today shows no card): Usage Access (granted in "system
     // settings"), two apps, a budget, then on.
     expect(
@@ -252,7 +257,8 @@ void main() {
     expect(prefs.dailyEnabled, isFalse);
 
     // 16–19. Back on Today: log Water (Hydration Coach re-plans), and the
-    // Focus Guard card measures today.
+    // Focus Guard card measures today. (Back through the Settings hub.)
+    await _back(tester);
     await _back(tester);
     expect(find.byType(TodayScreen), findsOneWidget);
     platform.usage = const {
@@ -290,7 +296,7 @@ void main() {
     // 20–24. About: the installed version, no request until the tap, then
     // exactly one; the synthetic v1.2.0 opens only the official page.
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('About NextRep'));
+    await openFromSettings(tester, 'About NextRep');
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('Version 1.1.0'), findsOneWidget);
     expect(find.text('Build 2'), findsOneWidget);
@@ -306,6 +312,7 @@ void main() {
 
     // 25–26. Back to Today: the Arc is exactly as it was.
     await _back(tester);
+    await _back(tester);
     await _openTab(tester, 'Today');
     expect(_xpShown(tester), xp);
     expect(await snapshotOf(db, 1), arcRows);
@@ -320,7 +327,7 @@ void main() {
 
     // 29. Export a backup.
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('Data & Backup'));
+    await openFromSettings(tester, 'Data & Backup');
     expect(find.byType(DataBackupScreen), findsOneWidget);
     await _tap(tester, find.text('Export Backup'));
     await _tap(tester, _button('Choose Location'));
@@ -383,7 +390,7 @@ void main() {
     await _openTab(tester, 'Journal');
     expect(find.text('Started the Arc'), findsOneWidget);
     await _openTab(tester, 'History');
-    await _tap(tester, find.byTooltip('About NextRep'));
+    await openFromSettings(tester, 'About NextRep');
     expect(find.text('Version 1.1.0'), findsOneWidget);
     expect(find.text('Only checks GitHub when you tap.'), findsOneWidget);
 

@@ -112,7 +112,8 @@ Future<TestApp> _secondArcRunning({FakeReminderScheduler? scheduler}) async {
 
 Future<void> _openDataBackupFromHistory(WidgetTester tester) async {
   await _openTab(tester, 'History');
-  await _tap(tester, find.byTooltip('Data & Backup'));
+  // Phase 13D: History's Settings button, then the hub's Data & Backup row.
+  await openFromSettings(tester, 'Data & Backup');
   expect(find.byType(DataBackupScreen), findsOneWidget);
 }
 
@@ -517,6 +518,9 @@ void main() {
     await tester.pumpWidget(_app(seeded.db, seeded.clock));
     await tester.pumpAndSettle();
     await _openDataBackupFromHistory(tester);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack(); // to the Settings hub (Phase 13D)
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.pageBack();
     await tester.pumpAndSettle();

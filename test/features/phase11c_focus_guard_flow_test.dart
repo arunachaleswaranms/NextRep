@@ -716,11 +716,13 @@ void main() {
       await _shutDown(tester);
     });
 
-    testWidgets('from Arc History, next to Data & Backup', (tester) async {
+    testWidgets('from Arc History, through Settings (Phase 13D)', (
+      tester,
+    ) async {
       await seed();
       await launch(tester);
       await _tap(tester, find.text('History'));
-      await _tap(tester, find.byTooltip('Focus Guard'));
+      await openFromSettings(tester, 'Focus Guard');
       expect(find.byType(FocusGuardSettingsScreen), findsOneWidget);
       await _shutDown(tester);
     });
@@ -731,8 +733,10 @@ void main() {
       await tester.pumpWidget(_app(db, clock));
       await tester.pumpAndSettle();
       await _tap(tester, find.text('History'));
-      expect(find.byTooltip('Data & Backup'), findsOneWidget);
-      expect(find.byTooltip('Focus Guard'), findsNothing);
+      await openSettingsHub(tester);
+      await showIn(tester, find.text('Data & Backup'));
+      expect(find.text('Focus Guard'), findsNothing);
+      expect(find.text('FOCUS'), findsNothing);
       await _shutDown(tester);
     });
   });

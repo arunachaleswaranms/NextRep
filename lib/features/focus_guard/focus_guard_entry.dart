@@ -20,24 +20,6 @@ final focusGuardEntryProvider = FutureProvider.autoDispose<FocusGuardStatus?>((
   }
 });
 
-/// Opens Focus Guard's settings from Arc History, so they stay reachable
-/// without an active Arc (Focus Guard is app-level and can stay on after an
-/// Arc ends). Hidden where Focus Guard is unsupported.
-class FocusGuardButton extends ConsumerWidget {
-  const FocusGuardButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(focusGuardEntryProvider).value;
-    if (status == null || !status.supported) return const SizedBox.shrink();
-    return IconButton(
-      tooltip: 'Focus Guard',
-      icon: const Icon(Icons.shield_outlined),
-      onPressed: () => context.push(AppRoutes.focusGuard),
-    );
-  }
-}
-
 /// On onboarding, shown only while Focus Guard is on (e.g. after the last
 /// Arc was deleted), so it can always be turned off from inside NextRep.
 class FocusGuardOnLink extends ConsumerWidget {

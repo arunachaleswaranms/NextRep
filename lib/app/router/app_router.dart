@@ -28,6 +28,7 @@ import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/reminders/hydration_coach_screen.dart';
 import '../../features/reminders/reminder_settings_screen.dart';
 import '../../features/review/weekly_review_screen.dart';
+import '../../features/settings/settings_hub_screen.dart';
 import '../../features/shell/active_shell.dart';
 import '../../features/shell/unknown_page_screen.dart';
 import '../../features/sound/sound_settings_screen.dart';
@@ -68,6 +69,11 @@ abstract final class AppRoutes {
 
   /// Arc History when no arc is running (outside the tab shell).
   static const arcs = '/arcs';
+
+  /// The Settings hub (Phase 13D, spec § 7.2): every setting in one place,
+  /// reachable in every state. Opening it changes nothing.
+  static const settings = '/settings';
+
   static const reminders = '/settings/reminders';
 
   /// Hydration Coach's own screen (Phase 13D, spec § 2.23): on / off,
@@ -310,6 +316,10 @@ GoRouter buildAppRouter({
       GoRoute(
         path: AppRoutes.arcs,
         builder: (context, state) => const ArcHistoryScreen(standalone: true),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsHubScreen(),
       ),
       GoRoute(
         path: AppRoutes.reminders,

@@ -65,7 +65,6 @@ abstract final class SetupLabels {
   // The hub.
   static const hubEyebrow = 'YOUR WINTER ARC';
   static const hubTitle = 'Your Arc Setup Is Saved';
-  static const settingsHeading = 'SETTINGS AND HISTORY';
 
   /// "Rolling 92-Day · 8 habits · 7 on".
   static String hubSummary(ArcSetup setup) {

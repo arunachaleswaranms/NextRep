@@ -31,11 +31,14 @@ void main() {
     expect(await settings.openNotificationSettings(), isTrue);
     expect(await settings.openAppSettings(), isTrue);
     expect(await settings.notificationPromptAvailable(), isTrue);
-    expect([for (final c in calls) c.method], [
-      'openNotificationSettings',
-      'openAppSettings',
-      'notificationPromptAvailable',
-    ]);
+    expect(
+      [for (final c in calls) c.method],
+      [
+        'openNotificationSettings',
+        'openAppSettings',
+        'notificationPromptAvailable',
+      ],
+    );
     expect([for (final c in calls) c.arguments], [null, null, null]);
   });
 

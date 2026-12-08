@@ -188,8 +188,15 @@ void main() {
     expect(find.bySemanticsLabel('Days climbed: 1'), findsOneWidget);
     await tap(tester, find.byType(BackButton));
 
-    // 10. Export a backup (format 2) through the file adapter.
-    await tap(tester, find.byTooltip('Data & Backup'));
+    // 10. Export a backup (format 2) through the file adapter, from the
+    // Settings hub (Phase 13D: History's Settings button).
+    await tap(tester, find.byTooltip('Settings'));
+    await tester.scrollUntilVisible(
+      find.text('Data & Backup'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, find.text('Data & Backup'));
     expect(
       find.text(
         'A backup includes your reflections and is not encrypted. The '

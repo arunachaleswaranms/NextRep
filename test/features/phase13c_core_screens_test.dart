@@ -28,8 +28,10 @@ import 'package:nextrep/features/insights/insights_screen.dart';
 import 'package:nextrep/features/journey/journey_screen.dart';
 import 'package:nextrep/features/journey/widgets/arc_calendar_view.dart';
 import 'package:nextrep/features/journey/widgets/journey_path.dart';
+import 'package:nextrep/features/reminders/hydration_coach_screen.dart';
 import 'package:nextrep/features/reminders/reminder_settings_screen.dart';
 import 'package:nextrep/features/review/weekly_review_screen.dart';
+import 'package:nextrep/features/settings/settings_hub_screen.dart';
 import 'package:nextrep/features/share/share_choice_sheet.dart';
 import 'package:nextrep/features/sound/sound_settings_screen.dart';
 import 'package:nextrep/features/summary/summary_screen.dart';
@@ -48,7 +50,7 @@ import '../support/ui.dart';
 
 /// Phase 13C (UI_UX_V1_4_SPEC § 7.1–§ 7.3, C1–C11): the redesigned core
 /// screens over the real router, services and Drift. Today's three header
-/// actions, its More and interim Settings menus, its order, the This week
+/// actions, its More menu and Settings hub, its order, the This week
 /// line, name-first habit labels, the setup funnel and its removal
 /// confirmation, the edit-sheet stepper, Journey's session-local view and
 /// Summary's Insights link. All data synthetic.
@@ -197,7 +199,7 @@ Future<FakeFocusGuardPlatform> _focusGuardOn(
 }
 
 void main() {
-  group('C1: Today header, More and the interim Settings menu', () {
+  group('C1: Today header, More and Settings', () {
     testWidgets('an active Arc: three actions (Achievements with its count, '
         'Settings, More), each with a tooltip, a label and a 48 dp target; '
         'the five old actions are gone', (tester) async {
@@ -298,39 +300,51 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('Settings lists the existing settings screens in order; each '
-        'opens on its existing route and Back returns to Today', (
-      tester,
-    ) async {
+    testWidgets('Settings opens the hub (Phase 13D), which lists the '
+        'settings screens in order; each opens on its existing route and '
+        'Back returns to the hub, then Today', (tester) async {
       _phone(tester);
       final app = _newApp();
       await _activeDay4(app);
       await _launch(tester, app, AppRoutes.today);
       final screens = <String, Type>{
         'Reminders': ReminderSettingsScreen,
-        'Sound & Feedback': SoundSettingsScreen,
+        'Hydration Coach': HydrationCoachScreen,
         'Focus Guard': FocusGuardSettingsScreen,
+        'Sound & Feedback': SoundSettingsScreen,
         'Data & Backup': DataBackupScreen,
         'About NextRep': AboutScreen,
       };
-
-      await _tap(tester, find.byTooltip('Settings'));
-      final tops = [
+      final rows = {
         for (final label in screens.keys)
-          tester.getTopLeft(find.text(label)).dy,
-      ];
+          label: find.descendant(
+            of: find.byType(SettingsHubScreen),
+            matching: find.text(label),
+          ),
+      };
+
+      await openSettingsHub(tester);
+      // Each row's place in the list: its top plus how far the list is
+      // scrolled, so rows off screen at the same time still compare.
+      final tops = <double>[];
+      for (final label in screens.keys) {
+        await showIn(tester, rows[label]!);
+        final offset = Scrollable.of(tester.element(rows[label]!))
+            .position
+            .pixels;
+        tops.add(tester.getTopLeft(rows[label]!).dy + offset);
+      }
       expect(tops, orderedEquals([...tops]..sort()));
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
 
       for (final MapEntry(key: label, value: screen) in screens.entries) {
-        await _tap(tester, find.byTooltip('Settings'));
-        await _tap(tester, find.text(label));
+        await tapShown(tester, rows[label]!);
         expect(find.byType(screen), findsOneWidget, reason: label);
         await _back(tester);
-        expect(find.byType(TodayScreen), findsOneWidget, reason: label);
-        expect(find.byTooltip('Settings'), findsOneWidget, reason: label);
+        expect(find.byType(SettingsHubScreen), findsOneWidget, reason: label);
       }
+      await _back(tester);
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
       await _close(tester);
     });
 
@@ -346,9 +360,10 @@ void main() {
         AppRoutes.today,
         focusGuard: FakeFocusGuardPlatform(access: UsageAccess.unsupported),
       );
-      await _tap(tester, find.byTooltip('Settings'));
+      await openSettingsHub(tester);
       expect(find.text('Reminders'), findsOneWidget);
       expect(find.text('Focus Guard'), findsNothing);
+      expect(find.text('FOCUS'), findsNothing);
       await _close(tester);
     });
 

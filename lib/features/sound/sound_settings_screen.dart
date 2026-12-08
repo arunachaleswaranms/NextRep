@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/router/app_router.dart';
@@ -40,18 +39,6 @@ abstract final class SoundCopy {
 
   /// The preview's spoken label, e.g. "Play Ice Crystal".
   static String play(SoundTheme theme) => 'Play ${name(theme)}';
-}
-
-/// Opens Sound & Feedback from a header (Today, Arc History).
-class SoundSettingsButton extends StatelessWidget {
-  const SoundSettingsButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: SoundCopy.title,
-    icon: const Icon(Icons.volume_up_outlined),
-    onPressed: () => context.push(AppRoutes.soundSettings),
-  );
 }
 
 /// Sound & Feedback (`/settings/sound`): completion sounds on or off, and

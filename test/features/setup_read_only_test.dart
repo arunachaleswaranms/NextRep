@@ -11,6 +11,7 @@ import 'package:nextrep/features/habit_setup/confirm_start_screen.dart';
 import 'package:nextrep/features/habit_setup/habit_setup_screen.dart';
 import 'package:nextrep/features/habit_setup/review_setup_screen.dart';
 import 'package:nextrep/features/habit_setup/saved_setup_screen.dart';
+import 'package:nextrep/features/settings/settings_hub_screen.dart';
 
 import '../support/arcs.dart';
 import '../support/fakes.dart';
@@ -138,20 +139,30 @@ void main() {
     await unchanged('Save for Later from Habit Setup');
     await letSnackBarGo();
 
+    // Phase 13D: the hub's one Settings row opens the Settings hub, which
+    // lists every settings screen.
+    await tapShown(tester, find.text('Settings'));
+    expect(find.byType(SettingsHubScreen), findsOneWidget);
+    await unchanged('open Settings');
     for (final link in [
       'Reminders',
-      'Data & Backup',
+      'Hydration Coach',
       'Focus Guard',
+      'Sound & Feedback',
+      'Data & Backup',
       'About NextRep',
     ]) {
       await tapShown(tester, find.text(link));
-      expect(find.byType(SavedSetupScreen), findsNothing, reason: link);
+      expect(find.byType(SettingsHubScreen), findsNothing, reason: link);
       await unchanged('open $link');
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byType(SavedSetupScreen), findsOneWidget, reason: link);
+      expect(find.byType(SettingsHubScreen), findsOneWidget, reason: link);
       await unchanged('back from $link');
     }
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(SavedSetupScreen), findsOneWidget);
 
     for (final state in [
       AppLifecycleState.inactive,

@@ -33,11 +33,10 @@ import '../arc_pause/resume_sheet.dart';
 import '../arc_restart/restart_labels.dart';
 import '../celebration/celebration_queue.dart';
 import '../focus_guard/focus_guard_card.dart';
-import '../focus_guard/focus_guard_entry.dart';
 import '../share/share_choice_sheet.dart';
+import '../settings/settings_hub_screen.dart';
 import '../share/share_preview_screen.dart';
 import '../sound/sound_origin_scope.dart';
-import '../sound/sound_settings_screen.dart';
 import 'today_controller.dart';
 import 'xp_gain.dart';
 import 'widgets/habit_progress_tile.dart';
@@ -359,11 +358,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       children: [
         // Phase 13C (spec § 7.1): three actions. Share progress, Edit
         // habits and Pause Arc (when offered) are in More; Reminders and
-        // Sound & Feedback are in the interim Settings menu.
+        // Sound & Feedback are in the Settings hub (Phase 13D).
         _TodayHeader(
           actions: [
             const TrophyButton(),
-            const _SettingsMenu(),
+            const SettingsButton(),
             PopupMenuButton<void>(
               tooltip: 'More options',
               icon: const Icon(Icons.more_vert_rounded),
@@ -501,7 +500,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       children: [
         // Phase 13C (spec § 7.1): Achievements and Settings. Nothing on a
         // paused date tracks, shares or edits habits.
-        const _TodayHeader(actions: [TrophyButton(), _SettingsMenu()]),
+        const _TodayHeader(actions: [TrophyButton(), SettingsButton()]),
         const SizedBox(height: WinterSpacing.sm),
         EntranceReveal(
           part: EntrancePart.hero,
@@ -556,53 +555,6 @@ class _TodayScroll extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// The interim Settings menu (Phase 13C, until the Settings hub of 13D):
-/// the gear lists the existing settings screens and opens the one chosen
-/// on its existing route. No route of its own, no redirect. 13D replaces it
-/// with the hub (`/settings`).
-class _SettingsMenu extends ConsumerWidget {
-  const _SettingsMenu();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final focusGuard = ref.watch(focusGuardEntryProvider).value;
-    return PopupMenuButton<String>(
-      tooltip: 'Settings',
-      icon: const Icon(Icons.settings_outlined),
-      onSelected: (route) => context.push(route),
-      itemBuilder: (context) => [
-        winterMenuItem(
-          icon: Icons.notifications_none_rounded,
-          label: 'Reminders',
-          value: AppRoutes.reminders,
-        ),
-        winterMenuItem(
-          icon: Icons.volume_up_outlined,
-          label: SoundCopy.title,
-          value: AppRoutes.soundSettings,
-        ),
-        // Hidden where Focus Guard is unsupported, as in Arc History.
-        if (focusGuard != null && focusGuard.supported)
-          winterMenuItem(
-            icon: Icons.shield_outlined,
-            label: 'Focus Guard',
-            value: AppRoutes.focusGuard,
-          ),
-        winterMenuItem(
-          icon: Icons.save_alt_rounded,
-          label: 'Data & Backup',
-          value: AppRoutes.dataBackup,
-        ),
-        winterMenuItem(
-          icon: Icons.info_outline_rounded,
-          label: 'About NextRep',
-          value: AppRoutes.about,
-        ),
-      ],
-    );
-  }
 }
 
 /// Today's header: the "WINTER ARC" eyebrow and its actions. On one line
