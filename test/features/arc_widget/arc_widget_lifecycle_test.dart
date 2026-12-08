@@ -504,4 +504,129 @@ void main() {
       expect(widgets.events.take(2), ['X:restore#1', 'R:restore#1']);
     });
   });
+
+  // 13E2 review, F3: the invalidation succeeded, then the operation's own
+  // write fails (a fault injected with temporary SQLite triggers on the
+  // test database, so it fails inside the operation's transaction). The
+  // user sees a failure, nothing changed, and the hold is released, which
+  // republishes the unchanged data. Never a false success.
+  group('an operation that fails after the invalidation', () {
+    late TestApp app;
+    late FakeArcWidgetPlatform widgets;
+    late WidgetRef ref;
+
+    void fresh() {
+      app = TestApp(memoryDatabase(), FakeClock(DateTime(2026, 12, 8, 9)));
+      widgets = FakeArcWidgetPlatform();
+      addTearDown(app.db.close);
+    }
+
+    Future<void> mount(WidgetTester tester) async {
+      await tester.pumpWidget(
+        reviewScope(
+          app.db,
+          app.clock,
+          overrides: [arcWidgetPlatformProvider.overrideWithValue(widgets)],
+          child: Consumer(
+            builder: (context, r, _) {
+              ref = r;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+    }
+
+    /// Every insert, update or delete of an Arc session now aborts.
+    Future<void> failSessionWrites(
+      WidgetTester tester,
+    ) => settle(tester, () async {
+      for (final op in ['INSERT', 'UPDATE', 'DELETE']) {
+        await app.db.customStatement(
+          'CREATE TEMP TRIGGER injected_$op BEFORE $op ON winter_arc_sessions '
+          "BEGIN SELECT RAISE(ABORT, 'injected fault'); END",
+        );
+      }
+    });
+
+    Future<void> expectFailedAndReleased<T>(
+      WidgetTester tester,
+      Future<ActionResult<T>> Function() operation,
+      String reason,
+    ) async {
+      final before = await settle(tester, () => dumpOf(app.db));
+      widgets.events.clear();
+      final result = await settle(tester, operation);
+      expect(result, isA<ActionFailure<T>>(), reason: reason);
+      expect(
+        await settle(tester, () => dumpOf(app.db)),
+        before,
+        reason: reason,
+      );
+      expect(widgets.events.take(2), ['X:$reason#1', 'R:$reason#1']);
+    }
+
+    testWidgets('Cancel Setup', (tester) async {
+      fresh();
+      at(app, LocalDate(2026, 12, 8));
+      await app.winterArc.beginSetup();
+      await mount(tester);
+      await failSessionWrites(tester);
+      await expectFailedAndReleased(
+        tester,
+        () => ref.read(arcRemovalProvider).cancelSetup(),
+        'cancelSetup',
+      );
+    });
+
+    testWidgets('Delete a finished Arc', (tester) async {
+      fresh();
+      final arc = await runFirstArc(app);
+      await mount(tester);
+      await failSessionWrites(tester);
+      await expectFailedAndReleased(
+        tester,
+        () => ref.read(arcRemovalProvider).deleteFinishedArc(arc.id),
+        'deleteArc',
+      );
+    });
+
+    testWidgets('Restart', (tester) async {
+      fresh();
+      final day1 = LocalDate(2026, 12, 1);
+      final arc = await startRolling(app, day1);
+      await liveDays(app, day1, day1.addDays(5));
+      at(app, day1.addDays(6), hour: 12);
+      final preview = await restartServiceOf(app).preview(arc.id);
+      await mount(tester);
+      await failSessionWrites(tester);
+      await expectFailedAndReleased(
+        tester,
+        () => runRestart(
+          ref,
+          sessionId: arc.id,
+          shownOn: preview.today,
+          shownClosedOn: preview.closedOn!,
+        ),
+        'restart',
+      );
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Restore', (tester) async {
+      fresh();
+      await startRolling(app, LocalDate(2026, 12, 1));
+      final export = await app.backup.export();
+      final backup = await app.backup.inspect(export.bytes);
+      at(app, LocalDate(2026, 12, 8));
+      await completeHabit(app, 'water');
+      await mount(tester);
+      await failSessionWrites(tester);
+      await expectFailedAndReleased(
+        tester,
+        () => ref.read(backupControllerProvider.notifier).restore(backup),
+        'restore',
+      );
+    });
+  });
 }
