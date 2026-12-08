@@ -11,6 +11,8 @@ import '../../domain/journey/arc_weeks.dart';
 import '../../domain/journey/journey_day.dart';
 import '../../domain/journey/journey_overview.dart';
 import '../../domain/winter_arc/winter_arc_session.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/formatting/arc_labels.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/level_bar.dart';
@@ -306,15 +308,15 @@ class _Header extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Legend',
-                onPressed: () => _Legend.show(
-                  context,
+              // The former Legend (Phase 13D): its markers, then the
+              // topic's points (E39, E38's second sentence).
+              ContextualHelpButton(
+                topic: HelpTopics.journey,
+                figure: (_) => _LegendMarkers(
                   showNotJoined: journey.session.joinedLate,
                   showNotReached:
                       journey.session.status == WinterArcStatus.ended,
                 ),
-                icon: const Icon(Icons.info_outline_rounded),
               ),
               TrophyButton(sessionId: historical ? journey.session.id : null),
             ],
@@ -327,8 +329,9 @@ class _Header extends StatelessWidget {
           Text(dayTitle(journey.position), style: text.headlineSmall),
           if (journey.session.joinedLate)
             Text(
-              'Joined on Day ${journey.session.joinDayNumber}. Earlier days '
-              "don't count against you.",
+              // E38: the fact stays (class C); the rule is in "About the
+              // Journey" (class B, Phase 13D).
+              'Joined on Day ${journey.session.joinDayNumber}.',
               style: text.bodySmall?.copyWith(color: colors.textSecondary),
             ),
           Text(
@@ -403,10 +406,14 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// What each marker means; shapes and icons, not only colours. Shared by
-/// the Path and the Calendar, which use the same states and words.
-class _Legend extends StatelessWidget {
-  const _Legend({required this.showNotJoined, required this.showNotReached});
+/// What each marker means, drawn above "About the Journey"'s points:
+/// shapes and icons, not only colours. Shared by the Path and the
+/// Calendar, which use the same states and words.
+class _LegendMarkers extends StatelessWidget {
+  const _LegendMarkers({
+    required this.showNotJoined,
+    required this.showNotReached,
+  });
 
   /// Include the "before you joined" marker of a seasonal arc joined late.
   final bool showNotJoined;
@@ -414,67 +421,36 @@ class _Legend extends StatelessWidget {
   /// Include the "not reached" marker of an ended arc.
   final bool showNotReached;
 
-  static Future<void> show(
-    BuildContext context, {
-    required bool showNotJoined,
-    required bool showNotReached,
-  }) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    backgroundColor: context.winter.surface,
-    builder: (_) =>
-        _Legend(showNotJoined: showNotJoined, showNotReached: showNotReached),
-  );
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final sample = LocalDate(2026, 10, 7);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          WinterSpacing.lg,
-          0,
-          WinterSpacing.lg,
-          WinterSpacing.lg,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Legend', style: text.headlineSmall),
-            const SizedBox(height: WinterSpacing.sm),
-            for (final state in JourneyDayState.values)
-              // Only a seasonal arc joined late has days before joining,
-              // and only an ended arc days it did not reach.
-              if ((showNotJoined || state != JourneyDayState.notJoined) &&
-                  (showNotReached || state != JourneyDayState.notReached))
-                Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: JourneyMarker(
-                        day: JourneyDay(
-                          dayNumber: 7,
-                          date: sample,
-                          state: state,
-                          isToday: state == JourneyDayState.today,
-                          xpEarned: 0,
-                        ),
-                      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final state in JourneyDayState.values)
+          // Only a seasonal arc joined late has days before joining, and
+          // only an ended arc days it did not reach.
+          if ((showNotJoined || state != JourneyDayState.notJoined) &&
+              (showNotReached || state != JourneyDayState.notReached))
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: JourneyMarker(
+                    day: JourneyDay(
+                      dayNumber: 7,
+                      date: sample,
+                      state: state,
+                      isToday: state == JourneyDayState.today,
+                      xpEarned: 0,
                     ),
-                    const SizedBox(width: WinterSpacing.sm),
-                    Expanded(child: Text(state.label, style: text.bodyLarge)),
-                  ],
+                  ),
                 ),
-            const SizedBox(height: WinterSpacing.sm),
-            Text(
-              'Tap any day up to today for its details. Flags mark '
-              'milestones of the climb.',
-              style: text.bodySmall,
+                const SizedBox(width: WinterSpacing.sm),
+                Expanded(child: Text(state.label, style: text.bodyLarge)),
+              ],
             ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

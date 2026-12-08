@@ -14,6 +14,8 @@ import '../../domain/winter_arc/winter_arc_service.dart';
 import '../../shared/feedback/haptics.dart';
 import '../../shared/formatting/arc_labels.dart';
 import '../../shared/formatting/failure_messages.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 import '../../shared/widgets/winter_background.dart';
@@ -220,17 +222,21 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                 children: [
                   _ArcHeader(setup: setup),
                   const SizedBox(height: WinterSpacing.lg),
-                  Text('Choose your habits', style: text.headlineMedium),
                   // E9 ("Pick the small daily actions…") restated the
-                  // heading: removed in Phase 13C (class A).
-                  const SizedBox(height: WinterSpacing.xs),
-                  if (count > 1)
-                    Text(
-                      SetupLabels.reorderHint,
-                      style: text.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
+                  // heading: removed in Phase 13C (class A). E10, the
+                  // reorder hint, is in "About habit setup" (Phase 13D,
+                  // class B); the drag handles and Move up / down stay.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Choose your habits',
+                          style: text.headlineMedium,
+                        ),
                       ),
-                    ),
+                      const ContextualHelpButton(topic: HelpTopics.habitSetup),
+                    ],
+                  ),
                   const SizedBox(height: WinterSpacing.md),
                   Text(
                     'YOUR HABITS',

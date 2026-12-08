@@ -15,7 +15,6 @@ abstract final class SetupLabels {
   static const days = WinterArcRules.lengthInDays;
 
   // Ordering (Habit Setup).
-  static const reorderHint = 'Hold and drag to put them in your order.';
   static const moveUp = 'Move up';
   static const moveDown = 'Move down';
   static const reorderFailed = "Couldn't save the new order.";

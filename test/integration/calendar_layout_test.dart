@@ -190,8 +190,8 @@ void main() {
         }
 
         if (arc == _Arc.active) {
-          // The Legend, scrolled through.
-          await tester.tap(find.byTooltip('Legend'));
+          // The Legend ("About the Journey"), scrolled through.
+          await tester.tap(find.byTooltip('About the Journey'));
           await tester.pumpAndSettle();
           await _scrollThrough(tester, find.byType(BottomSheet));
           expect(tester.takeException(), isNull);

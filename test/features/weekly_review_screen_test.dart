@@ -234,13 +234,9 @@ void main() {
       expect(find.text('MOST CONSISTENT THIS WEEK'), findsOneWidget);
       expect(find.text('HABITS THIS WEEK'), findsOneWidget);
       expect(find.text(ReviewSeed.longTitle), findsWidgets);
-      expect(
-        find.textContaining(
-          'Counts finished days; today is added when it '
-          'ends.',
-        ),
-        findsOneWidget,
-      );
+      // Phase 13D: E41 is in "About weekly reviews"; E41b (above) stays.
+      expect(find.textContaining('Counts finished days'), findsNothing);
+      expect(find.byTooltip('About weekly reviews'), findsOneWidget);
       expect(find.text('Week 3'), findsNothing, reason: 'no next week yet');
       // Nothing on the review can change progress.
       expect(find.byType(Checkbox), findsNothing);

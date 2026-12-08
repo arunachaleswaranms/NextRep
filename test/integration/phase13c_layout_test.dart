@@ -221,7 +221,8 @@ Future<void> _open(
     case _Scene.history:
       expect(find.text('ARC HISTORY'), findsOneWidget);
     case _Scene.achievements:
-      expect(find.textContaining('Collectibles for showing up.'), findsOne);
+      // Phase 13D: E47 is in "About achievements".
+      expect(find.byTooltip('About achievements'), findsOne);
     case _Scene.summary:
       await _expectBelow(tester, find.text('Insights'));
   }

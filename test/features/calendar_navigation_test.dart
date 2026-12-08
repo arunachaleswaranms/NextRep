@@ -23,7 +23,7 @@ import '../support/review_seed.dart';
 /// K4): Path by default, no persistence, no new route or tab, the same
 /// loaded Journey with zero extra reads, week headings opening the
 /// existing Weekly Review for the right Arc, Back to the same Journey, the
-/// shared Legend, and read-only day details. All data synthetic.
+/// shared Legend ("About the Journey"), and read-only day details. All data synthetic.
 
 late AppDatabase db;
 late FakeClock clock;
@@ -288,15 +288,17 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('the Legend opens from both views with the shared words; '
-      'Not reached only for an ended Arc', (tester) async {
+  testWidgets('the Legend ("About the Journey" since Phase 13D) opens from '
+      'both views with the shared words; Not reached only for an ended Arc', (
+    tester,
+  ) async {
     tallPhone(tester);
     await seeded();
     Future<List<String>> legend() async {
-      await tester.tap(find.byTooltip('Legend'));
+      await tester.tap(find.byTooltip('About the Journey'));
       await tester.pumpAndSettle();
       final sheet = find.ancestor(
-        of: find.text('Legend'),
+        of: find.text('About the Journey'),
         matching: find.byType(BottomSheet),
       );
       final words = [
@@ -319,6 +321,14 @@ void main() {
     expect(path, isNot(contains('Missed')));
     expect(path, isNot(contains('Not reached')));
     expect(path, isNot(contains('Before you joined')));
+    // E39, as the Legend's footnote said it.
+    expect(
+      path,
+      contains(
+        'Tap any day up to today for its details. Flags mark milestones of '
+        'the climb.',
+      ),
+    );
 
     await open(tester, AppRoutes.arcJourney(seed.endedId));
     await choose(tester, 'Calendar');

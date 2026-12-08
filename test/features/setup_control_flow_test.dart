@@ -429,7 +429,9 @@ void main() {
       app = make(DateTime(2026, 11, 2, 9));
       final said = _announcements(tester);
       await openEditor(tester);
-      expect(find.text(SetupLabels.reorderHint), findsOneWidget);
+      // Phase 13D: E10 is in "About habit setup"; the handles and the menu
+      // moves are what show it.
+      expect(find.byTooltip('About habit setup'), findsOneWidget);
 
       await _openMenu(tester, 'Workout');
       expect(_menuItem(tester, 'Move up').enabled, isFalse);
@@ -461,7 +463,7 @@ void main() {
       }
       await openEditor(tester);
       expect(find.bySemanticsLabel(RegExp('^Reorder ')), findsNothing);
-      expect(find.text(SetupLabels.reorderHint), findsNothing);
+      expect(find.textContaining('Hold and drag'), findsNothing);
       await _openMenu(tester, 'Workout');
       expect(_menuItem(tester, 'Move up').enabled, isFalse);
       expect(_menuItem(tester, 'Move down').enabled, isFalse);

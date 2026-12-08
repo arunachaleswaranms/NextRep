@@ -1167,7 +1167,13 @@ void main() {
         findsNothing,
       );
       expect(find.textContaining('Arc begins when you confirm'), findsNothing);
-      expect(find.text(SetupLabels.reorderHint), findsOneWidget);
+      // Phase 13D: E10, the reorder hint, is in "About habit setup".
+      expect(find.textContaining('Hold and drag'), findsNothing);
+      await _tap(tester, find.byTooltip('About habit setup'));
+      expect(
+        find.text('Hold and drag a habit to put your habits in your order.'),
+        findsOneWidget,
+      );
       await _close(tester);
     });
 

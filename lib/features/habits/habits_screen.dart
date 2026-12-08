@@ -12,6 +12,8 @@ import '../../domain/habit/habit_edit.dart';
 import '../../domain/progress/habit_tracking_service.dart';
 import '../../shared/formatting/failure_messages.dart';
 import '../../shared/formatting/habit_labels.dart';
+import '../../shared/help/help_topics.dart';
+import '../../shared/widgets/contextual_help.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/habit_icon.dart';
 import '../../shared/widgets/loading_view.dart';
@@ -89,7 +91,10 @@ class HabitsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(habitsControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Your habits')),
+      appBar: AppBar(
+        title: const Text('Your habits'),
+        actions: const [ContextualHelpButton(topic: HelpTopics.editingHabits)],
+      ),
       body: WinterBackground(
         // Keeps the last card clear of the system gesture bar.
         child: SafeArea(
@@ -110,26 +115,28 @@ class HabitsScreen extends ConsumerWidget {
   Widget _content(BuildContext context, WidgetRef ref, HabitSettings value) {
     final colors = context.winter;
     final text = Theme.of(context).textTheme;
+    // E31: the paused, last-day and read-only variants are restrictions
+    // and stay (class C); the default one is in "About editing habits"
+    // (Phase 13D, class B).
+    final restriction = value.pausedToday
+        ? PausedCopy.habitsReadOnly
+        : value.configEditable && value.waitsForResume
+        ? 'Your Arc is paused from tomorrow. Goal and on/off changes '
+              'apply when you resume, so today stays as it began. '
+              'Renames apply now. Past days keep the goals they had.'
+        : value.configEditable
+        ? null
+        : value.editable
+        ? 'Today is the last day of your Winter Arc, so goals can no '
+              'longer change. You can still rename habits.'
+        : 'Habits can no longer be edited.';
     return ListView(
       padding: const EdgeInsets.all(WinterSpacing.lg),
       children: [
-        Text(
-          value.pausedToday
-              ? PausedCopy.habitsReadOnly
-              : value.configEditable && value.waitsForResume
-              ? 'Your Arc is paused from tomorrow. Goal and on/off changes '
-                    'apply when you resume, so today stays as it began. '
-                    'Renames apply now. Past days keep the goals they had.'
-              : value.configEditable
-              ? 'Goal and on/off changes start tomorrow, so today stays as it '
-                    'began. Renames apply now. Past days keep the goals they had.'
-              : value.editable
-              ? 'Today is the last day of your Winter Arc, so goals can no '
-                    'longer change. You can still rename habits.'
-              : 'Habits can no longer be edited.',
-          style: text.bodyMedium,
-        ),
-        const SizedBox(height: WinterSpacing.md),
+        if (restriction != null) ...[
+          Text(restriction, style: text.bodyMedium),
+          const SizedBox(height: WinterSpacing.md),
+        ],
         for (final setting in value.habits) ...[
           WinterCard(
             key: ValueKey(setting.habit.id),
