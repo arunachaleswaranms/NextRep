@@ -11,7 +11,10 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextPaint
+import android.text.style.ForegroundColorSpan
 import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
@@ -121,7 +124,11 @@ internal object ArcProgressRenderer {
         val views = RemoteViews(context.packageName, layout)
         // Padding and the mark: decoration, given up before any meaning.
         val density = context.resources.displayMetrics.density
-        val padH = if (compact) ArcWidgetSizing.COMPACT_PADDING_H_DP else ArcWidgetSizing.PADDING_H_DP
+        val padH = when {
+            fit.style.tight -> ArcWidgetSizing.TIGHT_PADDING_H_DP
+            compact -> ArcWidgetSizing.COMPACT_PADDING_H_DP
+            else -> ArcWidgetSizing.PADDING_H_DP
+        }
         val padV = if (compact) ArcWidgetSizing.COMPACT_PADDING_V_DP else ArcWidgetSizing.PADDING_V_DP
         val h = (padH * density).roundToInt()
         val v = (padV * density).roundToInt()
@@ -136,13 +143,13 @@ internal object ArcProgressRenderer {
             // Its mark too, so a date-only render isn't pushed down by an empty row.
             views.setViewVisibility(R.id.arc_title_row, if (fit.showTitle) View.VISIBLE else View.GONE)
         }
-        views.setTextViewText(R.id.arc_detail, fit.detail ?: "")
+        views.setTextViewText(R.id.arc_detail, detailText(context, fit))
         views.setTextViewTextSize(R.id.arc_detail, TypedValue.COMPLEX_UNIT_SP, fit.detailSp)
         views.setInt(R.id.arc_detail, "setMaxLines", fit.detailLines)
         views.setViewVisibility(R.id.arc_detail, if (fit.showDetail) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.arc_date, fit.date ?: "")
         views.setInt(R.id.arc_date, "setMaxLines", fit.dateLines)
-        views.setViewVisibility(R.id.arc_date, if (fit.showDate) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.arc_date, if (fit.showDate && !fit.dateInline) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.arc_badge, content.badge ?: "")
         views.setInt(R.id.arc_badge, "setMaxLines", fit.badgeLines)
         views.setViewVisibility(R.id.arc_badge, if (fit.showBadge) View.VISIBLE else View.GONE)
@@ -162,6 +169,25 @@ internal object ArcProgressRenderer {
         views.setContentDescription(R.id.arc_root, ArcWidgetPresenter.spoken(content, fit))
         views.setOnClickPendingIntent(R.id.arc_root, openApp(context))
         return views
+    }
+
+    /**
+     * The detail's line; in the final compact fallback, with the date after
+     * it in the date's own colour ("4/6 habits · 8 Dec").
+     */
+    private fun detailText(context: Context, fit: ArcFit): CharSequence {
+        val detail = fit.detail ?: return ""
+        if (!fit.dateInline || fit.date == null) return detail
+        return SpannableStringBuilder(detail).apply {
+            val start = length
+            append(ArcWidgetSizing.INLINE_SEPARATOR).append(fit.date)
+            setSpan(
+                ForegroundColorSpan(context.getColor(R.color.arc_widget_text_secondary)),
+                start,
+                length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
     }
 
     /**

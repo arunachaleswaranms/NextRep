@@ -53,6 +53,11 @@ internal data class ArcStyle(
     val title: Wording,
     val detail: Wording,
     val date: Wording,
+    /**
+     * The final compact fallback ([ArcWidgetSizing.TIGHT]): the compact
+     * layout with its side padding cut to 6 dp, essentials only.
+     */
+    val tight: Boolean = false,
 )
 
 /**
@@ -81,6 +86,12 @@ internal data class ArcFit(
     val showDate: Boolean,
     /** 1–3. */
     val dateLines: Int,
+    /**
+     * The date is drawn at the end of the detail's one line ("4/6 habits ·
+     * 8 Dec"), not on a row of its own: the final compact fallback, where
+     * a short wide cell has two rows for three essentials.
+     */
+    val dateInline: Boolean = false,
     val showMark: Boolean,
     /** The "NextRep" word beside the mark in the large layout's header. */
     val showWordmark: Boolean,
@@ -125,8 +136,14 @@ internal data class ArcFit(
  * once one doesn't, nothing after it is shown.
  *
  * If no style fits (a size too small for the essentials at that text
- * scale), the most compact style shows what fits, in priority order, and
- * the fit is marked incomplete. Nothing is ever drawn clipped.
+ * scale), the final compact fallback ([TIGHT], 13E2 compact closure)
+ * tries, at 12 sp with 6 dp side padding and no decoration: the content's
+ * own wordings with the date beside the counts on one line where three
+ * rows don't fit; then the state's short labels over the date
+ * ([ArcWidgetContent.fallbacks]: "Paused", "Out of date", "Ended early"),
+ * each label alone, the date alone. A form that gives up an essential is
+ * marked incomplete. Never a blank card at any real size, never a bare
+ * date while a label fits, nothing ever drawn clipped.
  */
 internal object ArcWidgetSizing {
     /**
@@ -152,6 +169,15 @@ internal object ArcWidgetSizing {
     const val PADDING_V_DP = 12f
     const val COMPACT_PADDING_H_DP = 10f
     const val COMPACT_PADDING_V_DP = 4f
+
+    /** The final compact fallback's side padding (its top and bottom stay [COMPACT_PADDING_V_DP]). */
+    const val TIGHT_PADDING_H_DP = 6f
+
+    /** Between the counts and the date when they share a line. */
+    const val INLINE_SEPARATOR = " · "
+
+    /** The final compact fallback's style: the compact layout at 12 sp. */
+    val TIGHT = ArcStyle(SMALL_SP, SMALL_SP, compact = true, Wording.SHORT, Wording.SHORT, Wording.SHORT, tight = true)
     private const val GAP_DP = 3f // a row's top margin
     private const val BAR_DP = 10f // a 6 dp bar and its 4 dp margin
     private const val PROGRESS_DP = 6f
@@ -221,7 +247,105 @@ internal object ArcWidgetSizing {
             }
             return best
         }
-        return Placement(content, layout, styles.last(), widthDp, heightDp, metrics).bestEffort()
+        return tight(content, layout, widthDp, heightDp, metrics)
+    }
+
+    /** One form the final compact fallback tries: a bold title row, the essential detail, the date. */
+    private data class Form(val title: String?, val detail: String?, val date: String?, val essentials: Boolean)
+
+    /**
+     * The final compact fallback: the content's own wordings (fullest
+     * first, the date kept full longest, then the title, then the
+     * detail), each stacked and then with the date beside the detail;
+     * then the state's [ArcWidgetContent.fallbacks]. The first form whose
+     * every row fits whole is drawn; nothing optional is added.
+     */
+    private fun tight(content: ArcWidgetContent, layout: ArcLayout, widthDp: Float, heightDp: Float, m: TextMetrics): ArcFit {
+        val inner = widthDp - 2 * TIGHT_PADDING_H_DP
+        val room = heightDp - 2 * COMPACT_PADDING_V_DP
+        val sp = SMALL_SP
+        val details = if (content.detailEssential) listOf(content.detail, content.detailMid, content.detailShort) else listOf(null)
+        val own = buildList {
+            for (date in listOf(content.dateLabel, content.dateShort).distinct()) {
+                for (title in listOf(content.title, content.titleCompact).distinct()) {
+                    for (detail in details.distinct()) add(Form(title, detail, date, essentials = true))
+                }
+            }
+        }
+        val forms = own + content.fallbacks.map { Form(it.title, null, it.date, it.keepsEssentials) }
+        for (form in forms) {
+            for (inline in listOf(false, true)) {
+                if (inline && (form.detail == null || form.date == null)) continue
+                val titleLines = form.title?.let { lines(m, it, sp, true, inner, MAX_TITLE_LINES) ?: continue } ?: 0
+                val detailLines = form.detail?.let {
+                    if (inline) {
+                        1.takeIf { fitsLine(m, form.detail + INLINE_SEPARATOR + form.date, sp, false, inner) } ?: continue
+                    } else {
+                        lines(m, it, sp, false, inner, MAX_DETAIL_LINES) ?: continue
+                    }
+                } ?: 0
+                val dateLines = if (inline || form.date == null) 0 else lines(m, form.date, sp, false, inner, MAX_DATE_LINES) ?: continue
+                if ((titleLines + detailLines + dateLines) * m.lineStep(sp) > room) continue
+                return tightFit(content, layout, form, inline, titleLines, detailLines, dateLines)
+            }
+        }
+        // Smaller than one row of text: below every size a launcher gives.
+        return tightFit(content, layout, Form(null, null, null, essentials = false), false, 0, 0, 0)
+    }
+
+    private fun tightFit(
+        content: ArcWidgetContent,
+        layout: ArcLayout,
+        form: Form,
+        inline: Boolean,
+        titleLines: Int,
+        detailLines: Int,
+        dateLines: Int,
+    ) = ArcFit(
+        layout = layout,
+        style = TIGHT,
+        complete = form.essentials,
+        title = form.title ?: content.title,
+        showTitle = form.title != null,
+        titleLines = titleLines.coerceAtLeast(1),
+        detail = form.detail,
+        showDetail = form.detail != null,
+        detailLines = detailLines.coerceAtLeast(1),
+        date = form.date,
+        showDate = form.date != null,
+        dateLines = dateLines.coerceAtLeast(1),
+        dateInline = inline,
+        showMark = false,
+        showWordmark = false,
+        showArcRow = false,
+        showArcBar = false,
+        showHabitsBar = false,
+        showBadge = false,
+        badgeLines = 1,
+    )
+
+    private fun fitsLine(m: TextMetrics, text: String, sp: Float, bold: Boolean, width: Float) =
+        m.width(text, sp, bold) * SLACK <= width
+
+    /**
+     * The lines [text] takes wrapped at spaces in [width] dp, as a
+     * TextView wraps it; null if one word alone is wider, or it needs
+     * more than [maxLines].
+     */
+    private fun lines(m: TextMetrics, text: String, sp: Float, bold: Boolean, width: Float, maxLines: Int): Int? {
+        var count = 1
+        var line = ""
+        for (word in text.split(' ').filter { it.isNotEmpty() }) {
+            if (!fitsLine(m, word, sp, bold, width)) return null
+            val joined = if (line.isEmpty()) word else "$line $word"
+            if (fitsLine(m, joined, sp, bold, width)) {
+                line = joined
+            } else {
+                count++
+                line = word
+            }
+        }
+        return count.takeIf { it <= maxLines }
     }
 
     /** One style tried at one size. */
@@ -257,27 +381,8 @@ internal object ArcWidgetSizing {
         fun height(lines: Int, sp: Float) =
             if (stack) lines * m.lineStep(sp) else m.lineHeight(sp) + (lines - 1) * m.lineStep(sp)
 
-        /**
-         * The lines [text] takes wrapped at spaces in [width] dp, as a
-         * TextView wraps it; null if one word alone is wider, or it needs
-         * more than [maxLines].
-         */
-        fun lines(text: String, sp: Float, bold: Boolean, width: Float, maxLines: Int): Int? {
-            fun fits(s: String) = m.width(s, sp, bold) * SLACK <= width
-            var count = 1
-            var line = ""
-            for (word in text.split(' ').filter { it.isNotEmpty() }) {
-                if (!fits(word)) return null
-                val joined = if (line.isEmpty()) word else "$line $word"
-                if (fits(joined)) {
-                    line = joined
-                } else {
-                    count++
-                    line = word
-                }
-            }
-            return count.takeIf { it <= maxLines }
-        }
+        fun lines(text: String, sp: Float, bold: Boolean, width: Float, maxLines: Int): Int? =
+            lines(m, text, sp, bold, width, maxLines)
 
         // Where the date goes: its own row (narrow, compact), beside the
         // title on one line (wide), or in the header beside the mark (large).
@@ -383,50 +488,6 @@ internal object ArcWidgetSizing {
                 showHabitsBar = showHabitsBar,
                 showBadge = showBadge,
                 badgeLines = badgeLines ?: 1,
-            )
-        }
-
-        /**
-         * Not even the most compact style holds every essential: show what
-         * fits, in priority order (the date, then the title, then the
-         * counts), each row whole or not at all.
-         */
-        fun bestEffort(): ArcFit {
-            var used = 0f
-            val dLines = dateLines
-            val wide = dateBeside
-            val showDate = date != null && dLines != null && if (wide) {
-                dateWidth <= inner && height(1, SMALL_SP) <= room
-            } else {
-                dateBlock(dLines) <= room
-            }
-            if (showDate && !wide) used += dateBlock(dLines!!)
-            val tLines = titleLines
-            val showTitle = tLines != null && used + titleBlock(tLines) <= room
-            if (showTitle) used += titleBlock(tLines!!)
-            // Wide: without its title, the row is the date's height.
-            if (wide && showDate && !showTitle) used += height(1, SMALL_SP)
-            val showDetail = showTitle && essentialDetail && detailLines != null && used + detailBlock(detailLines) <= room
-            return ArcFit(
-                layout = layout,
-                style = style,
-                complete = false,
-                title = title,
-                showTitle = showTitle,
-                titleLines = tLines ?: 1,
-                detail = detail,
-                showDetail = showDetail,
-                detailLines = detailLines ?: 1,
-                date = date,
-                showDate = showDate,
-                dateLines = (dLines ?: 1).coerceAtLeast(1),
-                showMark = false,
-                showWordmark = false,
-                showArcRow = false,
-                showArcBar = false,
-                showHabitsBar = false,
-                showBadge = false,
-                badgeLines = 1,
             )
         }
     }

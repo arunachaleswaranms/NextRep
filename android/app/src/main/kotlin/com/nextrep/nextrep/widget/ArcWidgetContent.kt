@@ -57,6 +57,12 @@ internal data class ArcWidgetContent(
     val dateLabel: String?,
     /** [dateLabel] where space is short: "8 Dec", or "Updated 1 Dec" when stale. */
     val dateShort: String? = dateLabel,
+    /**
+     * The last-resort forms (ArcWidgetSizing's final compact fallback),
+     * roomiest first: a short state label over the date, used only where
+     * none of the forms above fits at the device's text scale.
+     */
+    val fallbacks: List<ArcFallback> = emptyList(),
     /** 0..100 for the Arc bar and "20% of Arc"; null when no bar applies. */
     val arcPercent: Int?,
     val habitsDone: Int?,
@@ -69,6 +75,23 @@ internal data class ArcWidgetContent(
 ) {
     val arcPercentLabel get() = arcPercent?.let { "$it% of Arc" }
 }
+
+/**
+ * One last-resort form of a render (13E2 compact closure): a bold [title]
+ * row and a [date] row, each shown whole or the form isn't used. The
+ * spoken summary is never shortened with it.
+ */
+internal data class ArcFallback(
+    val title: String?,
+    val date: String?,
+    /**
+     * Whether this form still shows what its state must show (docs/PHASE_13E2.md
+     * § 33): a state's label and its date, or an undated state's action.
+     * False when it gives one of them up, or the Arc day, or today's
+     * counts: the render is then recorded as incomplete.
+     */
+    val keepsEssentials: Boolean,
+)
 
 internal object ArcWidgetPresenter {
     const val BRAND = "NextRep"
@@ -92,13 +115,31 @@ internal object ArcWidgetPresenter {
     const val MINIMUM_DAY = "Minimum Day"
     const val PERFECT_DAY = "Perfect Day ✓"
 
+    // The final compact fallback's state labels (13E2 compact closure,
+    // pending the owner's copy approval): each says the same state as the
+    // full message, in fewer words, and only where no fuller form fits.
+    const val PAUSED = "Paused"
+    const val SETUP_SAVED = "Setup saved"
+    const val NOT_STARTED = "Not started"
+    const val NO_ARC_YET = "No Arc yet"
+    const val NO_ARC_SHORT = "No Arc"
+    const val ARC_COMPLETE = "Arc complete"
+    const val COMPLETED = "Completed"
+    const val ENDED_EARLY = "Ended early"
+    const val ENDED = "Ended"
+
+    /** The action alone, below every real placement (the declared 110 × 40 dp minimum at large text). */
+    const val OPEN_WORD = "Open"
+
     fun present(read: SnapshotRead, marker: MarkerState, today: LocalDate): ArcWidgetContent {
         val snapshot = when (read) {
             is SnapshotRead.Valid -> read.snapshot
             else -> return message(ArcWidgetState.UNAVAILABLE, OPEN, null, null)
+                .copy(fallbacks = actions(OPEN_APP))
         }
         if (snapshot.needsUpdate) {
             return message(ArcWidgetState.NEEDS_UPDATE, NEEDS_UPDATE, null, null, compact = OPEN_APP_TO_FINISH)
+                .copy(fallbacks = actions(OPEN_APP_TO_UPDATE, OPEN_APP))
         }
         // Stale: never a count, and a date that always says "updated", so it
         // can't be taken for today's.
@@ -108,10 +149,26 @@ internal object ArcWidgetPresenter {
             null,
             "Last updated ${ArcDates.short(snapshot.generatedOn)}",
             compact = OUT_OF_DATE,
-        ).copy(dateShort = "Updated ${ArcDates.dayMonth(snapshot.generatedOn)}")
+        ).copy(
+            dateShort = "Updated ${ArcDates.dayMonth(snapshot.generatedOn)}",
+            // "Out of date" over the bare date of the last update: the
+            // label says the date isn't today's. Never the bare date alone.
+            fallbacks = listOf(
+                ArcFallback(OUT_OF_DATE, ArcDates.dayMonth(snapshot.generatedOn), keepsEssentials = true),
+                ArcFallback(OUT_OF_DATE, null, keepsEssentials = false),
+            ) + actions(OPEN_APP).map { it.copy(keepsEssentials = false) },
+        )
         when (snapshot.home) {
-            ArcSnapshot.Home.NONE -> return if (snapshot.covers(today)) dated(ArcWidgetState.NO_ARC, NO_ARC, null, today) else stale
-            ArcSnapshot.Home.SETUP -> return if (snapshot.covers(today)) dated(ArcWidgetState.SETUP, SETUP, SETUP_HINT, today) else stale
+            ArcSnapshot.Home.NONE -> return if (snapshot.covers(today)) {
+                dated(ArcWidgetState.NO_ARC, NO_ARC, null, today, labels = listOf(NO_ARC_YET, NO_ARC_SHORT))
+            } else {
+                stale
+            }
+            ArcSnapshot.Home.SETUP -> return if (snapshot.covers(today)) {
+                dated(ArcWidgetState.SETUP, SETUP, SETUP_HINT, today, labels = listOf(SETUP_SAVED, NOT_STARTED))
+            } else {
+                stale
+            }
             else -> Unit
         }
         // Today's entry by its date: never the first entry, never an
@@ -125,15 +182,18 @@ internal object ArcWidgetPresenter {
             ArcSnapshot.State.IN_PROGRESS -> when {
                 day.hasCounts && marker.makesTodayUncertain -> counted(day, date, arcPercent, uncertain = true)
                 day.hasCounts -> counted(day, date, arcPercent, uncertain = false)
-                snapshot.home == ArcSnapshot.Home.ENDED -> dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact)
+                snapshot.home == ArcSnapshot.Home.ENDED ->
+                    dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact, labels = ENDED_LABELS)
                 snapshot.home == ArcSnapshot.Home.COMPLETED ->
-                    dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact)
-                else -> dated(ArcWidgetState.NOT_PARTICIPATING, day.title, OPEN, date, arcPercent, compact)
+                    dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact, COMPLETED_LABELS)
+                // Its title is the day itself; no other label says more.
+                else -> dated(ArcWidgetState.NOT_PARTICIPATING, day.title, OPEN, date, arcPercent, compact, listOf(compact), isDay = true)
             }
-            ArcSnapshot.State.PAUSED -> dated(ArcWidgetState.PAUSED, day.title, PAUSED_HINT, date, arcPercent, compact)
-            ArcSnapshot.State.NOT_STARTED -> dated(ArcWidgetState.NOT_STARTED, day.title, null, date, compact = compact)
-            ArcSnapshot.State.FINISHED -> dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact)
-            ArcSnapshot.State.ENDED -> dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact)
+            ArcSnapshot.State.PAUSED -> dated(ArcWidgetState.PAUSED, day.title, PAUSED_HINT, date, arcPercent, compact, listOf(PAUSED))
+            ArcSnapshot.State.NOT_STARTED ->
+                dated(ArcWidgetState.NOT_STARTED, day.title, null, date, compact = compact, labels = listOf(NOT_STARTED))
+            ArcSnapshot.State.FINISHED -> dated(ArcWidgetState.COMPLETED, day.title, null, date, arcPercent, compact, COMPLETED_LABELS)
+            ArcSnapshot.State.ENDED -> dated(ArcWidgetState.ENDED, day.title, ENDED_HINT, date, compact = compact, labels = ENDED_LABELS)
         }
     }
 
@@ -184,6 +244,16 @@ internal object ArcWidgetPresenter {
         }
         val badge = badges.joinToString(" · ").ifEmpty { null }
         val dateLabel = ArcDates.short(date)
+        val dateShort = ArcDates.dayMonth(date)
+        // Where the counts can't be drawn beside the day and the date, the
+        // count is given up first (incomplete, never a guess); while it is
+        // uncertain, the action takes the day's place.
+        val dayForms = labelled(dateLabel, dateShort, listOf(compactTitle(day)), keeps = false, isDay = true)
+        val fallbacks = if (uncertain) {
+            listOf(dateLabel, dateShort).map { ArcFallback(OPEN_APP, it, keepsEssentials = false) } + dayForms
+        } else {
+            dayForms
+        }
         return ArcWidgetContent(
             state = state,
             title = day.title,
@@ -194,7 +264,8 @@ internal object ArcWidgetPresenter {
             detailEssential = true,
             badge = badge,
             dateLabel = dateLabel,
-            dateShort = ArcDates.dayMonth(date),
+            dateShort = dateShort,
+            fallbacks = fallbacks,
             arcPercent = arcPercent,
             habitsDone = if (uncertain) null else done,
             habitsTotal = if (uncertain) null else total,
@@ -202,7 +273,10 @@ internal object ArcWidgetPresenter {
         )
     }
 
-    /** A state's message, dated [date]. */
+    private val ENDED_LABELS = listOf(ENDED_EARLY, ENDED)
+    private val COMPLETED_LABELS = listOf(ARC_COMPLETE, COMPLETED)
+
+    /** A state's message, dated [date], with its last-resort [labels] (roomiest first). */
     private fun dated(
         state: ArcWidgetState,
         title: String,
@@ -210,8 +284,37 @@ internal object ArcWidgetPresenter {
         date: LocalDate,
         arcPercent: Int? = null,
         compact: String = title,
-    ) = message(state, title, detail, ArcDates.short(date), arcPercent, compact)
-        .copy(dateShort = ArcDates.dayMonth(date))
+        labels: List<String>,
+        isDay: Boolean = false,
+    ): ArcWidgetContent {
+        val dateLabel = ArcDates.short(date)
+        val dateShort = ArcDates.dayMonth(date)
+        return message(state, title, detail, dateLabel, arcPercent, compact)
+            .copy(dateShort = dateShort, fallbacks = labelled(dateLabel, dateShort, labels, isDay = isDay))
+    }
+
+    /**
+     * Each label over the date (the full date first, then "8 Dec"); then,
+     * for a one-row size, each state label alone (never only a date while
+     * a label fits); then the short date alone. A label over the date
+     * [keeps] the state's essentials, except where the label is the day of
+     * a counted state (the counts are left out). A day ([isDay]) is never
+     * shown without its date: on one row the date comes first (F1).
+     */
+    private fun labelled(
+        date: String,
+        dateShort: String,
+        labels: List<String>,
+        keeps: Boolean = true,
+        isDay: Boolean = false,
+    ): List<ArcFallback> =
+        listOf(date, dateShort).flatMap { d -> labels.map { ArcFallback(it, d, keepsEssentials = keeps) } } +
+            (if (isDay) emptyList() else labels.map { ArcFallback(it, null, keepsEssentials = false) }) +
+            ArcFallback(null, dateShort, keepsEssentials = false)
+
+    /** An undated state's action, shortest last ("Open" only below every real placement). */
+    private fun actions(vararg actions: String): List<ArcFallback> =
+        actions.map { ArcFallback(it, null, keepsEssentials = true) } + ArcFallback(OPEN_WORD, null, keepsEssentials = false)
 
     private fun message(
         state: ArcWidgetState,

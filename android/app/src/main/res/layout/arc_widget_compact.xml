@@ -4,6 +4,9 @@
      habits (or the state's message) and the date stacked, with no mark, no
      font padding and no gaps, so three rows of large text fit a 2 × 1. The
      badge and the Arc bar only when there is room left (ArcWidgetSizing).
+     Also the final compact fallback (13E2 compact closure): 6 dp side
+     padding, essentials only, the date at the end of the detail's line
+     where three rows don't fit.
      One tap target, one spoken summary; the children are not announced. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/arc_root"

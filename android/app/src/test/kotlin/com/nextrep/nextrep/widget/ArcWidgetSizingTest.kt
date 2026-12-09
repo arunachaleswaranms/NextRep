@@ -88,20 +88,24 @@ class ArcWidgetSizingTest {
     }
 
     @Test
-    fun theOneRowCellsOfALargerDisplayAtTwoTimesTextAreTheMeasuredLimit() {
+    fun theOneRowCellsOfALargerDisplayAtTwoTimesTextHoldTwoRows() {
         // 142 × 80 dp and 296 × 80 dp hold two rows of 24 sp text plus
-        // padding, not three: the counts can't be shown. These are the
-        // sizes recorded for the owner's decision (E2-G2). The date and the
-        // day line still show, whole, and nothing is drawn clipped.
-        for (name in listOf("2x1", "4x1")) {
-            val active = fit("active", largerDisplay.getValue(name), 2f)
-            assertFalse(active.complete)
-            assertTrue(active.showDate)
-            assertTrue(active.showTitle)
-            assertEquals("Day 18/92", active.title)
-            assertFalse(active.showDetail)
-            assertFalse(active.showArcBar || active.showBadge || active.showHabitsBar || active.showWordmark)
-        }
+        // padding, not three. The 4 × 1 puts the date beside the counts
+        // (the final compact fallback) and is complete; the 2 × 1 can't
+        // (ArcWidgetCompactFallbackTest measures why): the counts are given
+        // up and recorded for the owner's decision (E2-G2). The date and
+        // the day line still show, whole, and nothing is drawn clipped.
+        val wide = fit("active", largerDisplay.getValue("4x1"), 2f)
+        assertTrue(wide.complete)
+        assertTrue(wide.dateInline)
+        assertEquals("4/6 habits", wide.detail)
+        val narrow = fit("active", largerDisplay.getValue("2x1"), 2f)
+        assertFalse(narrow.complete)
+        assertTrue(narrow.showDate)
+        assertTrue(narrow.showTitle)
+        assertEquals("Day 18/92", narrow.title)
+        assertFalse(narrow.showDetail)
+        for (f in listOf(wide, narrow)) assertFalse(f.showArcBar || f.showBadge || f.showHabitsBar || f.showWordmark)
     }
 
     @Test
