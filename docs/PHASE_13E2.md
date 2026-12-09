@@ -1,9 +1,10 @@
 # Phase 13E2: NextRep v1.4.0 Android Arc Progress widget
 
 **Status: IMPLEMENTED AND EMULATOR-QUALIFIED ON THE BRANCH, FINAL
-INDEPENDENT REVIEW CORRECTIONS F1–F4 APPLIED (§ 32); PR open, not merged,
-HOLD MERGE. Gate 13E2 (E2-G1–E2-G11) pending the owner, with one explicit
-large-text deviation for the owner's decision (§ 32.1).**
+INDEPENDENT REVIEW CORRECTIONS F1–F4 APPLIED (§ 32), COMPACT WIDGET
+ACCESSIBILITY CLOSURE APPLIED (§ 33); PR open, not merged, HOLD MERGE.
+Gate 13E2 (E2-G1–E2-G11) pending the owner, with one remaining measured
+large-text cell for the owner's decision (§ 33.5).**
 
 Branch `phase/13e2-v1.4-arc-progress-widget`, worktree
 `~/labs/NextRep-13E2`, based on `main` `aaf2d7d`. A production,
@@ -25,8 +26,9 @@ Contents: 1 baseline · 2 authorization · 3 design · 4 layouts · 5 states
 20 components · 21 CI and release audit · 22 accessibility · 23 battery
 and network · 24 performance · 25 visual evidence · 26 A1–A17 ·
 27 RO and RR · 28 regression · 29 limitations · 30 13E3 handoff ·
-31 Gate 13E2 · 32 final review corrections (supersedes earlier sections
-where they differ).
+31 Gate 13E2 · 32 final review corrections · 33 compact widget
+accessibility closure (each supersedes earlier sections where they
+differ).
 
 ## 1. Verified baseline
 
@@ -628,7 +630,8 @@ alarm within the windows observed on emulators.
 ## 31. Gate 13E2 decisions
 
 E2-G2 now includes the explicit large-text deviation of § 32.1 (cells,
-measurements and options); E2-G9 includes § 32.5 and § 32.7.
+measurements and options), narrowed by § 33 to the single cell and
+options of § 33.5; E2-G9 includes § 32.5 and § 32.7.
 
 All pending the owner. Implementation success is not release
 authorization.
@@ -1026,3 +1029,318 @@ alarm rule under its lock, and adds C jobs to the same coordinator; the
 fault-window method of § 32.4 (deleted after use) is the template for
 command-path process-death qualification. The § 32.1 decision applies to
 the Quick Hydration widget's sizes too.
+
+## 33. Compact widget accessibility closure (F1, § 32.1)
+
+The final independent review accepted F2, F3, F4 and § 7 and left one
+item open: the cells of § 32.1 where large text still lost essential
+information (missing habit counts; date-only paused, setup, no Arc,
+completed, ended and not-started cards; stale without an update message;
+a **blank** needs-update card). This section closes what can be closed
+and records, with measurements, the one cell that physically can't hold
+everything. **Where it differs from § 32.1 and § 32.8, this section
+supersedes them.** HOLD MERGE remains in effect; Gate 13E2 stays pending.
+
+Commits on the same branch (no new PR):
+
+1. `a4799e2` fix: keep a visible state in the compact arc widget at large text
+2. `be43127` test: qualify the compact arc widget fallback at large text
+3. docs: record the Phase 13E2 compact widget accessibility closure
+
+Unchanged: the 2×1 minimum footprint (`minWidth` 110 dp, `minHeight`
+40 dp, `targetCellWidth` 2 × `targetCellHeight` 1), every normal-size
+layout and the styles that fit them (the fallback runs only where no
+style holds the essentials, § 33.4), the premium styling, the 12 sp
+floor, the user's text scale (never overridden), the full spoken
+summary, `SerialRenderer`, ordered delivery, the midnight alarm, the
+coordinator and its holds, atomic storage, the snapshot read transaction,
+publication triggers, marker uncertainty, the 20 components, the
+exported allowlist, dependencies, permissions, schema, backup, version
+`1.3.0+4`. No interactive Water logging, Quick Hydration widget,
+headless engine or Weekly Focus; nothing from 13E3. No physical phone,
+signing or publication; the published v1.3.0 is untouched.
+
+Evidence paths in this section are relative to
+`~/nextrep-qualification/phase13e2/compact-closure/` (synthetic data
+only).
+
+### 33.1 The compact fallback
+
+`ArcWidgetSizing.fit` first tries the existing styles exactly as before.
+Only when none holds a state's essentials does it use a final **tight
+fallback** (`ArcWidgetSizing.TIGHT`): the existing compact layout, 12 sp
+(the floor) at the device's own scale measured with `TextPaint`, side
+padding 6 dp instead of 10 dp (top and bottom unchanged, 4 dp), and **no
+decoration at all** (no mark, bar, badge, ridge or wordmark). It tries,
+in order, and draws the first form whose every row fits whole:
+
+1. **The state's own wordings**, fullest first (the date kept full
+   longest, then the title, then the counts), each stacked, then with
+   **the date on the counts' line** (`4/6 habits · Tue 8 Dec`, the date
+   in its own secondary colour by a `ForegroundColorSpan`). This is the
+   horizontal arrangement for the very short wide cells.
+2. **A short state label over the date** (`ArcWidgetContent.fallbacks`,
+   full date first, then "8 Dec").
+3. On a one-row size, the **label alone** (never a bare date while a
+   label fits); a day is never shown without its date (F1: date first).
+4. The date alone, or for undated states the action "Open".
+
+A form that gives up an essential (§ 33.2) marks the render incomplete.
+Rows are never clipped or ellipsized: every row's lines are measured and
+the TextView's `maxLines` is set to exactly that count.
+
+Fallback labels (proposed review strings, **pending the owner's copy
+approval**; each says the state the full message says, in fewer words):
+
+| State | Full message | Fallback labels, roomiest first |
+|---|---|---|
+| Counted (active, Minimum or Perfect Day, pause scheduled, no habits) | Day 18 of 92 · 4 of 6 habits today · Tue 8 Dec | own wordings: "Day 18/92", "4/6 habits", "8 Dec"; then "Day 18/92" over the date (counts given up: incomplete) |
+| Uncertain | Day 18 of 92 · Open NextRep to update · Tue 8 Dec | own wordings ("Open app to update", "Open app"); then **"Open app"** over the date (the day given up: incomplete); then the day over the date |
+| Paused | Paused after Day 18 of 92 | **Paused** |
+| Setup saved | Your setup is saved | **Setup saved**, **Not started** |
+| No Arc | Start your Winter Arc | **No Arc yet**, **No Arc** |
+| Completed | Winter Arc complete | **Arc complete**, **Completed** |
+| Ended | Ended early · Day 40 of 92 | **Ended early**, **Ended** |
+| Not started | Starts in 3 days | **Not started** |
+| Stale | Open NextRep to update · Last updated Wed 25 Nov | own wordings ("Out of date", "Updated 25 Nov"); then **Out of date** over "25 Nov" (the label says the date isn't today's; a stale date never stands alone) |
+| Needs update | Open NextRep to finish updating | own wordings; then **Open app to update**, **Open app** |
+| Unavailable | Open NextRep | own wording; then **Open app** |
+| Below every real placement (declared 110 × 40 dp at 2×) | | **Open** (undated states and stale) |
+
+The spoken summary (the root's content description) keeps the full
+wording and every value at every size, as before: e.g. the 2×1 Larger
+at 2× reads "NextRep. Tue 8 Dec. Day 18 of 92. 4 of 6 habits today."
+while it shows "Day 18/92 / Tue 8 Dec".
+
+### 33.2 What each state must show
+
+From the review's mandatory guarantees: counted states, the Arc day and
+total, today's counts and the date; stale, an update message and the
+date it was last updated; uncertain, the update action and the date,
+never a count; needs-update and unavailable, an action; every other
+state, its state label and the date. No size may show a blank card, or
+only a date while a label fits. A render that falls short of its state's
+guarantee is recorded **incomplete** (`ArcFit.complete = false`).
+
+### 33.3 Results on the constrained cells (actual RemoteViews)
+
+Before = the reviewed head `eea081f` (built from a temporary worktree);
+after = this fix. Same synthetic snapshots, same AVDs, same instances,
+real Pixel / Launcher3 rendering, read back from `uiautomator` dumps and
+screenshots. Contact sheets: `{before,after}/api36-larger/sheet-2.0.png`,
+`{before,after}/api26-2x1/sheet-2.0.png`.
+
+**API 36, display size Larger (density 440 → 520), 2× text, 2×1
+(462 × 264 px = 142 × 81 dp):**
+
+| State | Before | After |
+|---|---|---|
+| Active, Perfect/Minimum Day, pause scheduled | Day 18/92 / 9 Dec | Day 18/92 / Wed 9 Dec (**counts not shown**, § 33.5) |
+| No habits | Day 18/92 / 9 Dec | Day 18/92 / Wed 9 Dec (§ 33.5) |
+| Uncertain | Day 18/92 / 9 Dec | **Open app** / Wed 9 Dec (day in speech only) |
+| Paused | 9 Dec | **Paused** / Wed 9 Dec |
+| Setup saved | 9 Dec | **Not started** / Wed 9 Dec |
+| No Arc | 9 Dec | **No Arc yet** / Wed 9 Dec |
+| Completed | 9 Dec | **Completed** / Wed 9 Dec |
+| Ended | 9 Dec | **Ended early** / Wed 9 Dec |
+| Not started | 9 Dec | **Not started** / Wed 9 Dec |
+| Stale | Updated 25 Nov | **Out of date** / 25 Nov |
+| Needs update | **blank** | **Open app to update** (two lines) |
+| Unavailable | Open NextRep | Open NextRep (unchanged) |
+
+Flagged by `check.py` (blank, date-only, counted without counts, stale or
+uncertain without an action or state): **16 of 39 instances before, 3
+after** (the three counted-state captures on the 2×1).
+
+**API 36, display size Larger, 2× text, a real 4×1** (placed and resized
+on the device this time: 976 × 264 px = **300 × 81 dp**; § 32.1 had only
+modelled it):
+
+| State | Before | After |
+|---|---|---|
+| Counted | Day 18/92 / 9 Dec | **Day 18 of 92 / 4/6 habits · Wed 9 Dec** |
+| No habits | Day 18/92 / 9 Dec | Day 18 of 92 / No habits · Wed 9 Dec |
+| Uncertain | Day 18/92 / 9 Dec | Day 18 of 92 / **Open app · Wed 9 Dec** |
+| Every other state | complete | identical |
+
+All complete.
+
+**API 26 (pre-31), 2× text, 2×1 (370 × 314 px = 134.5 × 114 dp):**
+
+| State | Before | After |
+|---|---|---|
+| Paused | 9 Dec | **Paused** / Wed 9 Dec |
+| Setup saved | 9 Dec | **Your setup is saved** / Wed 9 Dec |
+| No Arc | 9 Dec | **Start your Winter Arc** / Wed 9 Dec |
+| Completed | 9 Dec | **Winter Arc complete** / Wed 9 Dec |
+| Ended | 9 Dec | **Ended early** / Wed 9 Dec |
+| Stale | Updated 25 Nov | **Out of date** / Updated 25 Nov |
+| Counted, uncertain, needs update, unavailable, not started | complete | identical |
+
+All 13 states complete (6 of 13 flagged before, 0 after). The 6 dp side
+padding alone gives the full wording back for setup, no Arc and
+completed.
+
+### 33.4 Regression on unchanged cells
+
+- **Model:** the sizing matrix (`matrix/sizing-matrix-before.txt` vs
+  `matrix/sizing-matrix-final.txt`; Pixel default and Larger cells,
+  measured API 36 and pre-31 cells, the declared minimum; 1×, 1.3×,
+  linear and non-linear 2×; 17 states): **all 859 cells that were
+  complete are byte-identical**; incomplete cells at real sizes 98 → 28,
+  all on the 2×1 Larger at 2× (§ 33.5); no cell shows a blank card
+  (`matrix/diff-summary.txt`).
+- **Device, API 36 default display** (density 440): 2×1 165 × 95, 2×2
+  165 × 206, 4×1 346 × 95 dp (`after/api36-default/`) and a 4×2
+  346 × 206–208 dp (`after/api36-default-4x2/`), at 1×, 1.3× and 2×:
+  every state complete, 0 flagged, the normal layouts as before.
+- **Device, API 36 Larger** (density 520): 2×2 142 × 178 dp at 1×, 1.3×
+  and 2×, a 4×2 300 × 178 dp at 2× (`after/api36-larger-4x2/`): every
+  state complete. 2×1 and 4×1 at 1× and 1.3×: complete.
+- **Device, API 26** 2×1 at 1× and 1.3×: complete. One 1.3× capture read
+  the previous state's views (the launcher was still re-binding after
+  the font change); re-run alone, correct (`after/api26-2x1/rerun/`).
+- Two 4×2 capture passes were started while an earlier pass was still
+  switching states on the same emulator; their interleaved results are
+  void (kept apart in `void-overlapping-runs/`, not counted) and the
+  4×2 at 2× was captured again alone, with the result above.
+- **Final build.** The debug build of `be43127` was installed and the
+  constrained cells re-captured at 2× (`final/api36-larger`,
+  `final/api26-2x1`): every row and bound identical to the pre-commit
+  captures. The R8 release build of `be43127` drew the fallback on the
+  2×1 Larger at 2× ("Not started / Wed 9 Dec") with no crash in logcat;
+  switching states on it is NOT RUN, because snapshots are injected with
+  `run-as`, which a non-debuggable build refuses
+  (`final/api36-larger-release/README.txt`).
+
+### 33.5 The one remaining constrained cell: owner decision E2-G2
+
+**2×1 with display size Larger at 2× text (142 × 81 dp; API 36 measured):
+counted states show the Arc day and the date, not today's habit counts;
+uncertain shows the action and the date, not the Arc day.** Every other
+state there is complete. This is presented for the owner's decision and
+is **not** assumed approved.
+
+Measured (Roboto from the API 36 image at 24 dp, which is 12 sp at
+Android 14+'s 200 %; the same as linear 2× at 12 sp; widths include the
+fitter's 2 % margin):
+
+| Quantity | Value |
+|---|---|
+| Inner width (142 − 2 × 6 dp) | 130 dp |
+| Inner height (81 − 2 × 4 dp) | 73 dp |
+| One line at 12 sp, 200 % (ascent + descent, no font padding) | 28.5 dp |
+| Rows that fit | 2 (57 dp); 3 need 85.5 dp, more than the whole 81 dp cell |
+| "Day 18/92" (bold) / "Tue 8 Dec" / "4/6 habits" | 112.8 / 108.8 / 111.3 dp: each fits alone |
+| "4/6 habits · 8 Dec" | 191.1 dp |
+| "Day 18/92 · 8 Dec" (bold) | 194.4 dp |
+| "Day 18/92 · 4/6 habits" (bold) | 243.7 dp |
+| "Open app · 8 Dec" | 184.2 dp |
+| "4/6 · 8 Dec" | 117.8 dp: fits |
+
+Three essentials need three rows, or two of them on one line, and no
+such line fits at 12 sp. Rendered: `after/api36-larger/active-2.0.png`
+(and the contact sheet). Not attempted, and why: type below 12 sp (the
+floor); reducing the user's scale (forbidden); line spacing under the
+font's own ascent + descent (descenders would collide or be clipped, and
+large-text users need more leading, not less); a larger declared minimum
+(not to be changed silently, and launchers aren't bound by it).
+
+Options (none implemented beyond A):
+
+- **A (implemented). Accept as a documented exception**: "Day 18/92 /
+  Tue 8 Dec"; the counts in the spoken summary and the app; recorded
+  incomplete. Uncertain: "Open app / Tue 8 Dec".
+- **B. Bare figures**: "Day 18/92 / 4/6 · 8 Dec" (117.8 dp, fits): every
+  number visible, the word "habits" only spoken. Risk: "4/6" beside a
+  date can be read as a date. A small change if approved.
+- **C. Counts instead of the date**: "Day 18/92 / 4/6 habits": not
+  recommended; it drops the date, the only sign that a render is today's
+  (F1).
+
+My recommendation: B if the owner accepts the bare fraction, otherwise
+A. Either way the 2×1 footprint stays; the Larger 4×1, the default
+display and pre-31 sizes need no exception.
+
+Also below every real placement: the declared 110 × 40 dp (no launcher
+produced it, § 32.1) holds one row at 1.3× and 2×; there it shows the
+state label alone, the date alone (counted, uncertain) or "Open", never
+a blank card (tested).
+
+### 33.6 Tests
+
+`ArcWidgetCompactFallbackTest` (JVM, 14; `RobotoMetrics` at 1, 1.15,
+1.3, 1.5, 2 and non-linear 2× on 15 measured or modelled sizes plus the
+declared minimum):
+
+- no state is ever blank at any size or scale;
+- no real size shows only a date while a state label exists;
+- the 2×1 Larger at 2× shows each state's label and date (exact rows);
+- the 2×1 Larger exception, **measured**: three rows don't fit, each row
+  alone does, and no combined line does;
+- the Larger 4×1 (modelled and measured) keeps every count beside the
+  date;
+- the API 26 2×1 at 2× is complete in every state;
+- counts are shown wherever the size holds them (every real size but the
+  exception);
+- stale and uncertain never show a count, always show a reason, and a
+  stale date never stands alone;
+- needs-update and unavailable always show an action;
+- the spoken summary keeps the full wording in the fallback;
+- the fallback never replaces a fit that was complete (all default and
+  two-row cells at every scale);
+- no decoration in the fallback, 12 sp, the user's scale kept;
+- every fallback row fits whole (an independent re-wrap: no clipping, no
+  ellipsis);
+- the fallback labels say the same state in fewer words; a day never
+  without its date.
+
+`ArcWidgetSizingTest`: the one test that asserted the 4×1 Larger was
+incomplete now asserts it is complete and the 2×1 is the measured limit.
+**With the fallback and the joined line disabled, 9 of the 14 new tests
+fail** (including the blank-card test) and 2 sizing tests fail
+(`regression/mutation-no-fallback.txt`).
+
+### 33.7 A11 and RO9
+
+| | Result |
+|---|---|
+| **A11** accessibility | **PASS** at every default-display size and scale, display size Larger at 1×, 1.3× and at 2× for 2×2, 4×1 (real, 300 × 81 dp) and 4×2, pre-31 2×1, 2×2 and 4×2 at 2×, every state, emulator TalkBack summary. **Not PASS for one cell, pending owner decision E2-G2 (§ 33.5):** 2×1 Larger at 2×, counted states (counts not drawn) and uncertain (day not drawn); there no card is blank or date-only. TalkBack audio, double-tap and physical TalkBack NOT RUN. |
+| **RO9** | PASS except the § 33.5 cell (owner decision) and TalkBack audio/physical (NOT RUN). |
+
+A1–A10 and A12–A17 unchanged from § 32.8.
+
+### 33.8 Regression on the final head
+
+Local, on the code of `be43127` (the docs commit changes no code). Logs
+in `regression/`.
+
+| Step | Result |
+|---|---|
+| `dart format --set-exit-if-changed lib test tool` | **PASS**: 468 files, 0 changed |
+| `flutter analyze` | **PASS**: no issues |
+| `flutter test` (all) | **PASS: 3,243** passed, 0 failed (unchanged: no Dart change) |
+| JVM `./gradlew :app:testDebugUnitTest` | **PASS: 211** tests, 0 failures (197 + 14) |
+| Intermediate commit `a4799e2` | JVM **197**, 0 failures (`regression/per-commit.txt`) |
+| `flutter build apk --debug` (qualification suffix) | **PASS** |
+| `flutter build apk --release` (R8, debug-signed) | **PASS_RELEASE_SIZE** |
+| Permission audit (`aapt2 dump permissions`) | **PASS**: identical (7) |
+| Component audit (`tool/release/android_component_audit.dart`) | **PASS**: 20 components; exported allowlist unchanged (4); provider not exported, main process, three actions, home screen only, `updatePeriodMillis` 0 |
+| Identity | versionCode 4, versionName 1.3.0, minSdk 24, targetSdk 36; debug certificate |
+
+CI for the exact final head: see the PR.
+
+### 33.9 Limitations after the closure
+
+Supersedes § 32.10 item 1:
+
+1. **The § 33.5 cell** (2×1 Larger, 2× text): counts (counted states)
+   and the day (uncertain) not drawn; owner decision.
+2. **The fallback labels** (§ 33.1) are proposed review strings pending
+   the owner's copy approval. Setup reads "Not started" on the 2×1
+   Larger at 2× because "Setup saved" (135.3 dp) is wider than the row
+   (130 dp); stale there shows "Out of date" over "25 Nov" without
+   "Open app" (two rows hold two of the three).
+3. The declared 110 × 40 dp minimum is not a real placement; at 1.3×
+   and 2× it holds one row (§ 33.5).
+4. § 32.10 items 2–5 still apply.

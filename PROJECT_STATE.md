@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 applied, PR open, not merged, HOLD MERGE; Gate 13E2 pending with one large-text deviation for the owner). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 and the compact widget accessibility closure applied, PR open, not merged, HOLD MERGE; Gate 13E2 pending with one measured large-text cell for the owner). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -132,9 +132,27 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Phase 13E2 (v1.4.0 Android Arc Progress widget, PR open)
 
 **Status: IMPLEMENTED AND EMULATOR-QUALIFIED; FINAL REVIEW CORRECTIONS
-APPLIED; PR #39 OPEN, NOT MERGED (HOLD MERGE); Gate 13E2 (E2-G1–E2-G11)
-pending the owner.** See [docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32
-for the corrections.
+AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; PR #39 OPEN, NOT MERGED
+(HOLD MERGE); Gate 13E2 (E2-G1–E2-G11) pending the owner.** See
+[docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the corrections and
+§ 33 for the compact closure.
+
+- **Compact widget accessibility closure** (reviewed head `eea081f`;
+  [§ 33](docs/PHASE_13E2.md#33-compact-widget-accessibility-closure-f1--321)):
+  where no style holds a state's essentials, a final compact fallback
+  (12 sp at the user's scale, 6 dp side padding, no decoration) tries the
+  state's own wordings with the date beside the counts on one line, then
+  short state labels over the date. No card is blank or date-only while
+  a label fits; the spoken summary keeps the full wording. Actual
+  RemoteViews: the Larger 4×1 (real, 300 × 81 dp) and the API 26 2×1 at
+  2× now complete in every state; the Larger 2×1 at 2× shows every
+  state's label and date, needs-update an action (was blank). **Owner
+  decision required (E2-G2, § 33.5)** for the one remaining measured
+  cell: 2×1 with display size Larger at 2× holds two 12 sp rows, so
+  counted states show the day and date (counts spoken only) and
+  uncertain shows "Open app" and the date. New fallback labels pending
+  copy approval. Flutter 3,243 and JVM 211 (197 + 14) tests pass; audits
+  unchanged (7 permissions, 20 components).
 
 - **Final independent review corrections** (reviewed head `e002a62`;
   [§ 32](docs/PHASE_13E2.md#32-final-independent-review-corrections-f1f4--7)):
@@ -169,7 +187,7 @@ for the corrections.
   Restart, Arc deletion and Cancel Setup; a CI and release-script
   component audit (20 components).
 - **Qualified on emulators** (API 24, 26, 31, 34, 36): A1–A17 as in
-  § 32.8 (A11 not PASS for the § 32.1 cells pending the owner), with the
+  § 32.8 and § 33.7 (A11 not PASS for the § 33.5 cell pending the owner), with the
   NOT RUN items listed (physical OxygenOS, physical TalkBack, TalkBack
   audio, device transfer). A16 and A17 ran with real system time broadcasts and a
   cold process on all five APIs.
@@ -181,10 +199,11 @@ for the corrections.
   `WidgetActionReceiver`, +1 Water, a headless engine, transaction guards,
   marker creation, render tokens, widget Undo, Weekly Focus.
 - **Limitations** ([§ 29](docs/PHASE_13E2.md#29-explicit-limitations),
-  [§ 32.10](docs/PHASE_13E2.md#3210-limitations-after-the-corrections)):
+  [§ 32.10](docs/PHASE_13E2.md#3210-limitations-after-the-corrections),
+  [§ 33.9](docs/PHASE_13E2.md#339-limitations-after-the-closure)):
   the midnight alarm is inexact and on API 24–30 may arrive hours late
   (every render stays dated); force-stop display differs by API; the
-  § 32.1 large-text cells; a data clear leaves the last views until the
+  § 33.5 large-text cell; a data clear leaves the last views until the
   next render; text-scale changes re-fit at the next render.
 
 ## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, merged)
