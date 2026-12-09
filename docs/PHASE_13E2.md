@@ -2,9 +2,12 @@
 
 **Status: IMPLEMENTED AND EMULATOR-QUALIFIED ON THE BRANCH, FINAL
 INDEPENDENT REVIEW CORRECTIONS F1–F4 APPLIED (§ 32), COMPACT WIDGET
-ACCESSIBILITY CLOSURE APPLIED (§ 33); PR open, not merged, HOLD MERGE.
-Gate 13E2 (E2-G1–E2-G11) pending the owner, with one remaining measured
-large-text cell for the owner's decision (§ 33.5).**
+ACCESSIBILITY CLOSURE APPLIED (§ 33). Gate 13E2 (E2-G1–E2-G11)
+APPROVED BY THE OWNER on 9 December 2026, with Option A for E2-G2: the
+§ 33.5 large-text cell is an accepted documented limitation, the fallback
+wording is approved, and every outstanding physical-device qualification
+requirement is retained (§ 34). PR #39 open, not merged, on the owner's
+instruction; Phase 13E3 not begun.**
 
 Branch `phase/13e2-v1.4-arc-progress-widget`, worktree
 `~/labs/NextRep-13E2`, based on `main` `aaf2d7d`. A production,
@@ -27,8 +30,8 @@ Contents: 1 baseline · 2 authorization · 3 design · 4 layouts · 5 states
 and network · 24 performance · 25 visual evidence · 26 A1–A17 ·
 27 RO and RR · 28 regression · 29 limitations · 30 13E3 handoff ·
 31 Gate 13E2 · 32 final review corrections · 33 compact widget
-accessibility closure (each supersedes earlier sections where they
-differ).
+accessibility closure · 34 Gate 13E2 outcome (each supersedes earlier
+sections where they differ).
 
 ## 1. Verified baseline
 
@@ -633,22 +636,22 @@ E2-G2 now includes the explicit large-text deviation of § 32.1 (cells,
 measurements and options), narrowed by § 33 to the single cell and
 options of § 33.5; E2-G9 includes § 32.5 and § 32.7.
 
-All pending the owner. Implementation success is not release
-authorization.
+Decided by the owner on 9 December 2026: all approved (§ 34).
+Implementation success is not release authorization.
 
 | # | Decision | Recommendation | Status |
 |---|---|---|---|
-| E2-G1 | Arc Progress visual design | accept (§ 3, § 25) | PENDING |
-| E2-G2 | Narrow, wide and large layouts | accept, with § 29 items 3–4 | PENDING |
-| E2-G3 | Visible content and privacy | accept (A8) | PENDING |
-| E2-G4 | Seven-date horizon | accept (§ 7) | PENDING |
-| E2-G5 | Honest stale and unavailable behaviour | accept (A3, A4) | PENDING |
-| E2-G6 | Time-change and midnight behaviour | accept, noting the pre-31 window (§ 29.1) | PENDING |
-| E2-G7 | Coordinator and atomic storage | accept (§ 9) | PENDING |
-| E2-G8 | Components and exported boundary | accept (20, allowlist unchanged) | PENDING |
-| E2-G9 | Accessibility and performance | accept, TalkBack outstanding | PENDING |
-| E2-G10 | Remaining physical obligations | schedule OxygenOS and TalkBack before release | PENDING |
-| E2-G11 | Authorization to begin 13E3 | owner's decision | PENDING |
+| E2-G1 | Arc Progress visual design | accept (§ 3, § 25) | **APPROVED** |
+| E2-G2 | Narrow, wide and large layouts | accept, with § 29 items 3–4 | **APPROVED, Option A** (§ 33.5 cell accepted as a documented limitation) |
+| E2-G3 | Visible content and privacy | accept (A8) | **APPROVED** |
+| E2-G4 | Seven-date horizon | accept (§ 7) | **APPROVED** |
+| E2-G5 | Honest stale and unavailable behaviour | accept (A3, A4) | **APPROVED** |
+| E2-G6 | Time-change and midnight behaviour | accept, noting the pre-31 window (§ 29.1) | **APPROVED** |
+| E2-G7 | Coordinator and atomic storage | accept (§ 9) | **APPROVED** |
+| E2-G8 | Components and exported boundary | accept (20, allowlist unchanged) | **APPROVED** |
+| E2-G9 | Accessibility and performance | accept, TalkBack outstanding | **APPROVED** (TalkBack still outstanding) |
+| E2-G10 | Remaining physical obligations | schedule OxygenOS and TalkBack before release | **APPROVED; obligations retained** |
+| E2-G11 | Authorization to begin 13E3 | owner's decision | **APPROVED** (13E3 not begun, § 34) |
 
 ## 32. Final independent review corrections (F1–F4, § 7)
 
@@ -1089,8 +1092,8 @@ A form that gives up an essential (§ 33.2) marks the render incomplete.
 Rows are never clipped or ellipsized: every row's lines are measured and
 the TextView's `maxLines` is set to exactly that count.
 
-Fallback labels (proposed review strings, **pending the owner's copy
-approval**; each says the state the full message says, in fewer words):
+Fallback labels (**approved by the owner on 9 December 2026**, § 34;
+each says the state the full message says, in fewer words):
 
 | State | Full message | Fallback labels, roomiest first |
 |---|---|---|
@@ -1218,8 +1221,8 @@ completed.
 **2×1 with display size Larger at 2× text (142 × 81 dp; API 36 measured):
 counted states show the Arc day and the date, not today's habit counts;
 uncertain shows the action and the date, not the Arc day.** Every other
-state there is complete. This is presented for the owner's decision and
-is **not** assumed approved.
+state there is complete. Presented for the owner's decision; **the owner chose
+Option A on 9 December 2026** (§ 34).
 
 Measured (Roboto from the API 36 image at 24 dp, which is 12 sp at
 Android 14+'s 200 %; the same as linear 2× at 12 sp; widths include the
@@ -1246,7 +1249,7 @@ font's own ascent + descent (descenders would collide or be clipped, and
 large-text users need more leading, not less); a larger declared minimum
 (not to be changed silently, and launchers aren't bound by it).
 
-Options (none implemented beyond A):
+Options (none implemented beyond A; **A approved by the owner**, § 34):
 
 - **A (implemented). Accept as a documented exception**: "Day 18/92 /
   Tue 8 Dec"; the counts in the spoken summary and the app; recorded
@@ -1305,8 +1308,8 @@ fail** (including the blank-card test) and 2 sizing tests fail
 
 | | Result |
 |---|---|
-| **A11** accessibility | **PASS** at every default-display size and scale, display size Larger at 1×, 1.3× and at 2× for 2×2, 4×1 (real, 300 × 81 dp) and 4×2, pre-31 2×1, 2×2 and 4×2 at 2×, every state, emulator TalkBack summary. **Not PASS for one cell, pending owner decision E2-G2 (§ 33.5):** 2×1 Larger at 2×, counted states (counts not drawn) and uncertain (day not drawn); there no card is blank or date-only. TalkBack audio, double-tap and physical TalkBack NOT RUN. |
-| **RO9** | PASS except the § 33.5 cell (owner decision) and TalkBack audio/physical (NOT RUN). |
+| **A11** accessibility | **PASS** at every default-display size and scale, display size Larger at 1×, 1.3× and at 2× for 2×2, 4×1 (real, 300 × 81 dp) and 4×2, pre-31 2×1, 2×2 and 4×2 at 2×, every state, emulator TalkBack summary. **Not PASS for one cell, accepted by the owner as a documented limitation (E2-G2 Option A, § 34):** 2×1 Larger at 2×, counted states (counts not drawn) and uncertain (day not drawn); there no card is blank or date-only. TalkBack audio, double-tap and physical TalkBack NOT RUN. |
+| **RO9** | PASS except the § 33.5 cell (owner-accepted limitation, not PASS) and TalkBack audio/physical (NOT RUN). |
 
 A1–A10 and A12–A17 unchanged from § 32.8.
 
@@ -1335,12 +1338,62 @@ CI for the exact final head: see the PR.
 Supersedes § 32.10 item 1:
 
 1. **The § 33.5 cell** (2×1 Larger, 2× text): counts (counted states)
-   and the day (uncertain) not drawn; owner decision.
-2. **The fallback labels** (§ 33.1) are proposed review strings pending
-   the owner's copy approval. Setup reads "Not started" on the 2×1
+   and the day (uncertain) not drawn; accepted by the owner as a
+   documented limitation (E2-G2 Option A, § 34).
+2. **The fallback labels** (§ 33.1) are approved by the owner (§ 34).
+   Setup reads "Not started" on the 2×1
    Larger at 2× because "Setup saved" (135.3 dp) is wider than the row
    (130 dp); stale there shows "Out of date" over "25 Nov" without
    "Open app" (two rows hold two of the three).
 3. The declared 110 × 40 dp minimum is not a real placement; at 1.3×
    and 2× it holds one row (§ 33.5).
 4. § 32.10 items 2–5 still apply.
+
+## 34. Gate 13E2 outcome (owner approval)
+
+Recorded on the same branch as a documentation-only commit. Nothing in
+the implementation, tests or evidence changed for this record.
+
+| Item | Record |
+|---|---|
+| Date | 9 December 2026 |
+| PR | #39, "Phase 13E2: Android Arc Progress Widget", open |
+| Head approved | `f1de0e498b39b8a7db4f2bb2f6d0aa43e5991f41` (code of `be43127`; § 33.8) |
+| PR-head CI on that head | [48229737911](https://github.com/arunachaleswaranms/NextRep/actions/runs/48229737911): "Format, analyze and test" and "Android builds and permission audit" both success |
+| Owner | approved Gate 13E2, E2-G1–E2-G11, including **Option A** for E2-G2 |
+
+### 34.1 Decisions
+
+1. **E2-G1–E2-G11: approved** as listed in § 31.
+2. **E2-G2: Option A** (§ 33.5). The compact 2×1 widget at 200 % text
+   scale with display size Larger (142 × 81 dp, two 12 sp rows) is an
+   **accepted documented limitation**: counted states show the Arc day
+   and the date, with today's habit counts in the spoken summary and the
+   app only; uncertain shows "Open app" and the date. No card is blank or
+   date-only. Options B and C are not adopted. A11 for that cell stays
+   **not PASS**, recorded as owner-accepted; it is not converted to PASS.
+3. **Fallback wording: approved** as listed in § 33.1, including
+   "Not started" for setup on the § 33.5 cell, "Out of date" over the
+   date for stale, and "Open" below every real placement.
+4. **Physical-device qualification: every outstanding requirement is
+   retained** (E2-G10). Still NOT RUN and still required before a release
+   carries the widget: physical OxygenOS placement, resize, launcher,
+   lock-screen and hub, force-stop and reboot behaviour on the owner's
+   phone; physical TalkBack (spoken label and tap action); TalkBack audio
+   and double-tap; device transfer; and the obligations carried forward
+   in § 30, § 32.10 and § 33.9, and in the Phase 13E2 section of
+   `docs/RELEASE_CHECKLIST.md`. This approval is not release
+   authorization.
+5. **E2-G11: approved.** Phase 13E3 has not been begun; the owner's
+   instruction recording this approval said not to begin it in this
+   step.
+
+### 34.2 State after the approval
+
+- PR #39 stays **open and unmerged** on the owner's instruction; this
+  record does not merge it.
+- No implementation change: the widget, the compact fallback, the
+  tests and the evidence are those of `f1de0e4` (§ 33). Version
+  `1.3.0+4`; no signing or publication; the published v1.3.0 is
+  untouched.
+- CI for this record's commit: see the PR.

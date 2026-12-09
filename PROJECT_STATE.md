@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 and the compact widget accessibility closure applied, PR open, not merged, HOLD MERGE; Gate 13E2 pending with one measured large-text cell for the owner). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 and the compact widget accessibility closure applied; Gate 13E2 (E2-G1–E2-G11) approved by the owner on 9 Dec 2026 with Option A for E2-G2, the compact 2×1 large-text limitation accepted, the fallback wording approved and every outstanding physical-device requirement retained; PR #39 open and unmerged on the owner's instruction; Phase 13E3 not begun). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -33,8 +33,10 @@ contextual help and Focus Guard experience) only. **Phase 13D is
 merged** (PR #38, `aaf2d7d`, 8 Dec 2026; final PR-head CI 47996186646 and
 post-merge CI 48002916524 green, both jobs) after its final independent
 review: the owner accepted it as a whole and authorized **Phase 13E2**
-(the read-only Arc Progress widget) only. No other v1.4 phase is
-authorized.
+(the read-only Arc Progress widget) only. **Gate 13E2 is approved**
+(9 Dec 2026, E2-G1–E2-G11, Option A for E2-G2), including E2-G11
+(authorization to begin Phase 13E3); Phase 13E3 has not been begun, and
+PR #39 stays open and unmerged on the owner's instruction.
 v1.4.0 is not published._
 
 | | |
@@ -127,15 +129,31 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
   green, both jobs). #37 Phase 13C (merged 8 Dec 2026 as `a2ec699`).
   #38 Phase 13D (merged 8 Dec 2026 as `aaf2d7d`). **`main` is now
-  `aaf2d7d`.** Phase 13E2's PR is open, not merged (Gate 13E2 pending).
+  `aaf2d7d`.** Phase 13E2's PR #39 is open, not merged (Gate 13E2 approved; kept
+  unmerged on the owner's instruction).
 
 ## Phase 13E2 (v1.4.0 Android Arc Progress widget, PR open)
 
 **Status: IMPLEMENTED AND EMULATOR-QUALIFIED; FINAL REVIEW CORRECTIONS
-AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; PR #39 OPEN, NOT MERGED
-(HOLD MERGE); Gate 13E2 (E2-G1–E2-G11) pending the owner.** See
-[docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the corrections and
-§ 33 for the compact closure.
+AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; Gate 13E2 (E2-G1–E2-G11)
+APPROVED BY THE OWNER (9 Dec 2026); PR #39 OPEN, NOT MERGED on the owner's
+instruction.** See [docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the
+corrections, § 33 for the compact closure and § 34 for the gate outcome.
+
+- **Gate 13E2 outcome**
+  ([§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval)):
+  the owner approved E2-G1–E2-G11 on head `f1de0e4` (PR-head CI
+  48229737911 green, both jobs). **E2-G2: Option A**: the compact 2×1
+  widget at 200 % text with display size Larger is an accepted documented
+  limitation (counted states show the day and date, counts spoken only;
+  uncertain shows "Open app" and the date); A11 for that cell stays not
+  PASS, recorded as owner-accepted. The § 33.1 fallback wording is
+  approved. Every outstanding physical-device qualification requirement
+  is retained (OxygenOS placement, launcher, lock screen and hub,
+  force-stop and reboot; physical TalkBack; TalkBack audio; device
+  transfer) and stays required before a release carries the widget.
+  E2-G11 approved; Phase 13E3 not begun. No implementation change for
+  this record.
 
 - **Compact widget accessibility closure** (reviewed head `eea081f`;
   [§ 33](docs/PHASE_13E2.md#33-compact-widget-accessibility-closure-f1--321)):
@@ -146,12 +164,11 @@ AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; PR #39 OPEN, NOT MERGED
   a label fits; the spoken summary keeps the full wording. Actual
   RemoteViews: the Larger 4×1 (real, 300 × 81 dp) and the API 26 2×1 at
   2× now complete in every state; the Larger 2×1 at 2× shows every
-  state's label and date, needs-update an action (was blank). **Owner
-  decision required (E2-G2, § 33.5)** for the one remaining measured
-  cell: 2×1 with display size Larger at 2× holds two 12 sp rows, so
-  counted states show the day and date (counts spoken only) and
-  uncertain shows "Open app" and the date. New fallback labels pending
-  copy approval. Flutter 3,243 and JVM 211 (197 + 14) tests pass; audits
+  state's label and date, needs-update an action (was blank). The one
+  remaining measured cell (E2-G2, § 33.5): 2×1 with display size Larger
+  at 2× holds two 12 sp rows, so counted states show the day and date
+  (counts spoken only) and uncertain shows "Open app" and the date;
+  **accepted by the owner (Option A)**. Fallback labels **approved**. Flutter 3,243 and JVM 211 (197 + 14) tests pass; audits
   unchanged (7 permissions, 20 components).
 
 - **Final independent review corrections** (reviewed head `e002a62`;
@@ -187,7 +204,7 @@ AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; PR #39 OPEN, NOT MERGED
   Restart, Arc deletion and Cancel Setup; a CI and release-script
   component audit (20 components).
 - **Qualified on emulators** (API 24, 26, 31, 34, 36): A1–A17 as in
-  § 32.8 and § 33.7 (A11 not PASS for the § 33.5 cell pending the owner), with the
+  § 32.8 and § 33.7 (A11 not PASS for the § 33.5 cell, accepted by the owner), with the
   NOT RUN items listed (physical OxygenOS, physical TalkBack, TalkBack
   audio, device transfer). A16 and A17 ran with real system time broadcasts and a
   cold process on all five APIs.
@@ -203,7 +220,7 @@ AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; PR #39 OPEN, NOT MERGED
   [§ 33.9](docs/PHASE_13E2.md#339-limitations-after-the-closure)):
   the midnight alarm is inexact and on API 24–30 may arrive hours late
   (every render stays dated); force-stop display differs by API; the
-  § 33.5 large-text cell; a data clear leaves the last views until the
+  § 33.5 large-text cell (owner-accepted); a data clear leaves the last views until the
   next render; text-scale changes re-fit at the next render.
 
 ## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, merged)
@@ -1529,3 +1546,12 @@ disclosed in [PRIVACY.md](PRIVACY.md).
    ([docs/PHASE_13D.md § 25–§ 26](docs/PHASE_13D.md#25-gate-13d-decisions));
    merge. Phase 13E2 needs its own authorization. (Done: PR #38 merged
    as `aaf2d7d`; Phase 13D accepted as a whole; Phase 13E2 authorized.)
+10. Phase 13E2: independent review of PR #39; **Gate 13E2**: decide
+    E2-G1–E2-G11
+    ([docs/PHASE_13E2.md § 31](docs/PHASE_13E2.md#31-gate-13e2-decisions)),
+    including the § 33.5 large-text cell and the fallback wording.
+    (Gate decided 9 Dec 2026: all approved, Option A for E2-G2, physical
+    obligations retained,
+    [§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval). PR
+    #39 open and unmerged on the owner's instruction; Phase 13E3 not
+    begun.)
