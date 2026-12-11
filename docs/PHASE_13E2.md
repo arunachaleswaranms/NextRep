@@ -1397,3 +1397,39 @@ the implementation, tests or evidence changed for this record.
   `1.3.0+4`; no signing or publication; the published v1.3.0 is
   untouched.
 - CI for this record's commit: see the PR.
+
+## 35. Merge record (PR #39)
+
+Recorded in Phase 13E3's first commit (documentation only), from the
+repository and GitHub as verified on 11 December 2026.
+
+| Item | Record |
+|---|---|
+| PR | #39, "Phase 13E2: Android Arc Progress Widget", **merged** 11 December 2026 13:18:38 UTC |
+| Merge commit on `main` | `576a3eb30ceb493c98b19a731afa87076178f62b` (squash) |
+| Reviewed implementation head | `f1de0e498b39b8a7db4f2bb2f6d0aa43e5991f41` |
+| Owner-approval head (PR head at merge) | `3a29176ef9ae8fd44eef3059dd88b54f790eb36f` |
+| Final PR-head CI | [48254469719](https://github.com/arunachaleswaranms/NextRep/actions/runs/48254469719) on `3a29176`: "Format, analyze and test" and "Android builds and permission audit" both success |
+| Post-merge CI | [48790750310](https://github.com/arunachaleswaranms/NextRep/actions/runs/48790750310) on `576a3eb` (push): both jobs success |
+| Final independent review | complete. The reviewer compared whole Git trees: `f1de0e4` → `3a29176` changed only `PROJECT_STATE.md` and this file (§ 34), and the merged `main` tree equals the final PR tree (`ac1b00d9…`, verified again here) |
+| Owner decisions | E2-G1–E2-G11 approved (§ 34.1), **Option A** for E2-G2, the § 33.1 fallback wording approved, every physical-device obligation retained |
+| Authorization | **Phase 13E3 authorized** by the owner after the merge |
+
+**What carries forward unchanged.**
+
+- The owner-accepted exception is **specific to the Arc Progress
+  widget**: at 2×1 with display size Larger and 200 % text, it may omit
+  visible habit counts while keeping the Arc day and the date (counted
+  states), and keeps the action and the date in the uncertain state. A11
+  and RO9 stay **qualified exceptions for that configuration**, not
+  unconditional passes. It is **not** inherited by the interactive Quick
+  Hydration widget, whose large-text behaviour is measured and decided
+  on its own in Phase 13E3. § 32.11's note that "the § 32.1 decision
+  applies to the Quick Hydration widget's sizes too" means the § 32.1
+  method (measured text; decoration given up before meaning), not the
+  § 33.5 exception.
+- Every outstanding physical-device obligation of § 30, § 32.10, § 33.9
+  and § 34.1 item 4: OxygenOS placement, resize, launcher, lock screen
+  and hub, force-stop and reboot; physical TalkBack (spoken label, tap
+  action, audio, double-tap); device-to-device transfer. None is run or
+  waived by the merge.

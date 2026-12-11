@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 and the compact widget accessibility closure applied; Gate 13E2 (E2-G1–E2-G11) approved by the owner on 9 Dec 2026 with Option A for E2-G2, the compact 2×1 large-text limitation accepted, the fallback wording approved and every outstanding physical-device requirement retained; PR #39 open and unmerged on the owner's instruction; Phase 13E3 not begun). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-11 (Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -35,9 +35,11 @@ post-merge CI 48002916524 green, both jobs) after its final independent
 review: the owner accepted it as a whole and authorized **Phase 13E2**
 (the read-only Arc Progress widget) only. **Gate 13E2 is approved**
 (9 Dec 2026, E2-G1–E2-G11, Option A for E2-G2), including E2-G11
-(authorization to begin Phase 13E3); Phase 13E3 has not been begun, and
-PR #39 stays open and unmerged on the owner's instruction.
-v1.4.0 is not published._
+(authorization to begin Phase 13E3). **Phase 13E2 is merged** (PR #39,
+`576a3eb`, 11 Dec 2026; final PR-head CI 48254469719 on `3a29176` and
+post-merge CI 48790750310 green, both jobs) after its final independent
+review, and the owner authorized **Phase 13E3** (the interactive Quick
+Hydration widget). v1.4.0 is not published._
 
 | | |
 |---|---|
@@ -128,17 +130,28 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   post-merge CI
   [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
   green, both jobs). #37 Phase 13C (merged 8 Dec 2026 as `a2ec699`).
-  #38 Phase 13D (merged 8 Dec 2026 as `aaf2d7d`). **`main` is now
-  `aaf2d7d`.** Phase 13E2's PR #39 is open, not merged (Gate 13E2 approved; kept
-  unmerged on the owner's instruction).
+  #38 Phase 13D (merged 8 Dec 2026 as `aaf2d7d`). #39 Phase 13E2
+  (merged 11 Dec 2026 13:18:38 UTC as `576a3eb`, reviewed implementation
+  head `f1de0e4`, owner-approval head `3a29176`; final PR-head CI
+  [48254469719](https://github.com/arunachaleswaranms/NextRep/actions/runs/48254469719)
+  and post-merge CI
+  [48790750310](https://github.com/arunachaleswaranms/NextRep/actions/runs/48790750310)
+  green, both jobs). **`main` is now `576a3eb`.**
 
-## Phase 13E2 (v1.4.0 Android Arc Progress widget, PR open)
+## Phase 13E2 (v1.4.0 Android Arc Progress widget, merged)
 
-**Status: IMPLEMENTED AND EMULATOR-QUALIFIED; FINAL REVIEW CORRECTIONS
-AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; Gate 13E2 (E2-G1–E2-G11)
-APPROVED BY THE OWNER (9 Dec 2026); PR #39 OPEN, NOT MERGED on the owner's
-instruction.** See [docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the
-corrections, § 33 for the compact closure and § 34 for the gate outcome.
+**Status: MERGED** (PR #39, `576a3eb`, 11 Dec 2026; final PR-head CI
+48254469719 and post-merge CI 48790750310 green, both jobs). Gate 13E2
+(E2-G1–E2-G11) approved by the owner on 9 Dec 2026 with Option A for
+E2-G2; final independent review complete (the merged tree equals the
+final PR tree, and the approval commit changed only this file and
+`docs/PHASE_13E2.md`); Phase 13E3 authorized. See
+[docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the corrections, § 33
+for the compact closure, § 34 for the gate outcome and § 35 for the
+merge record. The Option A exception (A11 and RO9 qualified for the
+2×1, Larger, 200 % cell) belongs to the Arc Progress widget only and is
+not inherited by the Quick Hydration widget. Every physical-device
+obligation stays outstanding.
 
 - **Gate 13E2 outcome**
   ([§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval)):
@@ -1553,5 +1566,9 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     (Gate decided 9 Dec 2026: all approved, Option A for E2-G2, physical
     obligations retained,
     [§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval). PR
-    #39 open and unmerged on the owner's instruction; Phase 13E3 not
-    begun.)
+    #39 then merged as `576a3eb` on 11 Dec 2026 after the final
+    independent review; Phase 13E3 authorized,
+    [§ 35](docs/PHASE_13E2.md#35-merge-record-pr-39).)
+11. Phase 13E3 (in progress): the interactive Quick Hydration widget,
+    [docs/PHASE_13E3.md](docs/PHASE_13E3.md); Gate 13E3 (E3-G1–E3-G12),
+    including the Weekly Focus scope decision (E3-G11) before Phase 13F.
