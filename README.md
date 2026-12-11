@@ -86,6 +86,31 @@ analytics and no cloud sync. Everything stays on your phone.
 All offline, with no new permission. Details: [CHANGELOG.md](CHANGELOG.md)
 and the [v1.3.0 release notes](docs/releases/v1.3.0.md).
 
+**In development for v1.4.0 (not in any release yet):**
+
+- **Arc Progress widget** (Android): your Arc on the home screen: the day
+  ("Day 18 of 92"), the Arc's progress, today's habit count ("4 of 6
+  habits today") and the date it was updated. It is read-only: tapping it
+  opens NextRep, and it has no buttons.
+  - *Add it:* long-press an empty spot on the home screen, choose
+    **Widgets**, find **NextRep → Arc Progress** and drag it to the home
+    screen. *Resize it:* long-press it and drag its handles: 2×1 shows the
+    day and count, a wider widget adds the Arc bar, and 2×2 or larger adds
+    the habits bar and a Minimum Day or Perfect Day badge. At large text
+    sizes the widget hides lower rows rather than cut them.
+  - *What it shows:* counts only: no habit names, Journal, XP or streaks.
+    Home screen only (never the lock screen). Anyone who can see your
+    home screen can see it; remove it if you don't want that.
+  - *Always dated:* NextRep updates it when you use the app, and it moves
+    to the next day around midnight. Android may deliver that midnight
+    update late (on Android 7–11 by several hours); the widget always shows
+    the date it is for. If its information is older than a week, or it
+    can't be read, it says "Open NextRep to update" or "Open NextRep"
+    instead of guessing.
+  - It stores a small file in the app's private storage, excluded from
+    backups, and sends nothing anywhere.
+  - Logging Water from a widget is **not** implemented.
+
 ## Download
 
 Android APKs are published on the

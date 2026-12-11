@@ -11,6 +11,7 @@ import '../../core/time/clock.dart';
 import '../../core/time/local_date.dart';
 import '../../domain/winter_arc/arc_restart.dart';
 import '../../domain/winter_arc/winter_arc_session.dart';
+import '../arc_widget/arc_widget_platform.dart';
 import '../celebration/celebration_queue.dart';
 
 /// Runs a Restart of arc [sessionId] as the screen showed it and, once it
@@ -29,6 +30,9 @@ import '../celebration/celebration_queue.dart';
 /// storage failure is reported and returned; nothing else happens then,
 /// because nothing was written.
 ///
+/// The Arc Progress widget's snapshot is deleted before the Restart starts
+/// ([withArcWidgetInvalidated]); if it can't be, nothing is restarted.
+///
 /// Dependencies are read before the first await, so the follow-up completes
 /// even if the screen that started it has closed.
 Future<ActionResult<RestartOutcome>> runRestart(
@@ -44,12 +48,17 @@ Future<ActionResult<RestartOutcome>> runRestart(
   final celebrations = ref.read(celebrationQueueProvider.notifier);
   final status = ref.read(arcResolutionProvider.notifier);
   final epoch = ref.read(appEpochProvider.notifier);
+  final widgets = ref.read(arcWidgetPlatformProvider);
   final result = await runAction(
     'restart',
-    () => service.restart(
-      sessionId: sessionId,
-      shownOn: shownOn,
-      shownClosedOn: shownClosedOn,
+    () => withArcWidgetInvalidated(
+      widgets,
+      'restart',
+      () => service.restart(
+        sessionId: sessionId,
+        shownOn: shownOn,
+        shownClosedOn: shownClosedOn,
+      ),
     ),
   );
   if (result is! ActionSuccess<RestartOutcome>) return result;

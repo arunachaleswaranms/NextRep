@@ -1,0 +1,5 @@
+  type xml id=10 entryCount=2
+    resource 0x7f100000 xml/arc_progress_widget_info
+      () (file) res/qu.xml type=XML
+    resource 0x7f100001 xml/flutter_share_file_paths
+      () (file) res/RT.xml type=XML

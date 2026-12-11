@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget picker. No personal data: these are fixed words. -->
+    <string name="arc_widget_label">NextRep Arc Progress</string>
+    <string name="arc_widget_description">Your Arc day and today\'s habits done. Tap to open NextRep.</string>
+    <string name="arc_widget_brand" translatable="false">NextRep</string>
+    <string name="arc_widget_loading">Open NextRep</string>
+</resources>

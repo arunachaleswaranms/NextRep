@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-08 (Phase 13C merged and accepted by the owner; Phase 13D qualified, final review findings F1–F3 resolved, PR open). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-09 (Phase 13D merged and accepted by the owner; Phase 13E2, the read-only Arc Progress widget, implemented and emulator-qualified, final independent review corrections F1–F4 and the compact widget accessibility closure applied; Gate 13E2 (E2-G1–E2-G11) approved by the owner on 9 Dec 2026 with Option A for E2-G2, the compact 2×1 large-text limitation accepted, the fallback wording approved and every outstanding physical-device requirement retained; PR #39 open and unmerged on the owner's instruction; Phase 13E3 not begun). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
 PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
 (Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
-(PR #33) are merged. `main` is `a2ec699`, version `1.3.0+4`. Phase 12I
+(PR #33) are merged. `main` is `aaf2d7d`, version `1.3.0+4`. Phase 12I
 qualified the release (Gate I **approved with documented deferrals**, 30
 Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
@@ -30,10 +30,13 @@ green, both jobs): the owner verified it ("Verified, merged, next."),
 accepting Gate 13C as a whole (decisions not individually stated;
 persistent completion Undo kept) and authorizing **Phase 13D** (Settings,
 contextual help and Focus Guard experience) only. **Phase 13D is
-qualified** (branch `phase/13d-v1.4-settings-contextual-help`, PR #38
-open, not merged; final independent review findings F1–F3 resolved),
-awaiting Gate 13D (D-G1–D-G13 and D12 pending owner). No
-other v1.4 phase is authorized.
+merged** (PR #38, `aaf2d7d`, 8 Dec 2026; final PR-head CI 47996186646 and
+post-merge CI 48002916524 green, both jobs) after its final independent
+review: the owner accepted it as a whole and authorized **Phase 13E2**
+(the read-only Arc Progress widget) only. **Gate 13E2 is approved**
+(9 Dec 2026, E2-G1–E2-G11, Option A for E2-G2), including E2-G11
+(authorization to begin Phase 13E3); Phase 13E3 has not been begun, and
+PR #39 stays open and unmerged on the owner's instruction.
 v1.4.0 is not published._
 
 | | |
@@ -57,7 +60,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `a2ec699` (squash merge of PR #37, Phase 13C, 8 December 2026
+- `main`: `aaf2d7d` (squash merge of PR #38, Phase 13D, 8 December 2026
+  06:31 UTC, reviewed head `5d4e54d`; final PR-head CI run
+  [47996186646](https://github.com/arunachaleswaranms/NextRep/actions/runs/47996186646)
+  and post-merge CI run
+  [48002916524](https://github.com/arunachaleswaranms/NextRep/actions/runs/48002916524)
+  green, both jobs), on top of `a2ec699` (squash merge of PR #37, Phase 13C, 8 December 2026
   01:46 UTC, reviewed head `3562c9b`; PR-head CI run
   [47871851491](https://github.com/arunachaleswaranms/NextRep/actions/runs/47871851491)
   and post-merge CI run
@@ -119,10 +127,103 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   `cec64f4`, reviewed head `98838c9`, PR-head CI 47614275461 and
   post-merge CI
   [47622871638](https://github.com/arunachaleswaranms/NextRep/actions/runs/47622871638)
-  green, both jobs). **`main` is now `cec64f4`.** Phase 13C's PR is
-  open, not merged (Gate 13C pending).
+  green, both jobs). #37 Phase 13C (merged 8 Dec 2026 as `a2ec699`).
+  #38 Phase 13D (merged 8 Dec 2026 as `aaf2d7d`). **`main` is now
+  `aaf2d7d`.** Phase 13E2's PR #39 is open, not merged (Gate 13E2 approved; kept
+  unmerged on the owner's instruction).
 
-## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, PR open)
+## Phase 13E2 (v1.4.0 Android Arc Progress widget, PR open)
+
+**Status: IMPLEMENTED AND EMULATOR-QUALIFIED; FINAL REVIEW CORRECTIONS
+AND COMPACT WIDGET ACCESSIBILITY CLOSURE APPLIED; Gate 13E2 (E2-G1–E2-G11)
+APPROVED BY THE OWNER (9 Dec 2026); PR #39 OPEN, NOT MERGED on the owner's
+instruction.** See [docs/PHASE_13E2.md](docs/PHASE_13E2.md), § 32 for the
+corrections, § 33 for the compact closure and § 34 for the gate outcome.
+
+- **Gate 13E2 outcome**
+  ([§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval)):
+  the owner approved E2-G1–E2-G11 on head `f1de0e4` (PR-head CI
+  48229737911 green, both jobs). **E2-G2: Option A**: the compact 2×1
+  widget at 200 % text with display size Larger is an accepted documented
+  limitation (counted states show the day and date, counts spoken only;
+  uncertain shows "Open app" and the date); A11 for that cell stays not
+  PASS, recorded as owner-accepted. The § 33.1 fallback wording is
+  approved. Every outstanding physical-device qualification requirement
+  is retained (OxygenOS placement, launcher, lock screen and hub,
+  force-stop and reboot; physical TalkBack; TalkBack audio; device
+  transfer) and stays required before a release carries the widget.
+  E2-G11 approved; Phase 13E3 not begun. No implementation change for
+  this record.
+
+- **Compact widget accessibility closure** (reviewed head `eea081f`;
+  [§ 33](docs/PHASE_13E2.md#33-compact-widget-accessibility-closure-f1--321)):
+  where no style holds a state's essentials, a final compact fallback
+  (12 sp at the user's scale, 6 dp side padding, no decoration) tries the
+  state's own wordings with the date beside the counts on one line, then
+  short state labels over the date. No card is blank or date-only while
+  a label fits; the spoken summary keeps the full wording. Actual
+  RemoteViews: the Larger 4×1 (real, 300 × 81 dp) and the API 26 2×1 at
+  2× now complete in every state; the Larger 2×1 at 2× shows every
+  state's label and date, needs-update an action (was blank). The one
+  remaining measured cell (E2-G2, § 33.5): 2×1 with display size Larger
+  at 2× holds two 12 sp rows, so counted states show the day and date
+  (counts spoken only) and uncertain shows "Open app" and the date;
+  **accepted by the owner (Option A)**. Fallback labels **approved**. Flutter 3,243 and JVM 211 (197 + 14) tests pass; audits
+  unchanged (7 permissions, 20 components).
+
+- **Final independent review corrections** (reviewed head `e002a62`;
+  [§ 32](docs/PHASE_13E2.md#32-final-independent-review-corrections-f1f4--7)):
+  F1 large text keeps date > Arc day > habit count > indicators >
+  decoration, with a 12 sp floor, a compact layout and notation-only
+  compact wording, nothing clipped; **owner decision required** for the
+  cells that still can't hold everything at 2× text (2×1 and 4×1 with
+  display size Larger, pre-31 2×1), § 32.1. F2 one serial render path
+  (`SerialRenderer`) with the alarm under its lock; § 7 one read
+  transaction per snapshot; F3 failure boundaries (JVM, Dart, and 12 of
+  12 process-death runs across Restore, Restart, finished-Arc deletion
+  and Cancel Setup); F4 light/dark wallpaper, emulator TalkBack summary,
+  update without launch, data clear, uninstall and reinstall. A16/A17
+  repeated PASS on API 24, 26, 31, 34, 36. Flutter 3,243 and JVM 197
+  tests pass; audits unchanged (7 permissions, 20 components).
+
+- Authorized by the owner after Phase 13D's merge, for the read-only Arc
+  Progress widget and the production snapshot and coordinator foundation
+  only. Baseline `main` `aaf2d7d` (PR-head CI 47996186646 and post-merge
+  CI 48002916524 green, both jobs; re-verified). Branch
+  `phase/13e2-v1.4-arc-progress-widget`, worktree `~/labs/NextRep-13E2`;
+  the signing checkout untouched; disposable emulators and synthetic data
+  only.
+- **Built:** Dart snapshot format 1 (seven dates from `generatedOn`, built
+  from Today's read models, no new rule); `WidgetCommandCoordinator` with
+  serial P (publish) and X (invalidate) jobs; atomic `snapshot.json` in
+  `noBackupFilesDir/widgets/`; `ArcProgressWidgetProvider` (not exported,
+  main process) with narrow, wide and large layouts (size maps on API
+  31+, options before); every § 4.3 state; one inexact `set(RTC)` midnight
+  alarm; TIME_SET / TIMEZONE_CHANGED re-render; an explicit immutable
+  tap `PendingIntent`; publication triggers; invalidation before Restore,
+  Restart, Arc deletion and Cancel Setup; a CI and release-script
+  component audit (20 components).
+- **Qualified on emulators** (API 24, 26, 31, 34, 36): A1–A17 as in
+  § 32.8 and § 33.7 (A11 not PASS for the § 33.5 cell, accepted by the owner), with the
+  NOT RUN items listed (physical OxygenOS, physical TalkBack, TalkBack
+  audio, device transfer). A16 and A17 ran with real system time broadcasts and a
+  cold process on all five APIs.
+- **Unchanged:** version `1.3.0+4`, app ID, schema v7, backup writer 4
+  (readers 1–4), 32 achievements, seven permissions, the exported
+  allowlist, dependencies, tracking rules; the v1.3.0 APK, checksum and
+  tag. Components 19 → 20.
+- **Not built (13E3 or later):** Quick Hydration widget,
+  `WidgetActionReceiver`, +1 Water, a headless engine, transaction guards,
+  marker creation, render tokens, widget Undo, Weekly Focus.
+- **Limitations** ([§ 29](docs/PHASE_13E2.md#29-explicit-limitations),
+  [§ 32.10](docs/PHASE_13E2.md#3210-limitations-after-the-corrections),
+  [§ 33.9](docs/PHASE_13E2.md#339-limitations-after-the-closure)):
+  the midnight alarm is inexact and on API 24–30 may arrive hours late
+  (every render stays dated); force-stop display differs by API; the
+  § 33.5 large-text cell (owner-accepted); a data clear leaves the last views until the
+  next render; text-scale changes re-fit at the next render.
+
+## Phase 13D (v1.4.0 Settings, contextual help and Focus Guard experience, merged)
 
 See [docs/PHASE_13D.md](docs/PHASE_13D.md). Authorized by the owner after
 Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
@@ -130,7 +231,13 @@ Gate 13C ("Verified, merged, next."). Baseline `main` `a2ec699`
 implementation); branch `phase/13d-v1.4-settings-contextual-help`
 (worktree `~/labs/NextRep-13D`, no signing material; the trusted
 checkout is untouched). Disposable emulators with synthetic data only.
-**Status: QUALIFIED, PR OPEN, NOT MERGED; Gate 13D pending.**
+**Status: MERGED** (PR #38, `aaf2d7d`, 8 Dec 2026 06:31 UTC, reviewed
+head `5d4e54d`; final PR-head CI 47996186646 and post-merge CI
+48002916524 green, both jobs). The owner accepted Phase 13D as a whole
+after its final independent review and authorized Phase 13E2; the
+individual Gate 13D decisions were not stated one by one. J6 and J7 stay
+conditional and unimplemented. Merge record:
+[§ 27](docs/PHASE_13D.md#27-gate-13d-outcome-merge-record).
 
 - **Delivered:** the Settings hub (`/settings`, five groups, read-only
   statuses, opening it changes nothing), one Settings action from
@@ -1437,4 +1544,14 @@ disclosed in [PRIVACY.md](PRIVACY.md).
 9. Phase 13D: Gate 13D (D-G1–D-G13) and D12 copy sign-off, including
    the F1 notification copy
    ([docs/PHASE_13D.md § 25–§ 26](docs/PHASE_13D.md#25-gate-13d-decisions));
-   merge. Phase 13E2 needs its own authorization.
+   merge. Phase 13E2 needs its own authorization. (Done: PR #38 merged
+   as `aaf2d7d`; Phase 13D accepted as a whole; Phase 13E2 authorized.)
+10. Phase 13E2: independent review of PR #39; **Gate 13E2**: decide
+    E2-G1–E2-G11
+    ([docs/PHASE_13E2.md § 31](docs/PHASE_13E2.md#31-gate-13e2-decisions)),
+    including the § 33.5 large-text cell and the fallback wording.
+    (Gate decided 9 Dec 2026: all approved, Option A for E2-G2, physical
+    obligations retained,
+    [§ 34](docs/PHASE_13E2.md#34-gate-13e2-outcome-owner-approval). PR
+    #39 open and unmerged on the owner's instruction; Phase 13E3 not
+    begun.)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 24–30: the ridge above its 16dp base band (the API 31+ ridge, cut at
+     the band's top edge). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="24dp"
+    android:viewportWidth="320"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/arc_widget_ridge"
+        android:pathData="M0,24 L30,24 L40,22 L50,24 L80,24 L110,12 L144.3,24 L158,24 L190,16 L230,24 L270,8 L320,24 Z" />
+</vector>

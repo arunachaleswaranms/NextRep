@@ -9,6 +9,7 @@ import 'app/dependencies.dart';
 import 'core/database/app_database.dart';
 import 'core/errors/app_failure.dart';
 import 'core/errors/error_reporter.dart';
+import 'data/android_arc_widget.dart';
 import 'data/android_focus_guard.dart';
 import 'data/android_system_settings.dart';
 import 'data/github_release_feed.dart';
@@ -16,6 +17,7 @@ import 'data/local_notification_scheduler.dart';
 import 'data/native_sound_player.dart';
 import 'domain/focus_guard/focus_guard_service.dart';
 import 'domain/reminder/reminder_scheduler.dart';
+import 'features/arc_widget/arc_widget_platform.dart';
 import 'shared/widgets/release_error_panel.dart';
 
 Future<void> main() async {
@@ -99,6 +101,11 @@ Future<void> main() async {
           // Manual update checks (About). Constructing it sends nothing;
           // only "Check for updates" does.
           releaseFeedProvider.overrideWithValue(GitHubReleaseFeed()),
+          // The read-only Arc Progress widget's coordinator (Phase 13E2):
+          // requests only; the native side owns the snapshot file.
+          arcWidgetPlatformProvider.overrideWithValue(
+            AndroidArcWidgetPlatform(),
+          ),
         ],
       ],
       // Failures are surfaced to the user with an explicit retry instead of

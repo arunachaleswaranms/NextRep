@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+: a static Winter ridge along the bottom of the large layout. The
+     launcher clips it to the widget's rounded outline. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="40dp"
+    android:viewportWidth="320"
+    android:viewportHeight="40">
+    <path
+        android:fillColor="@color/arc_widget_ridge"
+        android:pathData="M0,40 L0,30 L40,22 L70,28 L110,12 L150,26 L190,16 L230,24 L270,8 L320,24 L320,40 Z" />
+</vector>

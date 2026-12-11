@@ -211,6 +211,13 @@ jobs:
           test/features/phase11c_focus_guard_flow_test.dart
           test/app/app_routes_test.dart
 
+      - name: Phase 13E2 tests (Arc Progress widget - snapshot parity with Today, horizon, contract fixtures, invalidation before destructive operations, publish triggers, method channel, source boundaries, component audit)
+        run: >-
+          flutter test
+          test/features/arc_widget
+          test/app/arc_widget_boundary_test.dart
+          test/tool/android_component_audit_test.dart
+
       - name: All tests
         run: flutter test
 
@@ -248,7 +255,9 @@ jobs:
       # Native logic on the JVM: Focus Guard's UsageStats event calculation,
       # background check and SQL against a real SQLite with Drift's schema
       # (claims, concurrency, restore); the completion-sound player's
-      # loading, playing, silencing and release (Phase 12G).
+      # loading, playing, silencing and release (Phase 12G); the Arc
+      # Progress widget's snapshot parser, presenter, sizing, midnight alarm,
+      # atomic store and job coordinator (Phase 13E2).
       - name: Native Android tests
         working-directory: android
         run: ./gradlew :app:testDebugUnitTest --console=plain
@@ -322,12 +331,23 @@ jobs:
           for kept in \
             'androidx.work.impl.WorkDatabase_Impl <init>()' \
             'com.nextrep.nextrep.focusguard.FocusGuardWorker <init>(android.content.Context,androidx.work.WorkerParameters)' \
-            'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider <init>()'; do
+            'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider <init>()' \
+            'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()'; do
             if ! grep -qF "$kept" dex.txt; then
               echo "::error::Release APK lost $kept to shrinking"
               exit 1
             fi
           done
+
+      # Phase 13E2: exactly 20 components, the unchanged exported allowlist,
+      # and one read-only widget provider (not exported, main process, the
+      # three system broadcasts only) whose info is home screen only,
+      # never polled and never configured. Rules: tool/release/
+      # android_component_audit.dart, tested in test/tool.
+      - name: Release component and widget audit
+        run: |
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          dart run tool/release/android_component_audit.dart --aapt2 "$AAPT2" build/app/outputs/flutter-apk/app-release.apk
 
       # SoundPool opens each completion sound with AssetManager.openFd, which
       # only works on entries stored uncompressed. A compressed one would be

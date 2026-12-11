@@ -68,6 +68,25 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- The Arc Progress home-screen widget (Phase 13E2): read-only. It
+             renders the app-private snapshot the app publishes and opens
+             NextRep when tapped; it has no actions. Not exported: only the
+             system's widget host (APPWIDGET_UPDATE) and the system's own
+             clock broadcasts reach it, which re-render after a time or time
+             zone change. Runs in the main process. -->
+        <receiver
+            android:name=".widget.ArcProgressWidgetProvider"
+            android:exported="false"
+            android:label="@string/arc_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/arc_progress_widget_info" />
+        </receiver>
         <!-- Focus Guard's background check. Runs in its own process, the only
              one that opens NextRep's database outside Flutter (see
              FocusGuardDatabase.kt). Not exported. -->

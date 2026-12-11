@@ -8,6 +8,7 @@ import '../../app/router/app_router.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/error_reporter.dart';
+import '../arc_widget/arc_widget_platform.dart';
 import '../celebration/celebration_queue.dart';
 
 final arcRemovalProvider = Provider<ArcRemoval>(ArcRemoval.new);
@@ -15,6 +16,10 @@ final arcRemovalProvider = Provider<ArcRemoval>(ArcRemoval.new);
 /// Deleting a finished arc and cancelling a setup, for the UI. Each
 /// returns where the app should go next, resolved from storage after the
 /// deletion, so the router never keeps pointing at a deleted arc.
+///
+/// The Arc Progress widget's snapshot is deleted before either deletion
+/// starts ([withArcWidgetInvalidated]); if it can't be, nothing is
+/// deleted.
 final class ArcRemoval {
   ArcRemoval(this._ref);
 
@@ -26,9 +31,14 @@ final class ArcRemoval {
   /// or onboarding when none is left).
   Future<ActionResult<String>> deleteFinishedArc(int sessionId) async {
     final service = _ref.read(winterArcServiceProvider);
+    final widgets = _ref.read(arcWidgetPlatformProvider);
     final deleted = await runAction(
       'delete_arc',
-      () => service.deleteFinishedArc(sessionId),
+      () => withArcWidgetInvalidated(
+        widgets,
+        'deleteArc',
+        () => service.deleteFinishedArc(sessionId),
+      ),
     );
     return switch (deleted) {
       ActionFailure(:final failure) => ActionFailure(failure),
@@ -40,7 +50,12 @@ final class ArcRemoval {
   /// latest completed arc's summary, or onboarding on a first install.
   Future<ActionResult<String>> cancelSetup() async {
     final service = _ref.read(winterArcServiceProvider);
-    final cancelled = await runAction('cancel_setup', service.cancelSetup);
+    final widgets = _ref.read(arcWidgetPlatformProvider);
+    final cancelled = await runAction(
+      'cancel_setup',
+      () =>
+          withArcWidgetInvalidated(widgets, 'cancelSetup', service.cancelSetup),
+    );
     return switch (cancelled) {
       ActionFailure(:final failure) => ActionFailure(failure),
       ActionSuccess() => ActionSuccess(await _next(toHistory: false)),

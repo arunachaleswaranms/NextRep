@@ -6,6 +6,7 @@ import '../../core/errors/action_result.dart';
 import '../../domain/backup/backup_document.dart';
 import '../../domain/backup/backup_service.dart';
 import '../../domain/backup/backup_validator.dart';
+import '../arc_widget/arc_widget_platform.dart';
 
 /// What the Data & Backup screen is busy with, if anything.
 enum BackupActivity { exporting, reading, restoring }
@@ -69,11 +70,22 @@ class BackupController extends Notifier<BackupActivity?> {
 
   /// Replaces all local data with [backup], then reloads the app from the
   /// restored data. Only call after the user confirmed.
+  ///
+  /// The Arc Progress widget's snapshot is deleted first
+  /// ([withArcWidgetInvalidated]); if it can't be, nothing is restored.
   Future<ActionResult<RestoreOutcome>> restore(ValidatedBackup backup) =>
       _busy(BackupActivity.restoring, () async {
         final service = ref.read(backupServiceProvider);
         final epoch = ref.read(appEpochProvider.notifier);
-        final result = await runAction('backup', () => service.restore(backup));
+        final widgets = ref.read(arcWidgetPlatformProvider);
+        final result = await runAction(
+          'backup',
+          () => withArcWidgetInvalidated(
+            widgets,
+            'restore',
+            () => service.restore(backup),
+          ),
+        );
         if (result is ActionSuccess) {
           epoch.restart(
             notice:

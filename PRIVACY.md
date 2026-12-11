@@ -278,6 +278,34 @@ streamed or uploaded, and nothing about the sounds leaves your device.
   order, saved setup, Pause and Resume, Restart and deletion): they all
   work on data already on your device.
 
+## Arc Progress home-screen widget (Android, in development for 1.4.0)
+
+Not in any published release yet. If you add the Arc Progress widget to
+your home screen:
+
+- **What it shows:** the Arc day ("Day 18 of 92"), the Arc's progress, how
+  many of today's habits are done, a Minimum Day, Perfect Day or pause
+  note, and the date. **No** habit names, Journal entries, moods, XP,
+  levels or streaks. It is on the **home screen only**, never the lock
+  screen, so anyone who can see your home screen can read it.
+- **Where its data lives:** NextRep writes a small snapshot (about 2 KB) of
+  what the widget shows to `widgets/snapshot.json` in the app's private
+  no-backup folder. Other apps can't read it. It is **excluded** from
+  Android's device backup and device-to-device transfer, and it is **not**
+  part of backups you export. Clearing the app's data or uninstalling
+  removes it. Before a restore, Restart, Arc deletion or Cancel Setup,
+  NextRep deletes it first, so the widget never shows data that was just
+  replaced.
+- **Read-only:** the widget can't change your data. Tapping it opens
+  NextRep.
+- **Updates:** it refreshes when NextRep saves a change, opens or goes to
+  the background, after the phone's time or time zone changes, and around
+  local midnight through one inexact alarm that doesn't wake the phone.
+  Android may deliver that alarm late; the widget always shows the date
+  of what it displays.
+- **Nothing is sent:** no network request, analytics or new permission
+  comes with the widget.
+
 ## Permissions (Android release build)
 
 | Permission | Why |

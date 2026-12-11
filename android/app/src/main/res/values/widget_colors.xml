@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Arc Progress widget (Phase 13E2): the Winter palette
+     (lib/app/theme/winter_tokens.dart) on a solid surface, so text keeps
+     at least 4.5:1 on any wallpaper. -->
+<resources>
+    <!-- Between WinterColors.backgroundTop #0E1A33 and surface #111A2E. -->
+    <color name="arc_widget_surface_top">#FF13213D</color>
+    <!-- WinterColors.background lifted slightly. -->
+    <color name="arc_widget_surface_bottom">#FF0B1428</color>
+    <!-- WinterColors.outline. -->
+    <color name="arc_widget_border">#FF26355A</color>
+    <!-- WinterColors.textPrimary. -->
+    <color name="arc_widget_text">#FFF2F6FF</color>
+    <!-- Secondary text, lighter than textSecondary for small sizes. -->
+    <color name="arc_widget_text_secondary">#FFB3C0DA</color>
+    <!-- WinterColors.accentSecondary (frost cyan): Arc progress. -->
+    <color name="arc_widget_progress">#FF3DE0FF</color>
+    <!-- WinterColors.accent (winter blue): habits progress. -->
+    <color name="arc_widget_habits">#FF6FB0FF</color>
+    <!-- A bar's empty track: WinterColors.controlOutline. -->
+    <color name="arc_widget_track">#FF4A5C82</color>
+    <!-- Badge text (Minimum Day, Perfect Day, a scheduled pause): WinterColors.snow. -->
+    <color name="arc_widget_badge">#FFCFE3FF</color>
+    <!-- The static ridge behind the large layout. -->
+    <color name="arc_widget_ridge">#FF15274A</color>
+</resources>

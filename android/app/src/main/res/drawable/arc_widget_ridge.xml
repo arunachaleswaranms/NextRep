@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 24–30: launchers before Android 12 do not clip a widget to its rounded
+     outline, so the ridge would paint square corners over the 16dp card. The
+     peaks sit on a 16dp base band whose bottom corners match the card's. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="16dp"
+        android:drawable="@drawable/arc_widget_ridge_peaks" />
+    <item
+        android:gravity="bottom"
+        android:height="16dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/arc_widget_ridge" />
+            <corners
+                android:bottomLeftRadius="16dp"
+                android:bottomRightRadius="16dp"
+                android:topLeftRadius="0dp"
+                android:topRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>
