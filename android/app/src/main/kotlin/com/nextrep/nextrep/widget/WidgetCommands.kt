@@ -148,7 +148,11 @@ internal data class WidgetCommand(
     }
 }
 
-/** A notice the Quick Hydration widget shows until the next publication with a new token (C4). */
+/**
+ * A notice the Quick Hydration widget shows until the next publication with
+ * a new token, or until the app's launch or resume has published storage
+ * (C4: every notice says "Open NextRep").
+ */
 internal enum class WaterNotice {
     /** O1 for an error, or O2: "Couldn't log a glass · Open NextRep". */
     FAILED,

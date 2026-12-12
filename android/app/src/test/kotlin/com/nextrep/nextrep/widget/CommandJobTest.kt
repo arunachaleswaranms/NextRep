@@ -383,6 +383,38 @@ class CommandJobTest {
     }
 
     @Test
+    fun aNoticeEndsWhenTheUserOpensNextRepEvenWithTheTokenKept() {
+        launch()
+        dart.replies += CommandReply.Done(CommandOutcome.FAILED_BEFORE_WRITE, "persistence")
+        run(tapOfCurrentRender())
+        assertEquals(WaterNotice.FAILED, coordinator.water.notice)
+        val token = published().renderToken
+        // Leaving the app, Arc refreshes, midnight with the same day: the version is unchanged, the
+        // token kept and the notice stands (no "+1" beside "Couldn't log", C4).
+        for (reason in listOf("pause", "arcRefresh")) {
+            coordinator.requestPublish(reason)
+            executor.runAll()
+            assertEquals(token, published().renderToken)
+            assertEquals(reason, WaterNotice.FAILED, coordinator.water.notice)
+        }
+        // Opening NextRep, as the notice asks: the stored value with the same, unconsumed token.
+        coordinator.requestPublish("resume")
+        executor.runAll()
+        assertEquals(token, published().renderToken)
+        assertNull(coordinator.water.notice)
+        assertEquals(CommandOutcome.COMMITTED, run(tapOfCurrentRender()).outcome)
+
+        // The same for a marker that couldn't be written, and for the app's launch.
+        ops.failWriteOf = WidgetFiles.MARKER
+        assertEquals(CommandReport.refused("markerWriteFailed"), run(tapOfCurrentRender()))
+        assertEquals(WaterNotice.FAILED, coordinator.water.notice)
+        ops.failWriteOf = null
+        coordinator.requestPublish("launch")
+        executor.runAll()
+        assertNull(coordinator.water.notice)
+    }
+
+    @Test
     fun o4ACommitWhosePublishFailsKeepsTheMarkerAndSaysGlassLogged() {
         launch()
         dart.duringCommand = { dart.builds += BuildResult.Failed("io") }

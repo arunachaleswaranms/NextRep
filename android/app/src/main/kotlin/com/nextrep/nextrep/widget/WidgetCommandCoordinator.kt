@@ -274,6 +274,11 @@ internal class WidgetCommandCoordinator(
         val recovering = reader.marker() != MarkerState.ABSENT
         if (!publishFromStorage(engine, forceRotate = recovering, tag = "P")) return
         if (recovering) finishRecovery(engine, "P")
+        // Every notice says "Open NextRep". Once the app's launch or resume
+        // has published storage, the widget shows the stored value (and
+        // "+1" again where it's offered) even if the version is unchanged
+        // and the token kept (C4).
+        if (reasons.any { it in USER_OPENED }) water.notice = null
         rendered("P")
     }
 
@@ -538,6 +543,9 @@ internal class WidgetCommandCoordinator(
 
         /** After this, the tapped instance leaves "Logging…" for the uncertain text; the job keeps waiting. */
         const val SOFT_TIMEOUT_MS = 4_000L
+
+        /** Publish reasons meaning the user opened NextRep (Dart's `launch` and `resume`). */
+        private val USER_OPENED = setOf("launch", "resume")
 
         /** Creating the engine on the main thread. */
         const val ENGINE_TIMEOUT_MS = 3_000L
