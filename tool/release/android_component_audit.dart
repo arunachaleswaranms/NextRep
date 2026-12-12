@@ -1,6 +1,7 @@
-// Audits a built NextRep APK's components and its home-screen widget
-// (Phase 13E2): the exact component count, the exported allowlist, and the
-// read-only Arc Progress widget's provider and info. Used by CI
+// Audits a built NextRep APK's components and its home-screen widgets
+// (Phases 13E2 and 13E3): the exact component count, the exported
+// allowlist, the exact permissions, both widget providers and their infos,
+// and Quick Hydration's action receiver. Used by CI
 // (.github/workflows/flutter-ci.yml) and by
 // tool/release/prepare_android_release.sh; its rules are tested with
 // mutated aapt2 dumps in test/tool/android_component_audit_test.dart.
@@ -12,8 +13,20 @@
 import 'dart:io';
 
 /// Every activity, activity-alias, service, receiver and provider in the
-/// merged manifest: v1.3.0's 19 plus the Arc Progress widget's provider.
-const expectedComponents = 20;
+/// merged manifest: v1.3.0's 19, the Arc Progress widget's provider (13E2),
+/// and Quick Hydration's provider and action receiver (13E3).
+const expectedComponents = 22;
+
+/// The permissions the APK requests, exactly (unchanged since v1.3.0).
+const expectedPermissions = {
+  'android.permission.INTERNET',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+  'android.permission.VIBRATE',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.PACKAGE_USAGE_STATS',
+  'android.permission.WAKE_LOCK',
+  'com.nextrep.nextrep.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
+};
 
 /// The components other apps may start, exactly (unchanged since v1.3.0):
 /// the launcher activity, and three library components each guarded by a
@@ -26,12 +39,24 @@ const exportedAllowlist = {
 };
 
 const widgetProvider = 'com.nextrep.nextrep.widget.ArcProgressWidgetProvider';
+const waterProvider = 'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider';
 
-/// The system broadcasts the widget's provider listens to, exactly.
+/// Quick Hydration's "+1" receiver: not exported, no intent filter at all.
+const actionReceiver = 'com.nextrep.nextrep.widget.WidgetActionReceiver';
+
+/// The system broadcasts the Arc Progress provider listens to, exactly.
 const widgetActions = {
   'android.appwidget.action.APPWIDGET_UPDATE',
   'android.intent.action.TIME_SET',
   'android.intent.action.TIMEZONE_CHANGED',
+};
+
+/// Each widget provider and the broadcasts it listens to, exactly. Quick
+/// Hydration's re-renders on time changes and at midnight come through
+/// Arc Progress's provider (one alarm, no second time-change receiver).
+const widgetProviders = {
+  widgetProvider: widgetActions,
+  waterProvider: {'android.appwidget.action.APPWIDGET_UPDATE'},
 };
 
 const _componentTags = {
@@ -105,10 +130,13 @@ Set<String> actionsOf(XmlNode component) => {
     if (node.tag == 'action' && node.attr('name') != null) node.attr('name')!,
 };
 
-/// The resource id (`@0x7f…`) of the widget info the provider names.
-String? widgetInfoResource(XmlNode manifest) {
+/// The resource id (`@0x7f…`) of the widget info [provider] names.
+String? widgetInfoResource(
+  XmlNode manifest, [
+  String provider = widgetProvider,
+]) {
   for (final c in components(manifest)) {
-    if (c.attr('name') != widgetProvider) continue;
+    if (c.attr('name') != provider) continue;
     for (final m in c.children) {
       if (m.tag == 'meta-data' &&
           m.attr('name') == 'android.appwidget.provider') {
@@ -165,64 +193,100 @@ List<String> auditManifest(XmlNode manifest) {
     }
   }
 
-  final providers = [
+  final permissions = {
+    for (final n in manifest.descendants())
+      if ((n.tag == 'uses-permission' || n.tag == 'uses-permission-sdk-23') &&
+          n.attr('name') != null)
+        n.attr('name')!,
+  };
+  for (final extra in permissions.difference(expectedPermissions)) {
+    findings.add('Unexpected permission: $extra');
+  }
+  for (final missing in expectedPermissions.difference(permissions)) {
+    findings.add('Expected permission missing: $missing');
+  }
+
+  final providers = {
     for (final c in all)
       if (c.children.any(
         (m) =>
             m.tag == 'meta-data' &&
             m.attr('name') == 'android.appwidget.provider',
       ))
-        c,
-  ];
-  if (providers.length != 1 ||
-      providers.single.attr('name') != widgetProvider) {
+        c.attr('name'),
+  };
+  if (providers.length != widgetProviders.length ||
+      !providers.containsAll(widgetProviders.keys)) {
     findings.add(
-      'Expected exactly one widget provider ($widgetProvider), found '
-      '${providers.map((c) => c.attr('name')).toList()}',
+      'Expected exactly the widget providers ${widgetProviders.keys.toList()}, '
+      'found ${providers.toList()}',
     );
   }
-  final updaters = [
+  final updaters = {
     for (final c in all)
       if (actionsOf(c).contains('android.appwidget.action.APPWIDGET_UPDATE'))
         c.attr('name'),
-  ];
-  if (updaters.length > 1 ||
-      (updaters.isNotEmpty && updaters.single != widgetProvider)) {
-    findings.add('APPWIDGET_UPDATE is received by $updaters');
+  };
+  if (updaters.difference(widgetProviders.keys.toSet()).isNotEmpty) {
+    findings.add('APPWIDGET_UPDATE is received by ${updaters.toList()}');
   }
-  final widget = [
-    for (final c in all)
-      if (c.attr('name') == widgetProvider) c,
-  ];
-  if (widget.length != 1) {
-    findings.add('$widgetProvider is declared ${widget.length} times');
-  } else {
-    final w = widget.single;
-    if (w.tag != 'receiver') findings.add('$widgetProvider is a ${w.tag}');
-    if (w.attr('exported') != 'false') {
-      findings.add('$widgetProvider must be android:exported="false"');
+  for (final MapEntry(key: name, value: expected) in widgetProviders.entries) {
+    final declared = [
+      for (final c in all)
+        if (c.attr('name') == name) c,
+    ];
+    if (declared.length != 1) {
+      findings.add('$name is declared ${declared.length} times');
+      continue;
     }
-    if (w.attr('process') != null) {
-      findings.add(
-        '$widgetProvider must run in the main process, '
-        'not ${w.attr('process')}',
-      );
-    }
-    if (w.attr('permission') != null) {
-      findings.add('$widgetProvider declares a permission');
-    }
+    final w = declared.single;
+    _privateMainProcessReceiver(w, name, findings);
     final actions = actionsOf(w);
-    if (actions.length != widgetActions.length ||
-        !actions.containsAll(widgetActions)) {
-      findings.add(
-        '$widgetProvider receives $actions, expected $widgetActions',
-      );
+    if (actions.length != expected.length || !actions.containsAll(expected)) {
+      findings.add('$name receives $actions, expected $expected');
     }
     if (w.descendants().any((n) => n.tag == 'data' || n.tag == 'category')) {
-      findings.add('$widgetProvider filters on data or a category');
+      findings.add('$name filters on data or a category');
+    }
+  }
+
+  final receivers = [
+    for (final c in all)
+      if (c.attr('name') == actionReceiver) c,
+  ];
+  if (receivers.length != 1) {
+    findings.add('$actionReceiver is declared ${receivers.length} times');
+  } else {
+    final r = receivers.single;
+    _privateMainProcessReceiver(r, actionReceiver, findings);
+    if (r.descendants().any((n) => n.tag == 'intent-filter')) {
+      findings.add('$actionReceiver must have no intent filter');
+    }
+    if (r.children.any((n) => n.tag == 'meta-data')) {
+      findings.add('$actionReceiver declares meta-data');
     }
   }
   return findings;
+}
+
+/// A receiver that only the system and NextRep itself can reach.
+void _privateMainProcessReceiver(
+  XmlNode c,
+  String name,
+  List<String> findings,
+) {
+  if (c.tag != 'receiver') findings.add('$name is a ${c.tag}');
+  if (c.attr('exported') != 'false') {
+    findings.add('$name must be android:exported="false"');
+  }
+  if (c.attr('process') != null) {
+    findings.add(
+      '$name must run in the main process, not ${c.attr('process')}',
+    );
+  }
+  if (c.attr('permission') != null) {
+    findings.add('$name declares a permission');
+  }
 }
 
 /// Every rule the widget info XML breaks; empty when it passes.
@@ -277,18 +341,24 @@ Future<void> main(List<String> args) async {
     await dump(['xmltree', '--file', 'AndroidManifest.xml']),
   );
   final findings = auditManifest(manifest);
-  final infoId = widgetInfoResource(manifest);
-  final infoPath = infoId == null
-      ? null
-      : resourcePath(await dump(['resources']), infoId);
-  if (infoPath == null) {
-    findings.add('The widget info resource ($infoId) was not found');
-  } else {
-    findings.addAll(
-      auditWidgetInfo(
+  final resources = await dump(['resources']);
+  final infoPaths = <String, String>{};
+  for (final provider in widgetProviders.keys) {
+    final infoId = widgetInfoResource(manifest, provider);
+    final infoPath = infoId == null ? null : resourcePath(resources, infoId);
+    if (infoPath == null) {
+      findings.add(
+        'The widget info resource of $provider ($infoId) was not found',
+      );
+      continue;
+    }
+    infoPaths[provider] = infoPath;
+    findings.addAll([
+      for (final f in auditWidgetInfo(
         parseXmlTree(await dump(['xmltree', '--file', infoPath])),
-      ),
-    );
+      ))
+        '$provider: $f',
+    ]);
   }
 
   final count = components(manifest).length;
@@ -296,10 +366,15 @@ Future<void> main(List<String> args) async {
     stdout
       ..writeln('Components: $count (expected $expectedComponents)')
       ..writeln('Exported: ${exportedAllowlist.join(', ')}')
+      ..writeln('Permissions: ${expectedPermissions.join(', ')}')
       ..writeln(
-        'Widget: $widgetProvider, not exported, main process, '
-        '${widgetActions.join(', ')}; info $infoPath: home screen only, '
-        'updatePeriodMillis 0, no configuration',
+        'Widgets: ${[for (final MapEntry(:key, :value) in widgetProviders.entries) '$key (${value.join(', ')}; info ${infoPaths[key]})'].join('; ')}: '
+        'not exported, main process, home screen only, updatePeriodMillis 0, '
+        'no configuration',
+      )
+      ..writeln(
+        'Action receiver: $actionReceiver, not exported, main process, '
+        'no intent filter',
       )
       ..writeln('Component audit passed');
     return;
