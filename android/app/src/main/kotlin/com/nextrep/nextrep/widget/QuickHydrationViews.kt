@@ -5,9 +5,11 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
@@ -56,6 +58,17 @@ internal object QuickHydrationViews {
         val metrics = AndroidTextMetrics(context)
         val sizes = sizes(context, manager.getAppWidgetOptions(id))
         val fits = sizes.associateWith { WaterWidgetSizing.fit(content, it.width, it.height, metrics) }
+        if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            // Sizes and choices only, never content. Silent in release builds.
+            for ((size, fit) in fits) {
+                Log.d(
+                    "NextRepWidget",
+                    "water fit $id ${size.width}x${size.height}: ${fit.layout} " +
+                        "style ${WaterWidgetSizing.STYLES.indexOf(fit.style)} button=${fit.showButton} " +
+                        "withheld=${fit.actionWithheld} complete=${fit.complete}",
+                )
+            }
+        }
         val action = content.action?.takeIf { fits.values.any { it.showButton } }
         // The previous "+1" of this instance is cancelled either way: a
         // render that draws it replaces it, one that doesn't removes it.

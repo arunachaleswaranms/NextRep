@@ -9,5 +9,5 @@
     <string name="water_widget_description">Today\'s Water, and one glass logged with a tap. Tap elsewhere to open NextRep.</string>
     <string name="water_widget_word" translatable="false">Water</string>
     <string name="water_widget_button" translatable="false">+1 glass</string>
-    <string name="water_widget_preview_count" translatable="false">3 / 8 glasses</string>
+    <string name="water_widget_preview_count" translatable="false">3 / 8</string>
 </resources>
