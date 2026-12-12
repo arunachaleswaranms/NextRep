@@ -72,14 +72,52 @@ class CelebrationQueue extends Notifier<List<CelebrationEvent>> {
     state = [current.first, for (final (_, e) in indexed) e];
   }
 
+  /// Events the overlay has put on a visible screen (see [markShown]).
+  final _shown = Set<CelebrationEvent>.identity();
+
+  /// Shown events whose activity has since finished (see [activityFinished]).
+  final _finished = Set<CelebrationEvent>.identity();
+
   /// Drops every waiting celebration, e.g. when all data was replaced.
-  void clear() => state = const [];
+  void clear() {
+    _shown.clear();
+    _finished.clear();
+    state = const [];
+  }
 
   /// Removes [event] (normally the head) once dismissed.
   void dismiss(CelebrationEvent event) {
+    _shown.remove(event);
+    _finished.remove(event);
     state = [
       for (final e in state)
         if (!identical(e, event)) e,
     ];
+  }
+
+  /// [event] is on a screen the user can see: from now on it counts as
+  /// celebrated, even if the app goes away before it is dismissed.
+  void markShown(CelebrationEvent event) {
+    if (state.any((e) => identical(e, event))) _shown.add(event);
+  }
+
+  /// Whether [event] has been on a visible screen.
+  bool wasShown(CelebrationEvent event) => _shown.contains(event);
+
+  /// The activity showing the app finished (13E3 review F1): every event
+  /// shown so far was seen there.
+  void activityFinished() => _finished.addAll(_shown);
+
+  /// Drops every celebration seen in an activity that has since finished,
+  /// keeping the rest in order (a new launch of the UI: 13E3 review F1).
+  void dropFinished() {
+    if (_finished.isEmpty) return;
+    final kept = [
+      for (final e in state)
+        if (!_finished.contains(e)) e,
+    ];
+    _shown.removeAll(_finished);
+    _finished.clear();
+    state = kept;
   }
 }

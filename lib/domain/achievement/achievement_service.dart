@@ -37,8 +37,10 @@ final class AchievementService {
     required this._achievements,
     required this._reflections,
     required this._clock,
+    SerialQueue? queue,
   }) : _sessions = sessions,
-       _arcs = CurrentArcService(sessions);
+       _arcs = CurrentArcService(sessions),
+       _queue = queue ?? SerialQueue();
 
   final WinterArcRepository _sessions;
   final CurrentArcService _arcs;
@@ -46,7 +48,16 @@ final class AchievementService {
   final AchievementRepository _achievements;
   final ReflectionRepository _reflections;
   final Clock _clock;
-  final _queue = SerialQueue();
+
+  /// Runs [sync] and [backfillCatalog] one at a time, each reading the
+  /// history and changing the unlocks before the next starts. The app
+  /// passes one queue for the engine's whole run, shared by every instance
+  /// of this service (13E3 review F1): a relaunch or restore creates a new
+  /// instance while an older one may still be reconciling, and an older
+  /// run that read the history before a commit must not remove an unlock a
+  /// newer run stored after it (which the next run would store, and
+  /// celebrate, again).
+  final SerialQueue _queue;
 
   /// Reconciles the home arc's unlocks (see [sync]) and returns the newly
   /// stored ones in catalog order, the ones to celebrate.

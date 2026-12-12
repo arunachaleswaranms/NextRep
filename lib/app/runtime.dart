@@ -150,6 +150,11 @@ final class NextRepRuntime {
     if (call.method != 'attachUi') throw MissingPluginException(call.method);
     final args = call.arguments;
     final launch = args is Map && args['launch'] == true;
+    // At once, before the activity's lifecycle reaches the running UI: a
+    // new launch will replace it, so it shows no celebration meanwhile.
+    if (launch && _uiStarted) {
+      _container?.read(appEpochProvider.notifier).beginRelaunch();
+    }
     await _serial(() => _attachUi(launch: launch));
     return null;
   }
@@ -165,9 +170,12 @@ final class NextRepRuntime {
       return;
     }
     if (!launch) return; // A configuration change: the UI stays.
-    _container!
-        .read(appEpochProvider.notifier)
-        .relaunch(payload: await _launchPayload());
+    final epoch = _container!.read(appEpochProvider.notifier);
+    try {
+      epoch.relaunch(payload: await _launchPayload());
+    } finally {
+      epoch.cancelRelaunch(); // No-op after the relaunch.
+    }
   }
 
   /// What launched the attaching activity: a reminder's notification,

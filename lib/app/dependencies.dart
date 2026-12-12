@@ -4,6 +4,7 @@ import '../core/database/app_database.dart';
 import '../core/errors/app_failure.dart';
 import '../core/errors/error_reporter.dart';
 import '../core/time/clock.dart';
+import '../core/utils/serial_queue.dart';
 import '../data/backup_files.dart';
 import '../data/drift_achievement_repository.dart';
 import '../data/drift_arc_activity_repository.dart';
@@ -120,6 +121,16 @@ final reflectionRepositoryProvider = Provider<ReflectionRepository>(
   (ref) => DriftReflectionRepository(_database(ref)),
 );
 
+/// Achievement reconciliation, one at a time for the whole engine run
+/// (13E3 review F1). Deliberately not tied to the app epoch: a relaunch
+/// or restore rebuilds [achievementServiceProvider], and a reconciliation
+/// the previous service started must finish before the new one reads, so
+/// two services never interleave their reads and writes of the same
+/// unlocks.
+final achievementWorkQueueProvider = Provider<SerialQueue>(
+  (ref) => SerialQueue(),
+);
+
 final achievementServiceProvider = Provider<AchievementService>(
   (ref) => AchievementService(
     sessions: ref.watch(winterArcRepositoryProvider),
@@ -127,6 +138,7 @@ final achievementServiceProvider = Provider<AchievementService>(
     achievements: ref.watch(achievementRepositoryProvider),
     reflections: ref.watch(reflectionRepositoryProvider),
     clock: ref.watch(clockProvider),
+    queue: ref.watch(achievementWorkQueueProvider),
   ),
 );
 
