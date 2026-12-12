@@ -197,10 +197,13 @@ internal object QuickHydrationPresenter {
         // No break inside the count: "3 / 8" is never split across lines.
         val count = "$v\u00A0/\u00A0$t"
         val spokenCount = "$v of $t glasses today"
+        // Nor inside a state's words: "Minimum Day" never wraps as "Minimum" / "Day".
+        val goal = GOAL_REACHED.replace(' ', '\u00A0')
+        val minimumDay = MINIMUM_DAY.replace(' ', '\u00A0')
         val status = when {
-            reached && minimum -> listOf("$count · $GOAL_REACHED · $MINIMUM_DAY", "$count · $GOAL_REACHED")
-            reached -> listOf("$count · $GOAL_REACHED")
-            minimum -> listOf("$count glasses · $MINIMUM_DAY", "$count · $MINIMUM_DAY")
+            reached && minimum -> listOf("$count · $goal · $minimumDay", "$count · $goal")
+            reached -> listOf("$count · $goal")
+            minimum -> listOf("$count glasses · $minimumDay", "$count · $minimumDay")
             else -> listOf("$count glasses", count)
         }
         val spoken = listOfNotNull(
@@ -392,8 +395,8 @@ internal object WaterWidgetSizing {
         if (info < MIN_INFO_DP || (button && room < BUTTON_MIN_DP)) return null
         val label = labelWidth(m, style)
         if (label > info) return null
-        for (status in c.status) {
-            val statusLines = lines(m, status, style.statusSp, false, info, MAX_STATUS_LINES) ?: continue
+        val statuses = fewestLinesFirst(c.status) { lines(m, it, style.statusSp, false, info, MAX_STATUS_LINES) }
+        for ((status, statusLines) in statuses) {
             for (date in dates(c)) {
                 val dateWidth = date?.let { m.width(it, style.dateSp, false) * SLACK } ?: 0f
                 val inline = date == null || label + GAP_DP + dateWidth <= info
@@ -419,16 +422,22 @@ internal object WaterWidgetSizing {
         val label = labelWidth(m, style)
         if (label > inner) return null
         val buttonRoom = if (button) buttonWidth(m, style.buttonSp) else 0f
-        if (buttonRoom > inner) return null
-        for (status in c.status) {
-            val statusWidth = m.width(status, style.statusSp, false) * SLACK
-            val statusInline = label + GAP_DP + statusWidth <= inner
-            val statusLines = if (statusInline) 1 else lines(m, status, style.statusSp, false, inner, MAX_STATUS_LINES) ?: continue
+        // The bottom row always lays out the bar (invisible when not drawn)
+        // with its start margin, so that margin is taken whether or not the
+        // bar shows (13E3 review, F4: "+1" was squeezed by 8 dp beside the
+        // full date at 2 × 1).
+        val rowFixed = GAP_DP + if (button) BUTTON_GAP_DP + buttonRoom else 0f
+        if (rowFixed > inner) return null
+        fun inline(status: String) = label + GAP_DP + m.width(status, style.statusSp, false) * SLACK <= inner
+        val statuses = fewestLinesFirst(c.status) {
+            if (inline(it)) 1 else lines(m, it, style.statusSp, false, inner, MAX_STATUS_LINES)
+        }
+        for ((status, statusLines) in statuses) {
+            val statusInline = inline(status)
             for (date in dates(c)) {
                 val dateWidth = date?.let { m.width(it, style.dateSp, false) * SLACK } ?: 0f
                 // The bottom row: the date, then the bar (if it has room), then the button.
-                val besideButton = if (button) dateWidth + BUTTON_GAP_DP + buttonRoom else dateWidth
-                val dateInline = date == null || besideButton <= inner
+                val dateInline = date == null || dateWidth + rowFixed <= inner
                 if (!dateInline && dateWidth > inner) continue
                 var used = m.lineHeight(style.labelSp)
                 if (!statusInline) used += ROW_GAP_DP + height(m, style.statusSp, statusLines)
@@ -437,7 +446,7 @@ internal object WaterWidgetSizing {
                 val bottom = max(bottomText, if (button) BUTTON_MIN_DP else 0f)
                 if (bottom > 0f) used += ROW_GAP_DP + bottom
                 if (used > room) continue
-                val free = inner - (if (dateInline) dateWidth else 0f) - (if (button) buttonRoom else 0f) - 2 * GAP_DP
+                val free = inner - (if (dateInline) dateWidth else 0f) - rowFixed - (if (button) 0f else GAP_DP)
                 val bar = style.showBar && c.value != null && free >= MIN_BAR_DP
                 return WaterFit(
                     WaterLayout.NARROW, style, status, statusLines, statusInline, date, dateInline,
@@ -447,6 +456,16 @@ internal object WaterWidgetSizing {
         }
         return null
     }
+
+    /**
+     * The wordings that fit, with their line counts: fewer lines first, and
+     * the fuller wording first among equals. A longer wording is used only
+     * where it takes no more lines than a shorter one (13E3 review, F4:
+     * "1 / 3 · Minimum Day" on two lines rather than "1 / 3 glasses ·
+     * Minimum Day" on three).
+     */
+    private inline fun fewestLinesFirst(statuses: List<String>, lines: (String) -> Int?): List<Pair<String, Int>> =
+        statuses.mapNotNull { s -> lines(s)?.let { s to it } }.sortedBy { it.second }
 
     /** The lines [text] takes wrapped at spaces in [width] dp; null if a word alone is wider or it needs more than [maxLines]. */
     private fun lines(m: TextMetrics, text: String, sp: Float, bold: Boolean, width: Float, maxLines: Int): Int? {

@@ -4,6 +4,7 @@ import com.nextrep.nextrep.widget.SnapshotFixture.DaySpec
 import com.nextrep.nextrep.widget.SnapshotFixture.GENERATED
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -307,13 +308,17 @@ class WaterWidgetSizingTest {
 
     @Test
     fun theUsualTwoByOneStacksTheButtonUnderWaterAndTheCount() {
-        for (scale in listOf(1f, 1.3f)) {
-            val fit = WaterWidgetSizing.fit(content(), 165f, 95f, RobotoMetrics(scale))
-            assertEquals(WaterLayout.NARROW, fit.layout)
-            assertTrue(fit.showButton)
-            assertTrue(fit.complete)
-            assertTrue(fit.statusInline)
-        }
+        val fit = WaterWidgetSizing.fit(content(), 165f, 95f, RobotoMetrics(1f))
+        assertEquals(WaterLayout.NARROW, fit.layout)
+        assertTrue(fit.showButton)
+        assertTrue(fit.complete)
+        assertTrue(fit.statusInline)
+        // At 1.3× the stacked bottom row, with the bar's start margin counted
+        // (13E3 review, F4), would squeeze the button: side by side instead,
+        // still complete with "+1" (as on API 36's launcher at 165 × 104).
+        val larger = WaterWidgetSizing.fit(content(), 165f, 95f, RobotoMetrics(1.3f))
+        assertEquals(WaterLayout.WIDE, larger.layout)
+        assertTrue(larger.showButton && larger.complete)
     }
 
     /** The measured table the qualification reports (prompt § 8): where "+1" is offered, by size and scale. */
@@ -328,4 +333,131 @@ class WaterWidgetSizingTest {
             )
         }
     }
+
+    private fun minimumDay(value: Int = 1, target: Int = 3) = content(
+        SnapshotFixture.json(
+            renderToken = token,
+            waterValue = value,
+            days = SnapshotFixture.activeDays().mapIndexed { i, (d, spec) -> if (i == 0) d to spec.copy(minimumDay = true) else d to spec },
+        ).replaceFirst(
+            "\"value\":$value,\"target\":8,\"unit\":\"glasses\",\"reached\":${value >= 8}",
+            "\"value\":$value,\"target\":$target,\"unit\":\"glasses\",\"reached\":${value >= target}",
+        ),
+    )
+
+    @Test
+    fun f4_minimumDayNeverSplitsItsWordsAndTakesNoMoreLinesThanNeeded() {
+        val words = Regex("""Minimum\u00A0Day""")
+        for (content in listOf(minimumDay(), minimumDay(3, 3))) {
+            assertTrue(content.status.all { words.containsMatchIn(it) || !it.contains("Minimum") })
+            for ((w, h) in sizes) for (scale in scales) {
+                val m = RobotoMetrics(scale)
+                val fit = WaterWidgetSizing.fit(content, w, h, m)
+                if (!fit.complete) continue
+                // No other wording that fits here would take fewer lines.
+                assertTrue("$w×$h @$scale ${fit.status}", fit.statusLines <= MAX_LINES)
+            }
+        }
+        // API 36's 2 × 1 (165 × 95): before, "1 / 3 ·" / "Minimum" / "Day" on three
+        // lines; now one line under "Water", the date beside "+1".
+        val usual = WaterWidgetSizing.fit(minimumDay(), 165f, 95f, RobotoMetrics(1f))
+        assertEquals(WaterLayout.NARROW, usual.layout)
+        assertEquals("1\u00A0/\u00A03 · Minimum\u00A0Day", usual.status)
+        assertEquals(1, usual.statusLines)
+        assertTrue(usual.showButton && usual.complete && usual.dateInline)
+        // The smaller 2 × 1 (142 × 81): unchanged, read only (no room for a
+        // 48 dp "+1" beside the words), two lines, nothing cut.
+        val small = WaterWidgetSizing.fit(minimumDay(), 142f, 81f, RobotoMetrics(1f))
+        assertTrue(small.actionWithheld && small.complete)
+        assertEquals(2, small.statusLines)
+    }
+
+    @Test
+    fun f4_theStackedBottomRowNeverSqueezesTheButton() {
+        // quick_hydration_widget_narrow.xml's bottom row: the date, the bar
+        // (always laid out, invisible when not drawn, 8 dp start margin), then
+        // the button (8 dp start margin). Everything but the bar's width is
+        // fixed, so it must fit the inner width, or LinearLayout squeezes the
+        // last child: the button. Seen on API 36 at 2 × 1 (165.09 × 104 dp,
+        // Minimum Day, 1×): "+1 glass" was cut by 8 dp beside "Sat 12 Dec".
+        val all = sizes + listOf(165.09091f to 104f, 300.72726f to 60.727272f, 150f to 100f, 180f to 110f)
+        for (content in listOf(content(), minimumDay(), minimumDay(3, 3))) for ((w, h) in all) {
+            for (scale in scales + listOf(1.15f, 1.8f)) {
+                val m = RobotoMetrics(scale)
+                val fit = WaterWidgetSizing.fit(content, w, h, m)
+                if (fit.layout != WaterLayout.NARROW) continue
+                val inner = w - 2 * fit.style.paddingH
+                val date = if (fit.dateInline && fit.date != null) m.width(fit.date!!, fit.style.dateSp, false) * 1.02f else 0f
+                val button = if (fit.showButton) {
+                    WaterWidgetSizing.BUTTON_GAP_DP + WaterWidgetSizing.buttonWidth(m, fit.style.buttonSp)
+                } else {
+                    0f
+                }
+                assertTrue(
+                    "$w×$h @$scale ${fit.date} ${fit.status}: ${date + WaterWidgetSizing.GAP_DP + button} > $inner",
+                    date + WaterWidgetSizing.GAP_DP + button <= inner,
+                )
+            }
+        }
+        // That placement now keeps the full button with the short date.
+        val fit = WaterWidgetSizing.fit(minimumDay(), 165.09091f, 104f, RobotoMetrics(1f))
+        assertTrue(fit.showButton && fit.complete)
+    }
+
+    @Test
+    fun f4_aFullerWordingIsKeptWhereItTakesNoMoreLines() {
+        val fit = WaterWidgetSizing.fit(minimumDay(), 346f, 95f, RobotoMetrics(1f))
+        assertEquals("1\u00A0/\u00A03 glasses · Minimum\u00A0Day", fit.status)
+    }
+
+    @Test
+    fun f4_everyStateKeepsTheDateAndCountAndNeverAShrunkenButtonAtEveryScale() {
+        val states = listOf(content(), minimumDay(), minimumDay(3, 3), content(SnapshotFixture.json(renderToken = token, waterValue = 8)))
+        for (c in states) for ((w, h) in sizes) for (scale in scales) {
+            val m = RobotoMetrics(scale)
+            val fit = WaterWidgetSizing.fit(c, w, h, m)
+            assertTrue(fit.status.isNotEmpty())
+            assertTrue("$w×$h @$scale", fit.date != null)
+            assertTrue(fit.status.contains("/"))
+            if (fit.showButton) {
+                assertTrue(fit.complete)
+                assertTrue(h - 2 * fit.style.paddingV >= WaterWidgetSizing.BUTTON_MIN_DP)
+            } else if (c.action != null) {
+                assertTrue(fit.actionWithheld)
+            }
+        }
+    }
+
+    /** F4: the configuration-change re-render is render only, and the text is sized in dp at render. */
+    @Test
+    fun f4_theConfigurationRerenderOnlyRendersAndTheTextIsSizedInDp() {
+        val dir = java.io.File("src/main/kotlin/com/nextrep/nextrep/widget")
+        val rerender = java.io.File(dir, "ConfigurationRerender.kt").readText()
+        val code = rerender.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n")
+        for (forbidden in listOf("NextRepEngine", "coordinator", "WidgetJobs", "publish", "writeMarker", "deleteMarker", "invalidate", "requestPublish", "schedule", "postDelayed", "Timer")) {
+            assertFalse(forbidden, code.contains(forbidden))
+        }
+        assertTrue(code.contains("ArcProgressRenderer.renderAll(app, \"configuration\")"))
+        val views = java.io.File(dir, "QuickHydrationViews.kt").readText()
+        assertFalse(views.contains("setTextViewTextSize(R.id.water_label, TypedValue.COMPLEX_UNIT_SP"))
+        assertEquals(6, Regex("""setTextViewTextSize\([^)]*COMPLEX_UNIT_DIP, textDp\(""").findAll(views).count())
+        assertFalse(Regex("""setTextViewTextSize\([^)]*COMPLEX_UNIT_SP""").containsMatchIn(views))
+        // Arc Progress is unchanged: its text stays in sp (Option A, 13E2).
+        val arc = java.io.File(dir, "ArcProgressRenderer.kt").readText()
+        assertFalse(arc.contains("COMPLEX_UNIT_DIP"))
+    }
+
+    @Test
+    fun f4_onlyAScaleDensityOrWeightChangeIsARenderKey() {
+        val a = ConfigurationRerender.Key(1f, 420, 0)
+        assertEquals(a, ConfigurationRerender.Key(1f, 420, 0))
+        assertNotEquals(a, ConfigurationRerender.Key(1.3f, 420, 0))
+        assertNotEquals(a, ConfigurationRerender.Key(1f, 480, 0))
+        assertNotEquals(a, ConfigurationRerender.Key(1f, 420, 300))
+    }
+
+    private companion object {
+        const val MAX_LINES = 3
+    }
+
 }

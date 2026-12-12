@@ -53,6 +53,7 @@ void main() {
       'ArcWidgetContent.kt',
       'ArcWidgetSizing.kt',
       'AtomicSnapshotStore.kt',
+      'ConfigurationRerender.kt',
       'MidnightAlarm.kt',
       'QuickHydrationContent.kt',
       'QuickHydrationViews.kt',
@@ -167,6 +168,36 @@ void main() {
       file('WidgetCommandCoordinator.kt'),
       isNot(contains('AppWidgetManager')),
     );
+  });
+
+  test('a configuration change only re-renders (13E3 review, F4)', () {
+    final code = file('ConfigurationRerender.kt');
+    // Its one action: the serial renderer's renderAll.
+    expect(
+      code,
+      contains('ArcProgressRenderer.renderAll(app, "configuration")'),
+    );
+    for (final api in [
+      'NextRepEngine',
+      'coordinator',
+      'WidgetJobs',
+      'requestPublish',
+      'enqueue',
+      'Store',
+      'marker',
+      'AlarmManager',
+      'Handler',
+      'postDelayed',
+      'schedule',
+      'Thread.sleep',
+    ]) {
+      expect(code, isNot(contains(api)), reason: api);
+    }
+    // Installed only by the two render paths a process starts with.
+    expect(_filesMatching(kotlin, 'ConfigurationRerender.install('), {
+      '$_widgetDir/ArcProgressRenderer.kt',
+      '$_widgetDir/WidgetJobs.kt',
+    });
   });
 
   test('only coordinator jobs write or delete the command marker (13E3, '

@@ -141,32 +141,39 @@ internal object QuickHydrationViews {
             context.packageName,
             if (narrow) R.layout.quick_hydration_widget_narrow else R.layout.quick_hydration_widget,
         )
-        val density = context.resources.displayMetrics.density
+        val display = context.resources.displayMetrics
+        val density = display.density
+        // Text in dp at the scale of this render (F4): a launcher that
+        // re-inflates these views after a text-scale change keeps the
+        // measured fit (it never clips) until the next render, which fits
+        // the new scale. Converted as the metrics measured it (Android 14+
+        // scales large text non-linearly).
+        fun textDp(sp: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, display) / density
         val h = (fit.style.paddingH * density).roundToInt()
         val v = (fit.style.paddingV * density).roundToInt()
         views.setViewPadding(R.id.water_root, h, v, h, v)
         views.setViewVisibility(R.id.water_mark, if (fit.style.showMark) View.VISIBLE else View.GONE)
-        views.setTextViewTextSize(R.id.water_label, TypedValue.COMPLEX_UNIT_SP, fit.style.labelSp)
+        views.setTextViewTextSize(R.id.water_label, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.labelSp))
 
         // The status: beside "Water" (narrow, when it fits) or on its own row.
         val inline = narrow && fit.statusInline
         if (narrow) {
             views.setTextViewText(R.id.water_status_inline, if (inline) fit.status else "")
-            views.setTextViewTextSize(R.id.water_status_inline, TypedValue.COMPLEX_UNIT_SP, fit.style.statusSp)
+            views.setTextViewTextSize(R.id.water_status_inline, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.statusSp))
             views.setViewVisibility(R.id.water_status_inline, if (inline) View.VISIBLE else View.GONE)
         }
         views.setTextViewText(R.id.water_status, if (inline) "" else fit.status)
-        views.setTextViewTextSize(R.id.water_status, TypedValue.COMPLEX_UNIT_SP, fit.style.statusSp)
+        views.setTextViewTextSize(R.id.water_status, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.statusSp))
         views.setInt(R.id.water_status, "setMaxLines", fit.statusLines)
         views.setViewVisibility(R.id.water_status, if (inline) View.GONE else View.VISIBLE)
 
         // The date: in its slot (beside "Water", or beside the button), or on its own row.
         val date = fit.date ?: ""
         views.setTextViewText(R.id.water_date, if (fit.dateInline) date else "")
-        views.setTextViewTextSize(R.id.water_date, TypedValue.COMPLEX_UNIT_SP, fit.style.dateSp)
+        views.setTextViewTextSize(R.id.water_date, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.dateSp))
         views.setViewVisibility(R.id.water_date, if (fit.dateInline && date.isNotEmpty()) View.VISIBLE else View.GONE)
         views.setTextViewText(R.id.water_date_below, if (fit.dateInline) "" else date)
-        views.setTextViewTextSize(R.id.water_date_below, TypedValue.COMPLEX_UNIT_SP, fit.style.dateSp)
+        views.setTextViewTextSize(R.id.water_date_below, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.dateSp))
         views.setViewVisibility(R.id.water_date_below, if (!fit.dateInline && date.isNotEmpty()) View.VISIBLE else View.GONE)
 
         // The bar: decoration. In the narrow layout an invisible bar keeps the button at the end.
@@ -183,7 +190,7 @@ internal object QuickHydrationViews {
         val action = content.action
         val showButton = fit.showButton && press != null && action != null
         if (showButton) {
-            views.setTextViewTextSize(R.id.water_button, TypedValue.COMPLEX_UNIT_SP, fit.style.buttonSp)
+            views.setTextViewTextSize(R.id.water_button, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.buttonSp))
             views.setContentDescription(R.id.water_button, action!!.description)
             views.setOnClickPendingIntent(R.id.water_button, press!!)
             views.setViewVisibility(R.id.water_button, View.VISIBLE)

@@ -35,6 +35,8 @@ internal object WidgetJobs {
         }
 
     private fun create(app: Context): WidgetCommandCoordinator {
+        // The engine's start creates this: from then on a text-scale change re-renders (F4).
+        ConfigurationRerender.install(app)
         val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val executor = Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "nextrep-widget-jobs").apply { isDaemon = true }

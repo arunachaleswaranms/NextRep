@@ -45,6 +45,7 @@ internal object ArcProgressRenderer {
         }
 
     private fun create(app: Context): SerialRenderer {
+        ConfigurationRerender.install(app)
         val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // States and instance counts only: never snapshot content. Silent in release builds.
         return SerialRenderer(AndroidRenderHost(app)) { if (debuggable) Log.d(TAG, it) }
