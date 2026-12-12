@@ -181,6 +181,14 @@ final reminderPreferencesRepositoryProvider =
       (ref) => DriftReminderPreferencesRepository(_database(ref)),
     );
 
+/// Every reminder operation (preferences read, plan, schedule or cancel),
+/// one at a time for the whole engine run (13E3 review F2). The scheduler
+/// is one per process and keeps what it last scheduled; a relaunch or a
+/// restore rebuilds [reminderServiceProvider], and without this queue the
+/// previous service could finish an older plan after the new one's. Not
+/// tied to the app epoch, deliberately.
+final reminderWorkQueueProvider = Provider<SerialQueue>((ref) => SerialQueue());
+
 final reminderServiceProvider = Provider<ReminderService>(
   (ref) => ReminderService(
     sessions: ref.watch(winterArcRepositoryProvider),
@@ -188,6 +196,7 @@ final reminderServiceProvider = Provider<ReminderService>(
     preferences: ref.watch(reminderPreferencesRepositoryProvider),
     scheduler: ref.watch(reminderSchedulerProvider),
     clock: ref.watch(clockProvider),
+    queue: ref.watch(reminderWorkQueueProvider),
     onScheduleError: (error, stackTrace) => ErrorReporter.report(
       toAppFailure(error, stackTrace),
       context: 'reminders',
@@ -244,6 +253,7 @@ final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(
     store: ref.watch(backupStoreProvider),
     scheduler: ref.watch(reminderSchedulerProvider),
+    reminderQueue: ref.watch(reminderWorkQueueProvider),
     focusGuard: ref.watch(focusGuardSchedulerProvider),
     clock: ref.watch(clockProvider),
     appVersion: appVersion,

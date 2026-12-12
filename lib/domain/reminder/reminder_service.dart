@@ -55,7 +55,9 @@ final class ReminderService {
     required this._scheduler,
     required this._clock,
     this._onScheduleError,
-  }) : _arcs = CurrentArcService(sessions);
+    SerialQueue? queue,
+  }) : _arcs = CurrentArcService(sessions),
+       _queue = queue ?? SerialQueue();
 
   final CurrentArcService _arcs;
   final ProgressRepository _progress;
@@ -66,7 +68,14 @@ final class ReminderService {
   /// Told about a scheduler failure that [update] doesn't surface as a
   /// failure (the preferences were saved).
   final void Function(Object error, StackTrace stackTrace)? _onScheduleError;
-  final _queue = SerialQueue();
+
+  /// Runs [update] and [reconcile] one at a time: each reads the stored
+  /// state, plans and schedules before the next starts. The app passes one
+  /// queue for the engine's whole run, shared by every instance of this
+  /// service (13E3 review F2): a relaunch or restore creates a new
+  /// instance, and an older instance's reconciliation must not finish its
+  /// plan after a newer one's.
+  final SerialQueue _queue;
 
   Future<ReminderPreferences> preferences() => _preferences.load();
 
