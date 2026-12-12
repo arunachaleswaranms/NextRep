@@ -1,6 +1,6 @@
 # Phase 13E3 — Interactive Quick Hydration widget (v1.4.0)
 
-**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); Gate 13E3 PENDING OWNER** (§ 26, § 27.11). Branch `phase/13e3-v1.4-quick-hydration-widget`,
+**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); final review concern F1-R disproven, no production change (§ 28); Gate 13E3 PENDING OWNER** (§ 26, § 27.11, § 28.5). Branch `phase/13e3-v1.4-quick-hydration-widget`,
 worktree `~/labs/NextRep-13E3`, created from verified `origin/main`
 `576a3eb`. Nothing here is a release, a signing or a physical-device
 authorization. The governing contract is
@@ -797,7 +797,7 @@ release `0da0293`. Stage-I rows; the stage-R (13H/13I) obligations are in § 21 
 | W6 effective target, Minimum Day | PASS | JVM `minimumDayIsTheEffectiveTargetAndCapsTheButton`; Dart "Minimum Day turned on between: the glass commits against the effective target" | 36 D (`w6.py`): Minimum Day switched on in Today → "1 of 3 … Minimum Day"; two widget glasses → "3 of 3 · Goal reached · Minimum Day", no "+1" (§ 11.1, § 17.1) | — |
 | W7 renamed Water; custom "Water" never written | PASS (automated) | Dart `transactional_eligibility_test`: commits address the built-in id `water`; JVM `noPersonalTextReachesTheWidget` (fixed "Water" label) | the widget label is fixed "Water"; every device write was `habit_id='water'` | rename on device NOT RUN |
 | W8 XP and Perfect Day XP parity | PASS (Water XP and, since the review, Perfect Day on device: F5D, § 27.5) | `perform` is the same call Today makes (H12); Dart bridge test commits through `HabitTrackingService` | 31 D (Coach off), 36 D (Coach on): the widget's glass and Today's "+" write the identical ledger row `habitCompleted\|15\|water\|<date>` (§ 11.1) | — |
-| W9 achievements stored and celebrated by the next app sync, once | **PASS** (review F1, § 27.1) | `afterWidgetCommand` doesn't sync achievements (source); 17 Dart tests (`achievement_epoch_celebration_test`) | Before the review: 6 of 7 runs PASS, 1 second showing. **Cause:** the harness read a stale `uiautomator` dump after a cold start's failed dump (demonstrated; for that run, a strong inference). **Real defects D1/D2 fixed** (a card spent unseen in the background; per-epoch queues re-celebrating). After the fix, by trace: API 31 13/13 (quiet host), API 36 (§ 27.1) | the original run's attribution is an inference (no trace in that build) |
+| W9 achievements stored and celebrated by the next app sync, once | **PASS** (review F1, § 27.1) | `afterWidgetCommand` doesn't sync achievements (source); 17 Dart tests (`achievement_epoch_celebration_test`); restore integrity F1-R, 11 tests (§ 28) | Before the review: 6 of 7 runs PASS, 1 second showing. **Cause:** the harness read a stale `uiautomator` dump after a cold start's failed dump (demonstrated; for that run, a strong inference). **Real defects D1/D2 fixed** (a card spent unseen in the background; per-epoch queues re-celebrating). After the fix, by trace: API 31 13/13 (quiet host), API 36 (§ 27.1) | the original run's attribution is an inference (no trace in that build) |
 | W10 no sound, haptic or celebration | PASS | `completion_sound_boundary_test` (the player is bound only in the UI runtime); the headless command has no widget tree | 31 D, 36 D: the widget command records no sound play and starts no activity; the Today control logs `iceCrystal.habit: PLAYED` | haptics inferred from the code path (no UI), not measured |
 | W11 Today re-reads on resume | PASS | Dart bridge test "afterWidgetCommand … arcRefresh +1" for every outcome | 36 D: Today after widget logs showed the stored count (`05-today-after-widget.png`; minified smoke "Water Intake, 6 of 8") | — |
 | W12 Hydration Coach re-planned; nothing after the goal | PASS | Dart bridge test: reconcile after commit/unknown, not after refusal | 36 F K7/F2: the plan moved 54→53 after the glass, = a clean reconcile; 36 D parity (Coach on): the goal-reaching widget glass removed today's remaining nudge (id 303); days 1–6 unchanged (§ 11.1) | — |
@@ -1533,3 +1533,141 @@ Gate 13E3 is **not approved**. The decisions of § 26 stand, with these changes:
 | E3-G10 | W9 is no longer open. The evidence supports **GO for stage I**; stage R stays mandatory before release |
 | E3-G11 | **Weekly Focus in v1.4.0: owner decision, unchanged** |
 | E3-G12 | Next phase only after the independent review of these corrections and the merge of PR #40 |
+
+## 28. Final review: achievement restore integrity (F1-R)
+
+The independent review of `32c72fd` (CI 48993631432 green) accepted F1–F5's
+corrections and held the merge for one source-level concern. It was not a
+reproduced device failure.
+
+**The concern:** `BackupService.restore` runs `_store.replaceAll` outside the
+engine-wide achievement queue, and `AchievementSync` checks
+`dataGeneration` only after reconciliation wrote. The review's interleaving:
+1. an older sync derives its earned list from the old history;
+2. it is held before `reconcileUnlocks` writes;
+3. a restore replaces the data with a backup holding "the same Arc ID" and
+   a different history;
+4. the older sync is released and writes into the restored Arc.
+
+The review also noted that test 11 ran a healing sync before it checked the
+stored rows.
+
+### 28.1 Result: disproven, with the guarantee named
+
+The interleaving was run with the app's own providers:
+- a real drift database opened as the app opens it (`PRAGMA foreign_keys = ON` in `beforeOpen`);
+- the real `DriftBackupStore`, `BackupService` and `AchievementService`;
+- the real `DriftAchievementRepository`, wrapped only to hold
+  `reconcileUnlocks` after the earned list was derived and the arc resolved.
+
+The stored rows were read **immediately** after the release, before any
+other sync. On the unchanged production code nothing reached the restored
+data, in every scenario.
+
+**Why (the mechanism, and its limits).** The review's premise, a restored
+Arc keeping its id, doesn't hold. Two parts of the existing design keep a
+stale write out:
+
+- **Ids are never reused.** `DriftBackupStore.replaceAll` shifts every
+  restored arc id past every id the database has ever used:
+  `_idOffset() = max(sqlite_sequence, MAX(id))`, and the arc table is
+  `AUTOINCREMENT`. Its documentation names this case ("nothing still holding
+  an old id … a reconcile in flight … can read or write a restored arc by
+  mistake: it finds no arc instead"). Only a database that never had an arc
+  keeps a backup's ids, and there no older sync has an arc to reconcile.
+- **Every read and write in a sync is keyed by the arc id it resolved first.**
+  `_reconcile(session, …)` reads history, reflections and unlocks by
+  `session.id` and writes by it. Wherever an older sync is held, any step
+  after the restore therefore names an arc that no longer exists:
+  - **its insert** is refused by the `achievement_unlocks.session_id`
+    foreign key, and the transaction rolls back (`PersistenceFailure`,
+    reported locally like any failed sync; nothing celebrated);
+  - **its revocation** finds no rows of that arc and deletes nothing;
+  - **its reads** find no history.
+
+A sync that only *starts* after the restore resolves the restored arcs and
+reconciles them under the ordinary rules, exactly as the new epoch's launch
+sync does. `AchievementSync`'s `dataGeneration` check keeps an ended epoch's
+run from celebrating.
+
+**Change:** no production code changed for F1-R. No coordination boundary
+was added, because the stale write can't happen. Adding a lock would have
+been a redesign the brief rules out.
+
+### 28.2 Tests
+
+New file `test/app/achievement_restore_integrity_test.dart`, 11 tests (commit `65ab8e9`). Each
+scenario's final assertions read every stored unlock (arc id, key, date and
+time) **before** any healing sync.
+
+| # (brief) | Scenario | Immediate result |
+|---|---|---|
+| 1–4 | Old sync earns First Rep **today**; restore a backup at 7 of 8; release | rows `[]`; the sync refused (`PersistenceFailure`, the replaced arc gone); restored Water 7; restored id > old id |
+| 5 | Old sync earns First Rep dated **day 1**, run on day 2 (a historical unlock no later sync could revoke); restore; release | rows `[]`; refused; still `[]` after the app's sync |
+| 7, 8 | Old history no longer earns today's First Rep (would **revoke** it); restore a backup holding it; release | the restored unlock is unchanged (key, date, `unlocked_at`): not revoked, not re-dated |
+| 8 | A restored **historical** unlock (day 1), restore on day 2 | exactly as supplied, before and after the app's sync |
+| 6 | Restore an **ended** Arc over a live copy whose old sync earns First Rep | rows `[]`, status ended; refused; still `[]` after a sync |
+| — | A sync queued behind the held one | runs after the restore on the restored arc only; nothing changes |
+| — | The guarantees | `PRAGMA foreign_keys` = 1; a restore never reuses an id (again on a second restore); a write naming the replaced arc is refused and changes nothing |
+| 9 | Same-engine relaunch with a held sync | one unlock, one celebration (the engine-wide queue, unchanged) |
+| 10 | After a restore, a widget glass completes Water | stored once and celebrated once |
+| 11 | Failures: a restore whose store fails (nothing replaced) while a sync is held; a refused stale write | the restore reports the failure and the held sync completes normally on the unchanged data; after the refusal the achievement and reminder queues run at once; an ended epoch's sync starts nothing |
+| 12 | Deadlock: a restore through the Data & Backup controller while the Arc widget invalidation is held, the reminder queue is held, an achievement sync is held and a widget command is in flight | all complete (10 s bound); one widget hold released; the backup restored as supplied (Water 6, no unlock); both queues run afterwards |
+
+**Existing test 11 tightened**
+(`achievement_epoch_celebration_test.dart`): the stored unlocks are now
+asserted empty right after the held sync and the restore finish, before
+the next sync.
+
+**Sensitivity (mutation probe, not committed).** `_idOffset` was made to
+return 0 (ids reused, the review's premise), and both files were run:
+**9 tests failed**. The failures included:
+- the stale First Rep inserted into the restored arc, today and dated day 1;
+- today's restored unlock revoked (`revoked (first_rep)`);
+- an unlock inserted into the restored ended arc;
+- tightened test 11.
+
+The probe was reverted; `lib/` has no diff.
+
+### 28.3 Preserved
+
+Unchanged, and untouched by this step:
+- F1–F5's corrections, including the engine-wide achievement and reminder
+  queues and `dataGeneration`;
+- the achievement rules (past unlocks permanent; today's provisional; ended
+  arcs never reconciled);
+- F3's invariant (a process with an unresolved engine-loss marker never
+  clears it by any recovery path; no Kotlin change);
+- A2, S3, canonical tracking, H8, H9, the RemoteViews layouts, Arc Option A
+  and the notification scheduling policy;
+- permissions, components, dependencies, version, schema and backup format.
+
+### 28.4 Regression (final head)
+
+| Check | Result |
+|---|---|
+| `dart format --set-exit-if-changed lib test integration_test` | 0 changed (487 files) |
+| `flutter analyze` | No issues found |
+| `flutter test` | **3,355** passed, 0 failed (3,344 + the 11 above) |
+| JVM `:app:testDebugUnitTest` | **299** passed, 0 failed |
+| `flutter build apk --debug` | built |
+| `flutter build apk --release` (R8; worktree without `key.properties`) | built, 68.8 MB, SHA-256 `06a53d1297e723e1…`: **identical** to § 27.9, as expected with no production change |
+| `android_component_audit.dart` on it | passed: 22 components (expected 22), the same 4 exported, the same 7 permissions |
+| `flutter build ios --simulator` | built |
+
+### 28.5 Acceptance status and owner decisions
+
+- **Accepted by the review:**
+  - W9 closure (F1);
+  - F2's engine-wide reminder serialization;
+  - F3's fail-closed recovery quarantine;
+  - F5A–F5E;
+  - F4, subject to E3-G2.
+- **F1-R:** closed as disproven, by the tests above and the mechanism named.
+- **Gate 13E3: PENDING OWNER, not approved.** Still open:
+  - **E3-G2:** accept the text-scale limitation (§ 27.4);
+  - **E3-G11:** whether Weekly Focus is in v1.4.0 (an explicit owner
+    decision);
+  - the rest of § 26 and § 27.11.
+- **R-W6** stays open for Gate 13I.
+- No physical-device work, signing or publication. v1.3.0 is unchanged.

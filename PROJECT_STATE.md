@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR, which is open and unmerged; Gate 13E3 PENDING OWNER. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; the PR is open and unmerged; Gate 13E3 PENDING OWNER. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -151,7 +151,7 @@ Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
   - a serial C/P/X coordinator, honest outcomes (O1–O6) and the H9 headless schema gate.
 - **No change to:** version `1.3.0+4`, schema v7, backup writer 4 / readers 1–4, 32 achievements, the 7 permissions, the 4 exported components, dependencies, signing, or the Arc layouts and Option A exception.
 - **Inventory:** **22** components (+ `QuickHydrationWidgetProvider`, `WidgetActionReceiver`, both not exported; the receiver has no intent filter); CI's audit enforces it.
-- **Tests:** Flutter **3,344** (from 3,243; 3,308 before the review), JVM **299** (from 211; 280 before the review). Analyze, format, debug and release (R8) builds, and the iOS simulator build all clean.
+- **Tests:** Flutter **3,355** (from 3,243; 3,308 before the review, 3,344 before F1-R), JVM **299** (from 211; 280 before the review). Analyze, format, debug and release (R8) builds, and the iOS simulator build all clean.
 - **Emulator qualification (stage I):**
   - API 36, 34, 31, 26 and 24: W1–W59 individually (§ 20; W34 N/A under A2). W9, open before the review, is closed by § 27.1;
   - Q1–Q15 stage I (§ 21), RR1–RR17 (§ 22), and the Arc A16/A17 regression with both widgets and a real marker (§ 23);
@@ -166,6 +166,7 @@ Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
   - F4: dp-sized widget text, a live-process configuration re-render, the Minimum Day 2×1 wording, and a bottom-row fit fix found on the launcher;
   - F5: W35 V1 same-second ABA, a genuine schema-6 database (W54), the nine W58 token classes on API 26/31/34/36, and Perfect Day through the widget; marker `startedAt` in Unix seconds;
   - R-W6 clarified and still open for 13I.
+- **Final review, F1-R (§ 28):** a held pre-restore achievement sync can't write into restored data. A restore never reuses an arc id, and every sync step is keyed by the id it resolved first, so a stale insert is refused by the foreign key and a stale revocation finds no rows. 11 tests read the rows immediately after the release (today's and historical unlocks, restored and ended arcs, failures, no deadlock); with ids reused (a mutation probe), 9 fail. No production change. The review accepted F1–F5, F4 subject to E3-G2.
 - **Not run (owner obligations):** every physical-device check (13H), including the OxygenOS lock screen and hub (Q13) and physical TalkBack; the signed upgrade rehearsal (13I); minified fault injection; the R-W6 reassessment at 13I. A text-scale change reaches the widget only through a live, non-cached process; cached and dead processes keep the dp-sized fit until the next render (E3-G2).
 - **Weekly Focus:** not built; the E3-G11 scope decision is required before 13F.
 
