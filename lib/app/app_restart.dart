@@ -20,6 +20,25 @@ class AppEpoch extends Notifier<int> {
     ref.read(appNoticeProvider.notifier).post(notice);
     state++;
   }
+
+  String? _launchPayload;
+  int? _launchEpoch;
+
+  /// A new launch of the app's UI on the same engine (13E3, A2): an
+  /// activity attached after the previous one finished. Rebuilds the
+  /// routed UI from storage, as a new engine used to, landing where
+  /// [payload] (the reminder or Focus Guard tap that launched it) leads.
+  void relaunch({String? payload}) {
+    ref.read(celebrationQueueProvider.notifier).clear();
+    _launchPayload = payload;
+    _launchEpoch = state + 1;
+    state++;
+  }
+
+  /// The payload of the launch that started [epoch], if [relaunch] started
+  /// it (a restore's [restart] has none).
+  String? launchPayloadFor(int epoch) =>
+      epoch == _launchEpoch ? _launchPayload : null;
 }
 
 /// A one-off message for the user, shown by the app shell as a snack bar

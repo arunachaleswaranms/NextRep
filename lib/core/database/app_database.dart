@@ -11,6 +11,7 @@ import '../../domain/winter_arc/winter_arc_session.dart';
 import '../../domain/xp/xp.dart';
 import '../time/local_date.dart';
 import 'converters.dart';
+import 'schema_gate.dart' show SchemaGate;
 import 'schema_versions.dart';
 import 'tables.dart';
 
@@ -38,19 +39,31 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.executor);
+  AppDatabase(super.executor, {this.allowMigration = true});
 
   /// Opens the on-device database file, `nextrep.sqlite` in the app's
   /// documents directory. Focus Guard's native background check reads the
   /// same file from another process (`FocusGuardDatabase.kt`), holding it
   /// for milliseconds; [busyTimeout] lets a write here wait that out
   /// instead of failing.
-  factory AppDatabase.open() => AppDatabase(
+  ///
+  /// [allowMigration] is false only for the headless start of a widget
+  /// command (ANDROID_WIDGET_SPEC H9), which opens the file only after
+  /// [SchemaGate] found it current.
+  factory AppDatabase.open({bool allowMigration = true}) => AppDatabase(
     driftDatabase(
       name: fileName,
       native: const DriftNativeOptions(setup: configureConnection),
     ),
+    allowMigration: allowMigration,
   );
+
+  /// Whether opening may create or migrate the schema. Only the app's
+  /// normal launch migrates (H9). When false, a file that would need it
+  /// fails to open with [MigrationRefused] **before** any schema statement
+  /// runs, and drift leaves its `user_version` as it was. This backs up
+  /// [SchemaGate], which already keeps such a file closed.
+  final bool allowMigration;
 
   /// The database's name: the file is `$fileName.sqlite`.
   static const fileName = 'nextrep';
@@ -63,25 +76,37 @@ class AppDatabase extends _$AppDatabase {
   static void configureConnection(CommonDatabase db) =>
       db.execute('PRAGMA busy_timeout = ${busyTimeout.inMilliseconds}');
 
+  /// The schema this build writes. H9's gate compares a file's
+  /// `user_version` with it before a headless open.
+  static const currentSchemaVersion = 7;
+
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      if (!allowMigration) throw const MigrationRefused('create');
+      await m.createAll();
+    },
     // Each step runs against the frozen shape of its target version (see
     // schema_versions.dart), so old steps keep working as the schema grows.
-    onUpgrade: stepByStep(
-      from1To2: _from1To2,
-      from2To3: _from2To3,
-      from3To4: _from3To4,
-      from4To5: _from4To5,
-      from5To6: _from5To6,
-      from6To7: _from6To7,
-    ),
+    onUpgrade: (m, from, to) async {
+      if (!allowMigration) throw MigrationRefused('upgrade $from to $to');
+      await _upgrade(m, from, to);
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
+  );
+
+  static final _upgrade = stepByStep(
+    from1To2: _from1To2,
+    from2To3: _from2To3,
+    from3To4: _from3To4,
+    from4To5: _from4To5,
+    from5To6: _from5To6,
+    from6To7: _from6To7,
   );
 
   /// v1 → v2: Minimum Day targets, habit revisions, day modes.
@@ -225,4 +250,15 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.feedbackPreferences);
         await m.database.customStatement('PRAGMA user_version = 7');
       });
+}
+
+/// A headless open found a file that needs creating or migrating
+/// (ANDROID_WIDGET_SPEC H9): nothing was run.
+final class MigrationRefused implements Exception {
+  const MigrationRefused(this.step);
+
+  final String step;
+
+  @override
+  String toString() => 'MigrationRefused($step)';
 }

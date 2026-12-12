@@ -56,6 +56,7 @@ void main() {
       'StrictJson.kt',
       'WidgetChannel.kt',
       'WidgetCommandCoordinator.kt',
+      'WidgetCommands.kt',
       'WidgetFiles.kt',
       'WidgetJobs.kt',
     });
@@ -324,9 +325,10 @@ void main() {
     expect(_filesMatching(dart, "'com.nextrep.nextrep/widgets'"), {
       'lib/data/android_arc_widget.dart',
     });
+    // 13E3 (A2): built once, by the engine's runtime.
     expect(_filesMatching(dart, 'AndroidArcWidgetPlatform('), {
       'lib/data/android_arc_widget.dart',
-      'lib/main.dart',
+      'lib/app/runtime.dart',
     });
     // Destructive operations go through the invalidation wrapper.
     expect(_filesMatching(dartCode, 'withArcWidgetInvalidated('), {
@@ -373,13 +375,15 @@ void main() {
         .allMatches(handler)
         .map((m) => m[1])
         .toSet();
-    expect(methods, {'requestPublish', 'invalidate', 'release'});
+    // 13E3 adds hostReady (Dart says whether commands can run).
+    expect(methods, {'requestPublish', 'invalidate', 'release', 'hostReady'});
+    // 13E3 adds runCommand and afterCommand (one Quick Hydration "+1").
     expect(
       RegExp(r'invokeMethod\(\s*"(\w+)"')
           .allMatches(channel)
           .map((m) => m[1])
           .toSet(),
-      {'buildSnapshot'},
+      {'buildSnapshot', 'runCommand', 'afterCommand'},
     );
   });
 }

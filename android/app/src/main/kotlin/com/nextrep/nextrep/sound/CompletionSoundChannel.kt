@@ -64,8 +64,13 @@ class CompletionSoundChannel(
         }
     }
 
-    fun dispose() {
-        channel.setMethodCallHandler(null)
+    /**
+     * Releases this activity's resources. [clearHandler] is false when a
+     * newer activity has already registered the channel's handler on the
+     * shared engine (13E3, A2): clearing it would unregister that one.
+     */
+    fun dispose(clearHandler: Boolean = true) {
+        if (clearHandler) channel.setMethodCallHandler(null)
         sounds.release()
     }
 

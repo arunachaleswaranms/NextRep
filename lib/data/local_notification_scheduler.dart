@@ -42,6 +42,13 @@ final class LocalNotificationScheduler implements ReminderScheduler {
       ),
       onDidReceiveNotificationResponse: (response) => onTap(response.payload),
     );
+    return launchPayload();
+  }
+
+  /// The payload of the notification that launched the current activity,
+  /// if it was launched from one. The headless start (13E3) initializes
+  /// the plugin with no activity and asks this when one attaches.
+  Future<String?> launchPayload() async {
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch == null || !launch.didNotificationLaunchApp) return null;
     return launch.notificationResponse?.payload;

@@ -45,15 +45,17 @@ void main() {
     }
   });
 
-  test('the feed is built in main.dart only, and fetched only by the '
+  // 13E3 (A2): the composition root moved from main.dart to the engine's
+  // runtime, which builds the one container for the UI and headless starts.
+  test('the feed is built in the app runtime only, and fetched only by the '
       'manual update check', () {
     expect(_filesMatching(dart, 'GitHubReleaseFeed('), {
       'lib/data/github_release_feed.dart',
-      'lib/main.dart',
+      'lib/app/runtime.dart',
     });
     expect(_filesMatching(dart, 'releaseFeedProvider'), {
       'lib/app/dependencies.dart',
-      'lib/main.dart',
+      'lib/app/runtime.dart',
       'lib/features/about/about_controller.dart',
       'lib/features/about/about_screen.dart',
     });

@@ -11,21 +11,24 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * `com.nextrep.nextrep/widgets`, created with MainActivity's engine
- * (ANDROID_WIDGET_SPEC § 5.3). Dart requests jobs (`requestPublish`,
- * `invalidate`, `release`); a publish job asks Dart to `buildSnapshot`.
- * Nothing else crosses it.
+ * `com.nextrep.nextrep/widgets`, created with the process's one engine
+ * (ANDROID_WIDGET_SPEC § 5.3; 13E3: engine-scoped, A2, so a command
+ * outlives an activity). Dart requests jobs (`requestPublish`,
+ * `invalidate`, `release`) and says whether commands can run
+ * (`hostReady`); a publish job asks Dart to `buildSnapshot`, a command job
+ * to `runCommand` and then `afterCommand`. Nothing else crosses it.
  *
  * Requests from Dart only enqueue a job and return. A build is asked for
  * on the main thread and awaited on the coordinator's thread, so neither
  * side waits for the other while holding anything the other needs.
  */
 internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
-    MethodChannel.MethodCallHandler, SnapshotSource {
+    MethodChannel.MethodCallHandler, SnapshotSource, CommandHost {
     private val channel = MethodChannel(messenger, NAME)
     private val main = Handler(Looper.getMainLooper())
     private val coordinator = WidgetJobs.coordinator(context)
     private val waits = BuildWaits()
+    private val host = HostState()
 
     init {
         channel.setMethodCallHandler(this)
@@ -46,6 +49,10 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
             }
             "release" -> {
                 coordinator.release(holdOf(call), reason)
+                result.success(null)
+            }
+            "hostReady" -> {
+                host.set(hostStatusOf(call))
                 result.success(null)
             }
             else -> result.notImplemented()
@@ -76,11 +83,47 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
         }
     }
 
-    /** The engine is going away: no more builds; a waiting one ends now (a late reply is ignored). */
+    override fun awaitHost(timeoutMs: Long): HostStatus = host.await(timeoutMs)
+
+    override fun runCommand(args: Map<String, Any>, softTimeoutMs: Long, onSoftTimeout: () -> Unit): CommandReply {
+        check(Looper.myLooper() != Looper.getMainLooper()) { "a command is never awaited on the main thread" }
+        return waits.command(softTimeoutMs, onSoftTimeout) { reply ->
+            main.post {
+                if (waits.disposed) {
+                    // Never sent: Dart didn't run it.
+                    reply(CommandReply.NotReady)
+                    return@post
+                }
+                channel.invokeMethod(
+                    "runCommand",
+                    args,
+                    object : MethodChannel.Result {
+                        override fun success(value: Any?) = reply(parseCommand(value))
+
+                        // Dart's handler never throws: an error reply is unexplained, so unknown.
+                        override fun error(code: String, message: String?, details: Any?) =
+                            reply(CommandReply.Lost("dart error"))
+
+                        // No handler at all: Dart never ran the command.
+                        override fun notImplemented() = reply(CommandReply.NotReady)
+                    },
+                )
+            }
+        }
+    }
+
+    override fun afterCommand(outcome: String) {
+        main.post {
+            if (!waits.disposed) channel.invokeMethod("afterCommand", mapOf("outcome" to outcome))
+        }
+    }
+
+    /** The engine is going away: no more builds or commands; a waiting one ends now (a late reply is ignored). */
     fun dispose() {
         channel.setMethodCallHandler(null)
         coordinator.detach(this)
         waits.dispose()
+        host.set(HostStatus.UNAVAILABLE)
     }
 
     companion object {
@@ -93,6 +136,26 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
 
         /** The hold's number from Dart (an int or a long on the channel); 0 if absent. */
         fun holdOf(call: MethodCall): Long = (call.argument<Any?>("hold") as? Number)?.toLong() ?: 0L
+
+        /** Dart's `hostReady` status; anything else is unavailable (commands refused). */
+        fun hostStatusOf(call: MethodCall): HostStatus = when (call.argument<Any?>("status")) {
+            "ready" -> HostStatus.READY
+            "needsUpdate" -> HostStatus.NEEDS_UPDATE
+            else -> HostStatus.UNAVAILABLE
+        }
+
+        fun parseCommand(value: Any?): CommandReply {
+            val map = value as? Map<*, *> ?: return CommandReply.Lost("unexpected reply")
+            val reason = (map["reason"] as? String)?.takeIf { REASON.matches(it) } ?: "unknown"
+            return when (map["outcome"]) {
+                "committed" -> CommandReply.Done(CommandOutcome.COMMITTED, reason)
+                "refused" -> CommandReply.Done(CommandOutcome.REFUSED, reason)
+                "failedBeforeWrite" -> CommandReply.Done(CommandOutcome.FAILED_BEFORE_WRITE, reason)
+                "unknown" -> CommandReply.Done(CommandOutcome.UNKNOWN, reason)
+                "notReady" -> CommandReply.NotReady
+                else -> CommandReply.Lost("unexpected outcome")
+            }
+        }
 
         fun parse(value: Any?): BuildResult {
             val map = value as? Map<*, *> ?: return BuildResult.Failed("unexpected reply")
@@ -140,10 +203,68 @@ internal class BuildWaits {
         }
     }
 
+    /**
+     * A command's reply (13E3): waits [softMs], then calls [onSoftTimeout]
+     * once and keeps waiting, without a limit, for the one reply or
+     * [dispose]. A command is never abandoned while Dart may still be in
+     * its transaction: the job holds the queue (and the marker stays)
+     * until the outcome is known or the engine is gone
+     * ([CommandReply.Lost]: unknown).
+     */
+    fun command(
+        softMs: Long,
+        onSoftTimeout: () -> Unit,
+        ask: (reply: (CommandReply) -> Unit) -> Unit,
+    ): CommandReply {
+        val latch = CountDownLatch(1)
+        val outcome = AtomicReference<CommandReply?>(null)
+        synchronized(pending) {
+            if (disposed) return CommandReply.NotReady
+            pending += latch
+        }
+        return try {
+            ask { result ->
+                if (outcome.compareAndSet(null, result)) latch.countDown()
+            }
+            if (!latch.await(softMs, TimeUnit.MILLISECONDS)) {
+                onSoftTimeout()
+                latch.await()
+            }
+            outcome.get() ?: CommandReply.Lost("engine gone") // released by dispose()
+        } finally {
+            synchronized(pending) { pending -= latch }
+        }
+    }
+
     fun dispose() {
         synchronized(pending) {
             disposed = true
             pending.forEach { it.countDown() }
         }
+    }
+}
+
+/** Whether the engine can run commands (13E3), as Dart last said. */
+internal enum class HostStatus { READY, NEEDS_UPDATE, UNAVAILABLE }
+
+/** Dart's `hostReady`, awaited by a command job on the coordinator's thread. */
+internal class HostState {
+    private val lock = Object()
+    private var status: HostStatus? = null
+
+    fun set(value: HostStatus) = synchronized(lock) {
+        status = value
+        lock.notifyAll()
+    }
+
+    /** The status once Dart has said it, or [HostStatus.UNAVAILABLE] after [timeoutMs]. */
+    fun await(timeoutMs: Long): HostStatus = synchronized(lock) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+        while (status == null) {
+            val left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+            if (left <= 0) return HostStatus.UNAVAILABLE
+            lock.wait(left)
+        }
+        status!!
     }
 }
