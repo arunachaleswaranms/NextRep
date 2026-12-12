@@ -351,6 +351,9 @@ void main() {
       await pumpEventQueue(times: 50);
       gate.release();
       await Future.wait([older, restoring]);
+      // Read at once, before any later sync could heal it (final review,
+      // F1-R): the held sync's write named the replaced arc and was refused.
+      expect(await stored(), isEmpty);
       expect(celebrated, isEmpty, reason: 'nothing of the replaced data');
       expect(c.read(celebrationQueueProvider), isEmpty);
       // The restored Arc, at 7; then a legitimate glass.
