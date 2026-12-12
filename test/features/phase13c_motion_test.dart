@@ -14,6 +14,7 @@ import 'package:nextrep/domain/journey/journey_day.dart';
 import 'package:nextrep/domain/progress/arc_history.dart';
 import 'package:nextrep/domain/progress/daily_habit_progress.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
+import 'package:nextrep/domain/progress/commit_stage.dart';
 import 'package:nextrep/domain/progress/progress_repository.dart';
 import 'package:nextrep/features/celebration/celebration_burst.dart';
 import 'package:nextrep/features/celebration/celebration_cards.dart';
@@ -991,5 +992,7 @@ final class _FailingWrites implements ProgressRepository {
     required int sessionId,
     required LocalDate date,
     required DayCommitBuilder<T> build,
+    DayCommitGuard? guard,
+    CommitStage? stage,
   }) async => throw const PersistenceFailure('disk I/O error (simulated)');
 }
