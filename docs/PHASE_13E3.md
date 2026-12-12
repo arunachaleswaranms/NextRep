@@ -1,6 +1,6 @@
 # Phase 13E3 — Interactive Quick Hydration widget (v1.4.0)
 
-**Status: qualified on emulators; Gate 13E3 PENDING OWNER** (§ 26). Branch `phase/13e3-v1.4-quick-hydration-widget`,
+**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); Gate 13E3 PENDING OWNER** (§ 26, § 27.11). Branch `phase/13e3-v1.4-quick-hydration-widget`,
 worktree `~/labs/NextRep-13E3`, created from verified `origin/main`
 `576a3eb`. Nothing here is a release, a signing or a physical-device
 authorization. The governing contract is
@@ -749,7 +749,7 @@ reconciliation kept in the record. API 24 folded nothing.
 
 ## 19. Test counts, builds and the final diff
 
-On `0da0293` (the code head; later commits are docs only):
+On `0da0293` (the code head before the independent review; later commits were docs only). **The review corrections' final head is recorded in § 27.9:** Flutter 3,344, JVM 299, the same audit.
 
 | Check | Result |
 |---|---|
@@ -796,8 +796,8 @@ release `0da0293`. Stage-I rows; the stage-R (13H/13I) obligations are in § 21 
 | W5 every rejection | PASS | JVM `everyMissingConditionHidesTheButton`, `theStatesSayWhatTheSpecSays`, `lifecycleStatesHaveNoButtonAndNoCount`; Dart eligibility group (paused, not started, Water off, Water revision, Restart, other Arc, new day, goal) | 36/34 device: goal reached, new day (W44–W47), other Arc (X2), version mismatch (X1), token not current, marker present (K2–K6): nothing logged, stored value or state shown | paused/ended/setup states on device: screenshots only for goal, stale, needsUpdate (§ 17) |
 | W6 effective target, Minimum Day | PASS | JVM `minimumDayIsTheEffectiveTargetAndCapsTheButton`; Dart "Minimum Day turned on between: the glass commits against the effective target" | 36 D (`w6.py`): Minimum Day switched on in Today → "1 of 3 … Minimum Day"; two widget glasses → "3 of 3 · Goal reached · Minimum Day", no "+1" (§ 11.1, § 17.1) | — |
 | W7 renamed Water; custom "Water" never written | PASS (automated) | Dart `transactional_eligibility_test`: commits address the built-in id `water`; JVM `noPersonalTextReachesTheWidget` (fixed "Water" label) | the widget label is fixed "Water"; every device write was `habit_id='water'` | rename on device NOT RUN |
-| W8 XP and Perfect Day XP parity | PASS (Water XP on device; Perfect Day automated) | `perform` is the same call Today makes (H12); Dart bridge test commits through `HabitTrackingService` | 31 D (Coach off), 36 D (Coach on): the widget's glass and Today's "+" write the identical ledger row `habitCompleted\|15\|water\|<date>` (§ 11.1) | Perfect Day through the widget on device NOT RUN (automated only) |
-| W9 achievements stored and celebrated by the next app sync, once | **OPEN**: 6 of 7 runs PASS; 1 unexplained second showing | `afterWidgetCommand` doesn't sync achievements (source); the next launch's sync is the app's existing path | 31 D: the headless glass stored no unlock (6/6); the next launch stored `first_rep` and showed "ACHIEVEMENT UNLOCKED · First Rep" (6/6). In the **first** run a second launch showed the card again. It did not recur in 5 reruns (3 with reads after BACK and after the kill: stored once). 36 D: BACK then a relaunch on the same process (A2 engine kept) showed nothing, so the "undismissed card re-attached" hypothesis is rejected | cause of the one second showing not found (§ 25); data never doubled |
+| W8 XP and Perfect Day XP parity | PASS (Water XP and, since the review, Perfect Day on device: F5D, § 27.5) | `perform` is the same call Today makes (H12); Dart bridge test commits through `HabitTrackingService` | 31 D (Coach off), 36 D (Coach on): the widget's glass and Today's "+" write the identical ledger row `habitCompleted\|15\|water\|<date>` (§ 11.1) | — |
+| W9 achievements stored and celebrated by the next app sync, once | **PASS** (review F1, § 27.1) | `afterWidgetCommand` doesn't sync achievements (source); 17 Dart tests (`achievement_epoch_celebration_test`) | Before the review: 6 of 7 runs PASS, 1 second showing. **Cause:** the harness read a stale `uiautomator` dump after a cold start's failed dump (demonstrated; for that run, a strong inference). **Real defects D1/D2 fixed** (a card spent unseen in the background; per-epoch queues re-celebrating). After the fix, by trace: API 31 13/13 (quiet host), API 36 (§ 27.1) | the original run's attribution is an inference (no trace in that build) |
 | W10 no sound, haptic or celebration | PASS | `completion_sound_boundary_test` (the player is bound only in the UI runtime); the headless command has no widget tree | 31 D, 36 D: the widget command records no sound play and starts no activity; the Today control logs `iceCrystal.habit: PLAYED` | haptics inferred from the code path (no UI), not measured |
 | W11 Today re-reads on resume | PASS | Dart bridge test "afterWidgetCommand … arcRefresh +1" for every outcome | 36 D: Today after widget logs showed the stored count (`05-today-after-widget.png`; minified smoke "Water Intake, 6 of 8") | — |
 | W12 Hydration Coach re-planned; nothing after the goal | PASS | Dart bridge test: reconcile after commit/unknown, not after refusal | 36 F K7/F2: the plan moved 54→53 after the glass, = a clean reconcile; 36 D parity (Coach on): the goal-reaching widget glass removed today's remaining nudge (id 303); days 1–6 unchanged (§ 11.1) | — |
@@ -819,11 +819,11 @@ release `0da0293`. Stage-I rows; the stage-R (13H/13I) obligations are in § 21 
 | W28 K1–K3 | PASS | JVM `aMarkerNotProvenDurableIsNeverFollowedByATransactionAndIsRecovered`, `anEngineLostMidCommand…` | 36 F 9/9 (§ 9) | minified faults 13I |
 | W29 K4–K6 | PASS | JVM `o4…`, `o6…` | 36 F 9/9 | minified faults 13I |
 | W30 F1 | PASS | JVM `o4ACommitWhosePublishFailsKeepsTheMarkerAndSaysGlassLogged` | 36 F 3/3 | — |
-| W31 K7, F2 | PASS | Dart bridge test (a reconcile failure is reported, the outcome unchanged) | 36 F K7 3/3, F2 3/3 (§ 11) | minified/physical 13H/13I |
+| W31 K7, F2 | PASS | Dart bridge test (a reconcile failure is reported, the outcome unchanged) | 36 F K7 3/3, F2 3/3 (§ 11); review F2: serialized across UI epochs, 13 Dart tests, 36 D′ 3/3 with real alarms (§ 27.2) | minified/physical 13H/13I |
 | W32 uncertain state | PASS | JVM `precedenceNeedsUpdateThenLoggingThenLoggedThenMarkerThenFailed`, `aMarkerWithdrawsEveryButtonAndTheArcCounts` | 36 F K2–K6, W44 (marker of D at D+1) | — |
 | W33 marker write failure | PASS | JVM `aFailedMarkerWriteRefusesBeforeTheTransaction` | 36 F MW 3/3 | — |
 | W34 A1 hand-over | **N/A** (A2: one engine, no hand-over) | — | — | — |
-| W35 ABA V1–V3 | PASS (V2, V3 on device; V1 automated) | JVM `theSameTokenSentAgainIsRefusedBeforeAnyMarker`; Dart "a value matching with another stamp is still stale" (the version alone) | V2 36 D (clock set back + Today "−": version equal, token refused); V3 36/34/31/26/24 D (restore with kept ids: version equal, token refused) | V1 (three writes in one second) not reproducible through the UI's timing: NOT RUN on device |
+| W35 ABA V1–V3 | PASS (V2, V3 on device; V1 on the production path with a fixed clock, review F5A § 27.5) | JVM `theSameTokenSentAgainIsRefusedBeforeAnyMarker`; Dart "a value matching with another stamp is still stale" (the version alone) | V2 36 D (clock set back + Today "−": version equal, token refused); V3 36/34/31/26/24 D (restore with kept ids: version equal, token refused) | V1 (three writes in one second) not reproducible through the UI's timing: NOT RUN on device |
 | W36 stale tokens | PASS | JVM `d2Prime…`, `theTokenIsKeptAcrossUnchangedPublishesAndRotatedByAnyCommand` | 36/34/31/26/24 D W36; midnight W44/W47; Restart X2; restore and clear W58 | — |
 | W37 error classification | PASS | Dart H11 group ("an error at the first write statement is after it: never failedBeforeWrite"); JVM `o2…`, `o6…` | 36 F F3 (O2), F4 (O6, stored value), F5 lost/late (O6) | — |
 | W38 refresh during a command | PASS | JVM `x1APublishRequestedDuringACommandRunsAfterItAndKeepsItsMarkerIntact` | 36 F X1 9/9 (launch, resume, pause, arcRefresh, Today commit) | midnight/arcResolution/arcsChanged during a hold: JVM only |
@@ -842,11 +842,11 @@ release `0da0293`. Stage-I rows; the stage-R (13H/13I) obligations are in § 21 
 | W51 removed instance, binding at receipt | PASS | JVM `anUnboundInstanceIsRefusedWithoutConsumingTheToken` | 36/34/31/26/24 D: extras of the removed id dropped "not bound"; app-side delivery stands in for cancellation disabled | — |
 | W52 onDeleted cancellation | PASS | — | 36/34/31/26/24 D: removed instance `CANCELED`; survivor commits once | — |
 | W53 removed while queued / after marker | PASS | JVM `anInstanceRemovedWhileTheEngineStartsIsRefusedBeforeTheMarker` | 34 F 3/3 + 3/3 | — |
-| W54 persisted needsUpdate | PASS | JVM `h9NeedsUpdateWithdrawsTheSnapshotAndRefusesWithNoMarker` | 34 F 1 (reboot included) | signed upgrade 13I |
+| W54 persisted needsUpdate | PASS | JVM `h9NeedsUpdateWithdrawsTheSnapshotAndRefusesWithNoMarker` | 34 F 1 (reboot included); review F5B: a **genuine v1.2.0 schema-6 database** on 34 D′, never rewritten, refused across renders, resize, time change, midnight and reboot, then migrated once (§ 27.5) | signed upgrade 13I |
 | W55 worker guard | PASS | boundary/source: guard on its own thread | 36 F 3/3 + 3/3, no ANR | phone timing 13H |
 | W56 guard then freezer or kill | PASS | — | 36 F kill 3/3, wait 2/2; 34 freezer observed 1 | phone freezer 13H |
 | W57 no premature clearing, no replay | PASS | JVM marker tests | every trace in § 9–§ 13 and W58: markers deleted only by `recovery published … token new` | — |
-| W58 force-stop, data clear | PASS (36, 34, 31, 26, 24) | — | force-stop 3/3 on each API; superseded/removed and clear/restore (V3) on each (§ 8, § 18) | physical 13H; signed candidate 13I |
+| W58 force-stop, data clear | PASS (36, 34, 31, 26, 24) | — | force-stop 3/3 on each API; superseded/removed and clear/restore (V3) on each (§ 8, § 18); review F5C: the nine token classes on 26/31/34/36 (§ 27.5) | physical 13H; signed candidate 13I |
 | W59 reminder fault injection | PASS | — | 36 F 3/3 cold launch, 3/3 cold widget command | minified/physical 13H/13I |
 
 ## 21. Q1–Q15: stage I (13E3) and what remains for stage R
@@ -943,16 +943,16 @@ Arc ordering is unchanged: one render path, the coordinator the only writer.
 
 ## 25. Limitations, NOT RUN and open items
 
-**Open (reported, not waived):**
-- **W9, one unexplained second celebration.** On API 31's first W9 run, a second launch showed "ACHIEVEMENT UNLOCKED · First Rep" again. The unlock was stored once and no data was doubled. It did not recur in 5 reruns on API 31, nor in a deliberate BACK-and-relaunch on the same process on API 36. That rejects the hypothesis that an undismissed card was re-attached under A2. The cause is not found, so W9 stays **OPEN** (6 of 7 runs as specified).
-- **Text-scale change until the next render** (§ 17): the previous fit is shown until NextRep renders again, clipping the essentials at 2× in the meantime. This is a platform limit (no provider callback for font scale). For **E3-G2**.
-- **Minimum Day at 2×1:** "1 / 3 · Minimum Day" wraps to three lines beside the button. Unclipped and legible, but tight. For **E3-G1/G2**.
+**Open (reported, not waived):** updated by the review, § 27.10. W9 is
+closed (§ 27.1); the text-scale gap is reduced to cached and dead processes,
+which keep the dp-sized fit with nothing clipped (§ 27.4, E3-G2); the Minimum
+Day 2×1 wrap is now one line beside "+1" at 1× (§ 27.4).
 
 **NOT RUN in 13E3 (never counted as PASS):**
 - every physical-device check (no device authorized): OxygenOS launcher, lock screen and hub (Q13), phone timing and freezer, OEM battery manager, physical TalkBack, physical transfer;
 - signed upgrade rehearsal (W54/Q11 stage R, 13I); minified fault injection (13H/13I); W59 on the minified build;
 - emulator TalkBack double-tap activation and swipe order (not drivable), and speech audio;
-- W35 V1 on device (three writes in one second; automated only); W50 null-stamp render on device (automated + H2); W7 rename on device; Arc deletion with a held token on device (automated);
+- W35 V1 on device (three writes in one second; covered on the production path with a fixed clock, § 27.5); W50 null-stamp render on device (automated + H2); W7 rename on device; Arc deletion with a held token on device (automated);
 - delayed-builder overlap for W41 on device (automated); W38 during midnight/arcResolution/arcsChanged (JVM only);
 - W2 refreshed taps on API 34; X1–X3, faults and dates on 31/26/24 (API 36/34 only);
 - performance on a phone; first cold start after an update.
@@ -967,7 +967,7 @@ with the app killed (noted in the record).
 - the holder is an `AppWidgetHost`, not each OEM launcher;
 - release builds are debug-signed in the worktree, never production-signed.
 
-## 26. Gate 13E3: owner decisions (all PENDING OWNER)
+## 26. Gate 13E3: owner decisions (all PENDING OWNER; updated by § 27.11)
 
 | # | Decision | Recommendation and evidence |
 |---|---|---|
@@ -986,3 +986,550 @@ with the app killed (noted in the record).
 
 Gate 13E3 is not a release, signing or physical-device authorization. v1.3.0
 stays the published release.
+
+## 27. Independent review corrections (F1–F5, R-W6)
+
+The independent review of PR #40 at `caa74a0` (base `576a3eb`, CI
+48965503897 green) held the merge for five findings and one risk
+clarification. This section records each one: what was found, the cause, the
+change and its tests, the device evidence, and what remains. The rules of
+§ 6 still apply: synthetic data, emulators 5560–5568 only, harness-invalid
+runs recorded and never counted, NOT RUN never a pass.
+
+**Builds used for the review** (all in worktrees without `key.properties`):
+
+| Build | What | SHA-256 (prefix) |
+|---|---|---|
+| **D′** production debug of the corrections | every device row below unless noted | `82a38aa4b992a1e3…` |
+| **T′** trace build of the corrections | D′ plus temporary `NRT` traces (celebration queue, overlay, sync, lifecycle); never committed, in a separate worktree | `990062bb93fa9473…` |
+| T trace build of `caa74a0` | the review's original behaviour with the same traces | (recorded in `review/`) |
+| v1.2.0 debug | `v1.2.0` tag, schema 6: the genuine older-schema fixture (F5B) | `16f0695b…` |
+| **D″** production debug after the bottom-row fix | the F4 Minimum Day 2×1 and cached rows, F5C on API 36 | `26a1948895f2ab27…` |
+| **R′** minified release of the final head | § 27.9 | `06a53d1297e723e1…` |
+
+Harness, JSONL records, logs and screenshots: `~/nextrep-qualification/phase13e3/review/`.
+
+### 27.1 F1: the W9 second First Rep celebration
+
+**Cause of the reported second showing: a harness artifact.** The W9 harness
+(`parity.py` → `celebration_seen` → `ui_nodes`) ran `uiautomator dump
+/sdcard/ui.xml`, then read the file. During a cold start, while the new
+activity has no window yet, the dump fails with `ERROR: null root node
+returned by UiTestAutomationBridge.` and **leaves the previous file in
+place**. The harness then read the first launch's card from the old file and
+reported a "second launch" card.
+
+Shown directly on API 31: the first dump after a cold launch failed and the file kept its earlier contents
+(`marker-old`). With the trace build, the review's harness reproduced
+"secondLaunch card" twice (fix build, trials 2 and 3). In both, the new
+process had logged only `runtime start` when the harness saved its log
+(19:36:00.54 vs 00.94); its Dart UI had not started, so it could not have
+shown anything. The original W9 run 1 (`faults/api31.jsonl`, 2026-12-12
+13:08:44, production debug `0da0293`) used the identical path and recorded the
+identical string. It has no trace, so for that run this is strong
+inference, not direct proof.
+
+**Fix to the harness:** `ui_nodes()` deletes the file first, and a dump that
+fails is "nothing seen", never the last screen. F1 runs are now judged from the
+trace: exactly one First Rep celebration enqueued and one presented on a
+visible UI, the unlock stored once, and a fresh process that completed its
+sync without enqueuing it. The UI poll is kept as `verdictByUi`.
+
+**Real defects found on the way (fixed):** with the stale-dump artifact set
+aside, the trace build showed two genuine ways a once-only achievement
+celebration could go wrong under A2's cached engine:
+
+- **D1, a card "spent" unseen.** After Back or Home, the Dart UI keeps running
+  with no activity showing it. A widget glass then triggers Today's background
+  refresh, the sync stores First Rep, and the overlay "presents" the card. Its
+  3.2 s hold and its haptic then ran with nothing on screen, and the card was
+  gone before the user returned.
+- **D2, two epochs' syncs re-celebrate.** `AchievementService` and
+  `ReminderService` each had a **per-instance** `SerialQueue`. A relaunch
+  rebuilds the epoch's providers while the previous instance may still be
+  reconciling. An older run that read the history before the glass's commit
+  could then **revoke** the unlock that a newer run had just stored, and the
+  next run stored and celebrated it again. In tests the per-epoch queue
+  reproduces exactly that (test 8, both modes).
+
+**Changes** (`fix: preserve once-only achievements across cached-engine relaunch`):
+
+- `achievementWorkQueueProvider`: one `SerialQueue` for the engine's whole
+  run, shared by every `AchievementService` instance. Not tied to the
+  epoch, deliberately.
+- `CelebrationOverlay`: a card is presented only while the app is visible
+  (`resumed`, or no lifecycle report yet) and no new launch is attaching.
+  Otherwise it waits in the queue with no hold timer and no haptic. On
+  `detached` (Back finished the activity), what that activity showed is
+  marked seen. The haptic plays once per card (`markShown`/`wasShown`), even
+  if the UI is rebuilt under it.
+- `AppEpoch.relaunch` drops only celebrations an ended activity already
+  showed (`dropFinished`). It no longer clears ones never seen.
+  `beginRelaunch`/`cancelRelaunch` bracket a launch's attach, so the
+  previous UI, briefly resumed, shows nothing meanwhile.
+- `AchievementSync.run`: an ended epoch's instance starts nothing. A run
+  that crossed a **restore** (`dataGeneration` changed) celebrates nothing
+  derived from the replaced data.
+- No schema change and no persistent shown-achievement table. Feedback is not
+  disabled: sound, haptic and overlay behave exactly as before for a card
+  the user sees.
+
+**Tests** (`test/app/achievement_epoch_celebration_test.dart`, 17 tests; the
+brief's 12 scenarios, numbered):
+
+1. a widget glass earns First Rep but stores nothing;
+2. the command and its `afterCommand` neither sync nor celebrate;
+3. opening the app stores it once and celebrates it once;
+4. a cached engine, then Back or Home, then a widget glass: the card waits
+   unseen (no hold, no haptic) and is shown once on return. This is run for
+   both Back and Home, plus 4b, where the previous UI resumes before the
+   attach is known (one card, one haptic);
+5. a fresh process after it was celebrated: nothing celebrated again;
+6. Back before dismissal, then a relaunch: the card never comes back;
+7. Back after dismissal, then a relaunch: nothing;
+8. a relaunch while a sync that read the history before the commit is still
+   running: one celebration with the engine-wide queue. The per-epoch queue
+   (the old wiring) reproduces the double;
+9. the app opens while a widget command is finishing: one celebration;
+10. many triggers across two epochs: one celebration;
+11. a restore: nothing from the replaced data is shown, and a later
+    legitimate unlock is celebrated once;
+12. undo and re-earn, unchanged.
+
+Also tested: a restore drops a card that was waiting unseen, and an ended
+epoch's sync after the relaunch.
+
+**Device** (T′, the corrections with traces; verdict from the trace; INVALID =
+no committed glass or no "+1" held, recorded with its reason, never counted):
+
+| API | Cases (runs) | PASS | FAIL | INVALID |
+|---|---|---|---|---|
+| 31, quiet host | w9orig 3, cached_back 2, cached_home 2, back_before 2, back_after 2, fresh_after_back 2 | **13** | 0 | 0 |
+| 31, loaded host (4 emulators + the Flutter suite, load ≈ 30) | the same 13 | 4 | 0 | 9 (7 `engineUnavailable`, 2 no "+1" held) |
+| 36 | w9orig 2, cached_back 2, cached_home 1, back_before 1, back_after 1, fresh_after_back 1 | 3 | 0 | 5 (4 `engineUnavailable`, 1 Water not at 7) |
+| 36, quiet host | w9orig 2, cached_back 1, cached_home 1, back_before 1, back_after 1, fresh_after_back 1 | **7** | 0 | 2 (precondition: First Rep already earned, after F5D left three habits complete; reclassified, `verdictAsRecorded: FAIL`) |
+
+In every counted run the trace shows **one** First Rep celebration enqueued and
+**one** presented on a visible UI. The unlock was stored once. A fresh
+process (`fresh_after_back`, w9orig's second launch) finished its sync and
+enqueued nothing.
+
+Three counted runs (all API 31) were `verdictByUi: FAIL` with trace PASS. In each, the UI poll
+missed the first card: the cold launch's sync came 14 s after the launch, beyond
+the poll's 10 s, while the trace shows the card presented. Earlier runs on
+the harness before the stale-dump fix are kept in the JSONL as superseded.
+
+The original review build `caa74a0` with traces (T) on API 31 showed D1 directly: the
+card was presented while the activity was gone. With T′ the trace shows it
+waiting with `visible=false` and presented once on return.
+
+### 27.2 F2: reminder reconciliation across UI epochs
+
+**Reproduced deterministically, then fixed.** `ReminderService` had a
+per-instance queue (D2 above), and the scheduler is one per process with its
+own `_scheduled` diff. A relaunch or restore created a second service while
+the first's reconciliation was held mid-`zonedSchedule`. The older plan could
+then finish after the newer one. With the real `LocalNotificationScheduler`
+over the plugin's channel (ids, titles and scheduled instants recorded), the
+per-epoch wiring ends with the wrong reminders. Examples: a goal-reached
+hydration reminder left scheduled, the old time after a Settings change,
+reminders back after a restore, reminders on after "off".
+
+**Change** (`fix: serialize reminder reconciliation across app epochs`):
+`reminderWorkQueueProvider` is one `SerialQueue` for the engine's whole run,
+passed to every `ReminderService`. A restore's `cancelAll` also runs on it.
+This is not a new scheduler, worker, poll or permission.
+
+No deadlock is possible: nothing inside a queued reminder operation waits for
+another queued operation or for the achievement queue. A Water command is
+never repeated: the queue orders reconciliation only, and the glass commits
+before it.
+
+**Tests** (`test/app/reminder_epoch_serialization_test.dart`, 13 tests).
+Five scenarios run under both wirings (10 tests): the old per-epoch wiring
+reproduces the older plan landing last, and the engine-wide queue ends equal
+to a clean reconciliation from storage, with the glass committed exactly
+once. The five:
+
+- a relaunch while a widget reconciliation is held, then Today reaches the
+  goal;
+- a cold widget command as the process's first reconciliation, then a
+  Settings time change after a relaunch (same ids, different times);
+- a restore (epoch restart);
+- reminders turned off after a relaunch;
+- an unknown outcome.
+
+Three more run on the engine-wide queue only: a scheduler failure in the
+held reconciliation; several commands, a resume and a relaunch while the
+first is held; and a same-epoch resume (already serialized before).
+
+**Device** (API 36, D′; `f2.py`, 3 runs). Reminders (daily, reflection,
+hydration 14:00–23:59) were set as synthetic preferences. The app was opened,
+then Home. A widget glass took Water 7 → 8, the goal, which removes today's
+remaining hydration reminder. NextRep was launched at once on the same
+process (A2 relaunch). The plugin's pending list, the real AlarmManager
+alarms and Water were compared with a clean reconciliation from storage
+(a fresh process's launch):
+
+- **3/3 PASS:** the same process; 52 pending ids = 52 real alarms at exactly
+  the planned instants; equal to the clean plan; id 303 (today's last
+  hydration reminder) removed by the glass; Water 8 once.
+- This is the no-regression check on the device. The race window itself is
+  timing-dependent, so the deterministic reproduction is the Dart suite
+  above.
+- The plugin's list stores naive UTC instants; the first comparison read
+  them as local time, and the record was recomputed (noted in it).
+
+### 27.3 F3: engine termination and transaction quiescence
+
+**Finding:** the coordinator recovered a marker (publish, then delete) in the
+same process after `CommandReply.Lost`, and `Lost` covered two cases:
+
+- an error reply (Dart ended the transaction);
+- an engine released mid-command, where no reply ever came, so the
+  transaction may still be running on the database isolate.
+
+**Invariant and change** (`fix: enforce transaction quiescence before widget recovery`):
+
+- **NextRep never destroys its engine.** A source-boundary test checks that:
+  - there is no `.destroy()` and no `FlutterEngineGroup`;
+  - `shouldDestroyEngineWithHost()` returns `false`;
+  - there is exactly one `FlutterEngine(app)`.
+- **If an engine is destroyed anyway, the process fails closed.**
+  `WidgetChannel.dispose()` calls `coordinator.engineDestroyed()` before it
+  releases any waiting build or command. From then on:
+  - no job in the process recovers a marker (traced `recovery quarantined`);
+  - commands are refused `markerPresent`;
+  - renders show today as uncertain;
+  - only a new process recovers.
+- **A command released without a reply** returns
+  `Lost(engineGone = true)` and quarantines the same way. A reply-based
+  `Lost` (an error from Dart) still allows a later same-process recovery.
+  That is proven safe below.
+- **Waits:** `BuildWaits.command` uses a 4 s soft deadline, then waits with
+  no limit. The wait is uninterruptible (the interrupt flag is restored
+  afterwards), and a failing soft-timeout callback can't end it.
+- **Dart side** (`test/app/command_reply_quiescence_test.dart`): on a drift
+  background-isolate database, as on the device, `runCommand`'s reply
+  (committed, and an error) is sent only after COMMIT or ROLLBACK. A build
+  on the same connection reads only after the transaction ends.
+
+**The nine scenarios** (JVM `EngineQuiescenceTest`, 10 tests):
+
+| # | Scenario (review numbering) | Test and result |
+|---|---|---|
+| 1, 2 | engine destroyed before or during the writes | `f3_1and2_…`: `UNKNOWN`, no Dart call after, marker kept; recovered only by a new process |
+| 3 | destroyed after COMMIT, before the reply | `f3_3_…`: the glass stands once and is never repeated; recovered only by a new process |
+| 4 | the destroy callback while the isolate is still in the transaction, on real `BuildWaits` and a real thread | `f3_4_…`: `UNKNOWN`; a queued publish runs and deletes nothing; the late COMMIT reply reaches nobody; a new engine in the same process publishes and the marker stays |
+| 5 | a new engine in the same process | (inside 1–4) launch publishes with a new token, `P recovery withheld: quarantined`, today uncertain |
+| 6 | a command or publish queued behind the held command | (inside 1–4) the command is refused `markerPresent` with no transaction; the publish runs after the command and recovers nothing |
+| 7 | a channel error or malformed reply | `f3_7_…`: a reply, so the transaction had ended; a later job in this process recovers; the old token is never reopened |
+| 8 | a late reply after the soft deadline | `f3_8_…`: awaited and counted (`COMMITTED`, marker deleted) |
+| 9 | an exception in the build after the reply, or in the render during the wait | `f3_9_…` (2): the marker is kept and a later job recovers it; a render exception never ends the wait |
+| — | interrupt; disposal; source boundary | an interrupt doesn't end the wait (flag restored); disposal releases a wait as `engineGone`; NextRep never destroys its engine, and dispose quarantines before releasing waits |
+
+Preserved: marker durability (fsync before BEGIN), the any-date marker rule,
+one commit per token, no replay, one engine, H8, SerialRenderer.
+
+### 27.4 F4: interactive widget text scale
+
+**Change** (`fix: improve hydration widget configuration-change handling`):
+
+- **Configuration re-render (live process).** `ConfigurationRerender`
+  registers `ComponentCallbacks` on the application, once per process. A
+  change of font scale, density or font weight queues one coalesced
+  `renderAll("configuration")` on a daemon thread, through the process's
+  `SerialRenderer`. It is render only:
+  - no engine start;
+  - no snapshot, marker or tracking write;
+  - no coordinator job;
+  - no polling;
+  - no new permission or component.
+- **Text sized in dp at render.** Quick Hydration's six text sizes are
+  converted with `TypedValue.applyDimension(COMPLEX_UNIT_SP, …)` at render
+  and set as `COMPLEX_UNIT_DIP`. The real (non-linear, API 34+) font scale
+  is applied, and a launcher that re-inflates the last views at a new
+  scale keeps the measured fit instead of clipping. Arc Progress is
+  unchanged (still SP; Option A unaffected).
+- **Stacked bottom row (found on the device, fixed).** The narrow layout
+  always lays out the bar (invisible when not drawn) with its 8 dp start
+  margin. The fitter didn't count that margin, so where the date, the bar
+  margin and the button fitted within 8 dp of the width, `LinearLayout`
+  squeezed "+1 glass". The API 36 launcher showed this at 2×1 (165 × 104 dp,
+  1×, Minimum Day): the pill was cut on the right beside "Sat 12 Dec". The
+  fitter now counts it. The usual 2×1 at 1.3× now goes side by side (still
+  complete, with "+1"). JVM `f4_theStackedBottomRowNeverSqueezesTheButton`
+  checks the bottom row against every size, scale and state. The existing
+  test `theUsualTwoByOneStacksTheButtonUnderWaterAndTheCount` was adapted:
+  at 1.3× it had asserted the squeezed stacked layout.
+- **Minimum Day 2×1.** Wordings are tried fewest lines first. "Goal reached"
+  and "Minimum Day" are bound with no-break spaces. At 2×1 (165×95 dp) the
+  status is now one line, "1 / 3 · Minimum Day", beside "+1 glass"; it
+  wrapped to three before. Where "+1" can't keep 48×48 dp, it is still
+  withheld with the date and count kept.
+
+**Dead and cached processes (owner decision E3-G2).** With no NextRep
+process, nothing hears the change. **Also measured: Android defers a
+configuration change to a cached process** (`curProcState` ≥ 16, behind
+other apps) until it leaves the cached state, on API 31, 34 and 36 alike:
+no re-render while cached, then `render configuration` as soon as NextRep
+is opened. In both cases the launcher shows the last render, sized in dp:
+nothing is clipped and "+1" keeps its 48 dp, but the text isn't larger
+until the next render. That next render is any publish, opening NextRep,
+midnight, a time change, a launcher update or a resize. Android offers no
+provider callback for font scale. Waking or starting a process for it would
+need a new background mechanism, which the brief forbids.
+
+**For the owner (E3-G2):** accept this limit for stage I (recommended; it
+is safe and legible), or require a different approach in a later phase.
+
+**Device** (API 36, Pixel launcher, D′, then D″ for the bottom-row fix;
+`f4.py`, `f4states.py`). Each step changed the font scale (or display size)
+and photographed the home screen with **no** render requested. Per step it
+recorded the launcher's nodes, the renders logged, engine starts and C jobs,
+the snapshot, marker and database bytes, and the process id and state:
+
+| Group | Steps | Result |
+|---|---|---|
+| App foreground, 2×1 | 1.0 → 1.3 → 2.0 → 1.3 → 1.0 | `render configuration` on each of the 4 changes, same process; 1.3×: side by side with "+1"; 2×: "Water 7 / 8 · Sat 12 Dec", "+1" withheld (read only) |
+| Cached after Home (`procState` 15), 2×1 and wide | the same cycle | 4/4 re-rendered (2×1 on D′ and D″; wide on D′) |
+| Truly cached (behind other apps, `procState` 16, then frozen) | the same cycle, then the app opened | no re-render while cached; the deferred change rendered when NextRep opened. Meanwhile the launcher kept the previous dp-sized fit: whole "+1 glass", nothing clipped (`api36-2x1-cached-true-font2.0-no-render.png`) |
+| Killed (no process), 2×1 and wide | the same cycle, then a launcher update | no process, no render, nothing clipped; the next render (a launcher update) fitted 2× |
+| Display size larger (density × 1.15), cached | larger, then 1.3 → 2.0 → 1.3 → 1.0, then default | re-rendered at each change; "7 / 8 glasses" at 1×, "+1" withheld at 2× |
+| States at 2× and 1×, wide: goal reached, stale (device clock two days back), uncertain (a real marker: kill at `C marker written`), needsUpdate (the genuine v6 database copied in, a held "+1" refused `needsUpdate`, then the device's own database restored), Minimum Day | each state rendered at 2.0 and 1.0 | each legible, never clipped, never ambiguous: "Goal reached", "Updated 12 Dec · Open NextRep to update", "Open NextRep to check today's Water", "Open NextRep to finish updating", "1 / 3 · Minimum Day" with "+1 glass" |
+| Minimum Day, 2×1, D″ | 1.0, 1.3, 2.0 | 1×: "1 / 3 · Minimum Day" on one line, "12 Dec" beside a whole "+1 glass"; 1.3×: two lines, "+1" withheld; 2×: "Water 12 Dec / 1 / 3 · Minimum Day", "+1" withheld, nothing cut |
+
+Throughout: no engine start, no C job, and the snapshot, marker and database
+bytes were unchanged by every configuration step. Screenshots:
+`review/shots-f4/`. One early cached run is **NOT JUDGED**: the process state
+wasn't recorded yet and it didn't re-render, consistent with the cached
+deferral found later.
+
+### 27.5 F5
+
+**F5A, W35 V1 same-second ABA** (automated, production path):
+
+- Dart `w35_v1_same_second_aba_test.dart` (2), with a fixed clock: the
+  value and stamp go (3, s) → widget commit (4, s) → Today "−" → (3, s).
+  The version-only H8 guard **accepts** the consumed render again, and a
+  stamp one second later is refused `staleRender`.
+- JVM `W35SameSecondAbaTest` (1): the consumed token is refused
+  `tokenNotCurrent` with the version identical. **S3, not H8, prevents the
+  replay.**
+
+**F5B, W54 with a genuine older-schema database** (API 34, D′): a v1.2.0
+debug build was installed, onboarded through its own UI and given 2 glasses.
+Its schema-6 database was copied aside (`user_version` 6, SHA-256
+`7a982517…`, 1 session / 7 habits / 1 progress row). D′ was then installed
+over it with `-r`, never launched.
+
+- **Part A:** the bound widget shows "NextRep Water. Open NextRep." with no
+  "+1", after bind, a launcher update and a resize. No engine started, and
+  the database bytes were unchanged.
+- **Part B:** a token held from a migrated launch, then the genuine v6 file
+  copied back (never a `user_version` rewrite):
+  - The held "+1" (cold, headless) was refused `needsUpdate`, and the
+    snapshot's token was withdrawn (`blocked: needsUpdate`).
+  - "Open NextRep to finish updating", with no "+1", was shown after a
+    launcher update, a resize, a time change, **midnight** (00:00:15,
+    still `needsUpdate`, no token) and a **reboot**.
+  - The held token again: refused `needsUpdate`.
+  - `user_version` stayed 6 and the bytes were unchanged throughout.
+  - A normal launch migrated to 7, with data intact (1|7|1|0; Water row
+    2026-12-12 = 2). It published a new token; a fresh "+1" committed one
+    glass. The old token stayed `CANCELED` by the platform and was refused
+    `tokenNotCurrent` app-side.
+  - **PASS** (1 run each part; `f5b-api34.jsonl`).
+
+**F5C, W58 token-class matrix** (`replay.py`, D′ on 26/31/34, D″ on 36;
+a separate `AppWidgetHost` app holding real PendingIntents). Each case
+separates:
+- the platform's answer to `PendingIntent.send` (`sent` / `CANCELED`);
+- the app-side delivery of the same extras (root shell, explicit);
+- the coordinator's decision (`C end: …`);
+- the transaction and ledger outcome (Water value and stamp, XP rows).
+
+| # | Token class | Case | 26 | 31 | 34 | 36 |
+|---|---|---|---|---|---|---|
+| 1 | current, unconsumed, then force-stop | `w58stop` | PASS | PASS | PASS (re-judged) | PASS |
+| 2 | consumed, marker outstanding (process SIGKILLed at `C marker written`) | `w58marker` | PASS | PASS | PASS | PASS |
+| 3 | consumed after recovery | `w58stop`, `w58marker` | PASS | PASS | PASS | PASS |
+| 4 | superseded | `w58sr` | PASS | PASS | PASS | PASS |
+| 5 | cancelled (goal reached) | `w58cancelled` | PASS | PASS | PASS | PASS |
+| 6 | removed instance | `w58sr` | PASS | PASS | PASS | PASS |
+| 7 | current, held across `pm clear` | `w58clear` | PASS | PASS | PASS | PASS |
+| 8 | restore with identical ids, values and stamps (version recurs) | `w58clear` | PASS | PASS | PASS | PASS |
+| 9 | newly published | every case's last step | PASS | PASS | PASS | PASS |
+
+What the runs showed:
+- **Platform delivery:**
+  - a cancelled, superseded or consumed token's `send` is `CANCELED` on every API;
+  - after force-stop, 36 cancelled the current token's `send` (its extras then
+    committed once app-side), while 26/31/34 still delivered it
+    (a process started for the broadcast). On 26 that cold command was
+    refused `engineUnavailable` before any write, and the app-side extras
+    then committed once.
+- **Receiver and coordinator:** every app-side delivery of an old token is
+  refused:
+  - `tokenNotCurrent` (consumed, superseded, cancelled, restored);
+  - `markerPresent` (marker outstanding: no transaction opened);
+  - `noSnapshot` (after `pm clear`).
+- **Ledger:** the current token committed **exactly once** in total.
+  Consumed, superseded, cancelled, removed and restored tokens wrote
+  nothing. In class 8 the restored version recurred and was still refused.
+  The marker was recovered by the next launch, and a newly published token
+  committed one glass.
+
+**Invalid runs (recorded, not counted):**
+- **API 26:** 1 harness error. adbd wasn't root after the boot, so the
+  database reads failed.
+- **API 34:** 8 runs, from cascading state after the first `w58clear`
+  harness error. That error ran `pm clear` before a held render was ready,
+  and the restore never ran, leaving no snapshot until the next launch.
+  The 8 runs:
+  - `KeyError`s and `TypeError`s;
+  - a marker detected under the wrong file name;
+  - one force-stop run whose "consumed" token was never consumed (refused
+    `engineUnavailable` under load), reclassified **INVALID**.
+- **API 34, re-judged PASS (`verdictAsRecorded: FAIL`):** one force-stop
+  run. After the force-stop the platform delivered the current token, and
+  its cold command (queued at 303.341, before the root broadcast at
+  303.817) committed at 306.019. That was after the 10 s settle window,
+  so the commit fell in the next window. The log shows the current token
+  committed once and the consumed one refused `tokenNotCurrent`.
+- **API 36:** 1 operator-stopped run, before Minimum Day was turned back
+  off; no record. Its one Water glass is in the data.
+- **Harness fixes:**
+  - the W58 cases wait for a "+1" render with extras;
+  - force-stop requires two distinct tokens;
+  - tracebacks are recorded.
+
+**F5D, Perfect Day through the widget vs Today** (API 36, D′, `f5d.py`, 1 run, **PASS**):
+- **Setup:** Workout, Learning and No Junk Food were completed in Today, and
+  Water was left at 7 of 8. The app was then killed, and the widget's
+  "+1" (cold, headless) completed the day.
+- **Ledger:** `habitCompleted|15|water` and `perfectDay|30` (one each),
+  identical to Today's own path (Today "−" then "+"). No duplicate.
+- **Arc widget:** 3 of 4, then 4 of 4.
+- **Widget path:** no completion sound, no vibration, no activity started,
+  no Perfect Day or level overlay.
+- **Next app open:** the sync stored `first_perfect` and celebrated
+  "Clean Sweep" once. A second open showed nothing.
+- **Control:** Today's glass played `iceCrystal.perfectDay`, vibrated, and
+  showed the Perfect Day overlay, as before.
+- **Re-judged PASS** (`verdictAsRecorded: FAIL`): the first judge matched
+  "Perfect Day" inside the Clean Sweep achievement text.
+
+**F5E, marker `startedAt`:** now Unix **seconds**
+(`floorDiv(nowMillis, 1000)`). Exact-unit test
+`theMarkersStartIsInUnixSecondsExactly` (1 765 180 812 999 ms →
+1 765 180 812). `aMarkersStartIsNeverUsedForExpiry`: a marker dated
+far in the past still blocks, and nothing reads `startedAt`.
+
+### 27.6 R-W6 (documentation)
+
+Three different things share the word "reminders":
+
+- the **plugin's pending entries** (`flutter_local_notifications`' own
+  saved list);
+- the **real AlarmManager alarms** (`dumpsys alarm`, `ScheduledNotificationReceiver`);
+- the **computed plan** (what `ReminderService` would schedule from storage now).
+
+The W59 interrupted reconciliation (kill between `cancelAll` and scheduling)
+left **0 real alarms**; the plugin list and the plan disagreed until the next
+reconcile.
+
+The risk covers **every** daily, reflection and hydration reminder, and
+there is **no upper time bound**: nothing restores them until the app's next
+launch or resume, or the next widget commit (§ 11). It stays **open
+for Gate 13I** (E14), distinct from F2: F2 is two reconciliations racing
+inside one process (fixed); R-W6 is one reconciliation interrupted by
+process death (accepted for development, not fixed). No scheduler redesign
+was made.
+
+### 27.7 Effect on W1–W59, Q1–Q15 and RR1–RR17
+
+Rows not listed are unchanged: their tests still pass in the counts below,
+and no change touched their path.
+
+| Row | Before the review | Now |
+|---|---|---|
+| W8 / Q1 | Perfect Day XP through the widget automated only | **PASS on device** (F5D): identical ledger rows, one Perfect Day |
+| W9 | OPEN (one unexplained second showing) | **PASS**. The cause: the harness read a stale UI dump (demonstrated; for the original run, a strong inference). Real defects D1 and D2 were fixed, with 17 Dart tests. API 31 quiet host 13/13, API 36 quiet host 7/7, by trace (§ 27.1) |
+| W10 | PASS | PASS, re-checked with Perfect Day (F5D): no widget sound, haptic or overlay |
+| W12, W31, Q12, RR17 | PASS | PASS, plus F2: reconciliation is serialized across epochs (13 Dart tests; device 3/3 with real alarms) |
+| W35 / Q4 | V1 automated (version only) | V1 on the production path with a fixed clock (Dart 2, JVM 1): the version recurs and the token refuses. On device still **NOT RUN** (three writes in one second) |
+| W54 / Q11 / RR11 | `user_version` lowered by one | plus a **genuine v1.2.0 schema-6 database**, never rewritten: refused across renders, resize, a time change, midnight and a reboot; then migrated once (§ 27.5). The signed upgrade rehearsal stays 13I |
+| W58 / Q4 / Q9 / RR16 | force-stop, superseded/removed and clear/restore on 5 APIs | plus the **nine token classes** on 26/31/34/36, each layer separated (§ 27.5) |
+| Q8 / RR14 | marker recovered after any reply or later job | plus **quiescence**: never recovered in a process whose engine went away without a reply (F3) |
+| A11 / text scale (§ 17) | clipped at 2× until the next render | dp text sizing, never clipped; live-process re-render; cached and dead processes keep the previous fit until the next render (F4) |
+
+### 27.8 Arc Progress regression
+
+The Arc layouts, `ArcWidgetSizing`, `ArcWidgetContent` and the Arc text
+units (SP) are unchanged, so Option A (E2-G2) and every Arc wording are as
+merged. The only Arc-adjacent change: a configuration change in a live
+process now also re-renders Arc Progress through the same `renderAll`
+(`render configuration: ACTIVE to 1 of 1` beside the Water render). Arc's
+13E2 tests and `TwoProviderRenderTest` pass inside the counts below. The F5D
+run showed the Arc widget moving 3 of 4 → 4 of 4 after the widget's glass.
+The F4 state runs re-rendered both widgets.
+
+### 27.9 Regression, builds and audit (final head)
+
+| Check | Result |
+|---|---|
+| `dart format --set-exit-if-changed lib test integration_test` | 0 changed (486 files) |
+| `flutter analyze` | No issues found |
+| `flutter test` | **3,344** passed, 0 failed (3,308 before the review; +36) |
+| JVM `:app:testDebugUnitTest` | **299** passed, 0 failed (280 before the review; +19) |
+| `flutter build apk --debug` | built |
+| `flutter build apk --release` (R8; debug-signed, worktree without `key.properties`) | built, 68.8 MB, SHA-256 `06a53d1297e723e1…` (R′) |
+| `android_component_audit.dart` on it | passed: 22 components (expected 22), 4 exported (MainActivity, SystemJobService, DiagnosticsReceiver, ProfileInstallReceiver), 7 permissions; both widget providers and the action receiver not exported, main process, home screen only, no polling, no configuration |
+| `flutter build ios --simulator` | built (`Runner.app`) |
+| Trace and fault code | none: 0 matches for the T′ trace tag and fault hooks in `lib`, `android/app/src/main`, `ios/Runner`; T′ was built only in a separate worktree |
+| Unchanged | version `1.3.0+4`, schema v7, backup writer 4 / readers 1–4, 32 achievements, 7 permissions, 22 components (4 exported), the allowlist, dependencies (`pubspec.yaml`/`pubspec.lock` untouched), signing |
+
+**Existing tests changed, and why:**
+- `arc_widget_boundary_test`: the expected widget file set includes
+  `ConfigurationRerender.kt`. A new test pins it to render only, with no
+  engine, coordinator, store, marker, alarm, handler or schedule, and to
+  installation by the two render paths.
+- `CommandJobTest`: the "Lost" test now names a reply-based `Lost` (an
+  error from Dart), and the dead-process test uses
+  `Lost(engineGone = true)`. Two marker-unit tests were added.
+- `WaterWidgetSizingTest.theUsualTwoByOneStacksTheButtonUnderWaterAndTheCount`:
+  at 1.3× it expected the stacked layout that squeezed "+1" by 8 dp. It now
+  expects the complete side-by-side fit (§ 27.4).
+
+### 27.10 Limitations, NOT RUN and open items after the review
+
+- **Open, for the owner (E3-G2):** a text-scale change reaches a widget only
+  through a live, non-cached NextRep process. Cached processes (deferred by
+  Android) and dead ones keep the previous dp-sized fit, never clipped, until
+  the next render.
+- **R-W6 open for Gate 13I** (§ 27.6). Not changed.
+- **W35 V1 on device NOT RUN** (three writes within one second; covered on
+  the production path with a fixed clock).
+- **Physical devices, the signed upgrade rehearsal, minified fault injection,
+  OxygenOS:** NOT RUN, as before (§ 25).
+- **Harness limits:**
+  - F1 is judged from temporary traces in T′, which is never committed;
+    T′ doesn't include D″'s bottom-row fit, which F1 doesn't touch.
+  - The race in F2 is deterministic only in the Dart tests; the device run
+    shows no regression.
+  - Emulator cold starts under host load produce `engineUnavailable`
+    refusals (safe, nothing written). They are counted INVALID.
+
+### 27.11 Gate 13E3 after the review (PENDING OWNER)
+
+Gate 13E3 is **not approved**. The decisions of § 26 stand, with these changes:
+
+| # | Change from the review |
+|---|---|
+| E3-G2 | Decide: the text-scale behaviour of § 27.4 (live-process re-render; cached or dead processes keep the dp-sized fit until the next render); the Minimum Day 2×1 layout (now one line beside "+1" at 1×; read only at 1.3× and 2×); the read-only fallback. Arc Option A is unchanged and doesn't authorize Quick Hydration's fallback |
+| E3-G5 | Add F3's quiescence rule: no same-process recovery after an engine loss without a reply |
+| E3-G7 | F2 fixed; R-W6 (process death mid-reconcile) stays the 13I decision |
+| E3-G10 | W9 is no longer open. The evidence supports **GO for stage I**; stage R stays mandatory before release |
+| E3-G11 | **Weekly Focus in v1.4.0: owner decision, unchanged** |
+| E3-G12 | Next phase only after the independent review of these corrections and the merge of PR #40 |

@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; its PR is open and unmerged; Gate 13E3 PENDING OWNER. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR, which is open and unmerged; Gate 13E3 PENDING OWNER. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -142,7 +142,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 
 Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
 `~/labs/NextRep-13E3`) from `576a3eb`. Full record:
-[docs/PHASE_13E3.md](docs/PHASE_13E3.md). **Not merged; Gate 13E3 (E3-G1–E3-G12) PENDING OWNER.**
+[docs/PHASE_13E3.md](docs/PHASE_13E3.md). **Not merged; Gate 13E3 (E3-G1–E3-G12) PENDING OWNER.** The independent review of `caa74a0` held the merge; its corrections are recorded in [§ 27](docs/PHASE_13E3.md#27-independent-review-corrections-f1f5-r-w6).
 
 - **Built:** the Quick Hydration widget, whose "+1 glass" logs one glass through Today's canonical `perform`. It rests on:
   - A2: one cached Flutter engine, started headless for commands;
@@ -151,15 +151,22 @@ Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
   - a serial C/P/X coordinator, honest outcomes (O1–O6) and the H9 headless schema gate.
 - **No change to:** version `1.3.0+4`, schema v7, backup writer 4 / readers 1–4, 32 achievements, the 7 permissions, the 4 exported components, dependencies, signing, or the Arc layouts and Option A exception.
 - **Inventory:** **22** components (+ `QuickHydrationWidgetProvider`, `WidgetActionReceiver`, both not exported; the receiver has no intent filter); CI's audit enforces it.
-- **Tests:** Flutter **3,308** (from 3,243), JVM **280** (from 211). Analyze, format, debug and release (R8) builds, and the iOS simulator build all clean.
+- **Tests:** Flutter **3,344** (from 3,243; 3,308 before the review), JVM **299** (from 211; 280 before the review). Analyze, format, debug and release (R8) builds, and the iOS simulator build all clean.
 - **Emulator qualification (stage I):**
-  - API 36, 34, 31, 26 and 24: W1–W59 individually (§ 20: one OPEN, W9's single unexplained second celebration; W34 N/A under A2);
+  - API 36, 34, 31, 26 and 24: W1–W59 individually (§ 20; W34 N/A under A2). W9, open before the review, is closed by § 27.1;
   - Q1–Q15 stage I (§ 21), RR1–RR17 (§ 22), and the Arc A16/A17 regression with both widgets and a real marker (§ 23);
   - K1–K7, F1–F5, MW, X1–X3; force-stop and data clear on 5 APIs;
   - § 32 unauthorized broadcasts on 5 APIs; zero network on the minified build;
   - performance: cold median 1.3 s / max 4.1 s to commit, warm 0.11 s.
 - **Defect found and fixed:** `0da0293`, a failure notice now ends when the user opens NextRep.
-- **Not run (owner obligations):** every physical-device check (13H), including the OxygenOS lock screen and hub (Q13) and physical TalkBack; the signed upgrade rehearsal (13I); minified fault injection; the R-W6 reassessment at 13I.
+- **Independent review corrections (§ 27):**
+  - F1: W9's second showing was a stale UI dump in the harness. Two real defects were fixed: a card spent unseen in the background, and per-epoch achievement queues re-celebrating;
+  - F2: reminder reconciliation is serialized across app epochs (one engine-wide queue);
+  - F3: no marker recovery in a process whose engine went away without a reply;
+  - F4: dp-sized widget text, a live-process configuration re-render, the Minimum Day 2×1 wording, and a bottom-row fit fix found on the launcher;
+  - F5: W35 V1 same-second ABA, a genuine schema-6 database (W54), the nine W58 token classes on API 26/31/34/36, and Perfect Day through the widget; marker `startedAt` in Unix seconds;
+  - R-W6 clarified and still open for 13I.
+- **Not run (owner obligations):** every physical-device check (13H), including the OxygenOS lock screen and hub (Q13) and physical TalkBack; the signed upgrade rehearsal (13I); minified fault injection; the R-W6 reassessment at 13I. A text-scale change reaches the widget only through a live, non-cached process; cached and dead processes keep the dp-sized fit until the next render (E3-G2).
 - **Weekly Focus:** not built; the E3-G11 scope decision is required before 13F.
 
 ## Phase 13E2 (v1.4.0 Android Arc Progress widget, merged)
@@ -1594,7 +1601,8 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     independent review; Phase 13E3 authorized,
     [§ 35](docs/PHASE_13E2.md#35-merge-record-pr-39).)
 11. Phase 13E3 (PR open, unmerged): the interactive Quick Hydration
-    widget, qualified on emulators,
+    widget, qualified on emulators, with the independent review's
+    corrections,
     [docs/PHASE_13E3.md](docs/PHASE_13E3.md); Gate 13E3 (E3-G1–E3-G12)
     PENDING OWNER, including the Weekly Focus scope decision (E3-G11)
     before Phase 13F.
