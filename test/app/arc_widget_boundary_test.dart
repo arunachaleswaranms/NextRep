@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Phase 13E2: static checks of the read-only Arc Progress widget's
-/// boundaries (ANDROID_WIDGET_SPEC § 5, § 6.6, § 8). The runtime behaviour
-/// is covered by the JVM tests (android/app/src/test/.../widget) and the
-/// Dart tests in test/features/arc_widget; these keep the source from
-/// growing what 13E2 must not have.
+/// Phases 13E2 and 13E3: static checks of the widgets' boundaries
+/// (ANDROID_WIDGET_SPEC § 5, § 6, § 8). The runtime behaviour is covered by
+/// the JVM tests (android/app/src/test/.../widget) and the Dart tests in
+/// test/features/arc_widget and test/app; these keep the source from
+/// growing what the spec doesn't allow. 13E3 adds Quick Hydration: its
+/// provider, its action receiver, the render token and the command
+/// marker, each confined to the files that own it.
 Map<String, String> _sources(String root, String extension) => {
   for (final file in Directory(root).listSync(recursive: true))
     if (file is File && file.path.endsWith(extension))
@@ -52,8 +54,12 @@ void main() {
       'ArcWidgetSizing.kt',
       'AtomicSnapshotStore.kt',
       'MidnightAlarm.kt',
+      'QuickHydrationContent.kt',
+      'QuickHydrationViews.kt',
+      'QuickHydrationWidgetProvider.kt',
       'SerialRenderer.kt',
       'StrictJson.kt',
+      'WidgetActionReceiver.kt',
       'WidgetChannel.kt',
       'WidgetCommandCoordinator.kt',
       'WidgetCommands.kt',
@@ -69,7 +75,8 @@ void main() {
       RegExp(r'\bRoom\b'),
       'SharedPreferences',
       'getExternal',
-      'Environment.',
+      // android.os.Environment (shared storage), not CommandEnvironment.
+      RegExp(r'(?<!Command)Environment\.'),
       'HttpURLConnection',
       'URL(',
       'Socket',
@@ -116,8 +123,14 @@ void main() {
 
   test('every render and alarm change goes through the one serial renderer '
       '(13E2 review, F2)', () {
-    // Views reach the launcher only from the renderer's host.
+    // Views reach the launcher only from the renderer's host: Arc
+    // Progress's views directly, Quick Hydration's through its views
+    // builder, which only that host calls.
     expect(_filesMatching(kotlin, 'updateAppWidget'), {
+      '$_widgetDir/ArcProgressRenderer.kt',
+      '$_widgetDir/QuickHydrationViews.kt',
+    });
+    expect(_filesMatching(kotlin, 'QuickHydrationViews.deliver('), {
       '$_widgetDir/ArcProgressRenderer.kt',
     });
     // The alarm is scheduled or cancelled only by the host, which the
@@ -133,18 +146,32 @@ void main() {
       ).allMatches(serial).length,
       3,
     );
-    // The provider and the coordinator never render or touch the alarm directly.
-    final provider = file('ArcProgressWidgetProvider.kt');
-    expect(provider, isNot(contains('MidnightAlarm.schedule')));
-    expect(provider, isNot(contains('MidnightAlarm.cancel')));
-    expect(provider, isNot(contains('updateAppWidget')));
+    // The providers, the receiver and the coordinator never render or
+    // touch the alarm directly.
+    for (final name in [
+      'ArcProgressWidgetProvider.kt',
+      'QuickHydrationWidgetProvider.kt',
+      'WidgetActionReceiver.kt',
+    ]) {
+      final code = file(name);
+      expect(code, isNot(contains('MidnightAlarm.schedule')), reason: name);
+      expect(code, isNot(contains('MidnightAlarm.cancel')), reason: name);
+      expect(code, isNot(contains('updateAppWidget')), reason: name);
+      expect(
+        code,
+        isNot(contains('QuickHydrationViews.deliver')),
+        reason: name,
+      );
+    }
     expect(
       file('WidgetCommandCoordinator.kt'),
       isNot(contains('AppWidgetManager')),
     );
   });
 
-  test('the command marker is never created or deleted (13E3 owns it)', () {
+  test('only coordinator jobs write or delete the command marker (13E3, '
+      'M1, M4, M6)', () {
+    // Never directly on the file: only through the store's two methods…
     for (final name in widget.keys) {
       final code = widget[name]!;
       expect(
@@ -154,21 +181,33 @@ void main() {
         reason: name,
       );
     }
-    expect(file('AtomicSnapshotStore.kt'), isNot(contains('marker')));
-    expect(file('WidgetCommandCoordinator.kt'), isNot(contains('marker')));
+    // …which only the coordinator calls. Renders, providers, the
+    // receiver, the alarm, time changes and engine start-up never do.
+    expect(_filesMatching(kotlin, RegExp(r'\b(writeMarker|deleteMarker)\(')), {
+      '$_widgetDir/AtomicSnapshotStore.kt',
+      '$_widgetDir/WidgetCommandCoordinator.kt',
+    });
+    // Renders only ask whether one exists.
+    expect(file('ArcProgressRenderer.kt'), contains('reader.marker()'));
   });
 
-  test('no render token is generated, no command job exists', () {
+  test('render tokens come only from the coordinator, never from Dart', () {
+    expect(_filesMatching(widget, 'SecureRandom'), {
+      '$_widgetDir/WidgetCommands.kt',
+    });
+    // Defined in WidgetCommands.kt; called only by the coordinator.
+    expect(_filesMatching(kotlin, 'RenderTokens.next('), {
+      '$_widgetDir/WidgetCommandCoordinator.kt',
+    });
     for (final api in [
-      'SecureRandom',
       'UUID',
-      'Base64',
-      'renderToken =',
-      'CommandJob',
-      'WidgetActionReceiver',
+      'java.util.Random',
+      'kotlin.random',
+      'Math.random',
     ]) {
       expect(_filesMatching(widget, api), isEmpty, reason: api);
     }
+    // Dart's builder never sets one; the coordinator assigns it at publish.
     expect(_filesMatching(dart, RegExp(r"'renderToken': (?!null)")), isEmpty);
   });
 
@@ -177,6 +216,7 @@ void main() {
     expect(pending, {
       '$_widgetDir/ArcProgressRenderer.kt',
       '$_widgetDir/MidnightAlarm.kt',
+      '$_widgetDir/QuickHydrationViews.kt',
     });
     for (final name in pending) {
       final code = widget[name]!;
@@ -199,6 +239,43 @@ void main() {
       file('MidnightAlarm.kt'),
       contains('ArcProgressWidgetProvider::class.java'),
     );
+    // "+1" (H1, H3): an explicit broadcast to the action receiver with a
+    // fixed action, immutable, replacing the instance's previous one
+    // (FLAG_CANCEL_CURRENT, never FLAG_UPDATE_CURRENT), per instance.
+    final water = file('QuickHydrationViews.kt');
+    expect(
+      water,
+      contains('Intent(context, WidgetActionReceiver::class.java)'),
+    );
+    expect(water, contains('.setAction(ACTION_LOG_GLASS)'));
+    expect(
+      water,
+      contains(
+        'PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT',
+      ),
+    );
+    expect(water, isNot(contains('FLAG_UPDATE_CURRENT')));
+    expect(water, isNot(contains('getActivity')));
+    expect(water, isNot(contains('getService')));
+    expect(
+      RegExp(r'PendingIntent\.getBroadcast\(\s*context,\s*(\w+(\.\w+)?),')
+          .allMatches(water)
+          .map((m) => m[1])
+          .toSet(),
+      {'command.widgetId', 'id'},
+      reason: 'request code = the instance id',
+    );
+    expect(
+      water,
+      contains(
+        'const val ACTION_LOG_GLASS = "com.nextrep.nextrep.widget.action.LOG_GLASS"',
+      ),
+    );
+    // The receiver sends nothing and starts no activity.
+    final receiver = file('WidgetActionReceiver.kt');
+    for (final api in ['PendingIntent', 'startActivity', 'sendBroadcast']) {
+      expect(receiver, isNot(contains(api)), reason: api);
+    }
   });
 
   test('one inexact, non-wakeup alarm; no exact or repeating alarm', () {
@@ -220,26 +297,32 @@ void main() {
     }
   });
 
-  test('the provider has no action and no new service, job or worker', () {
+  test('no new service, job or worker; the only action is "+1"', () {
     for (final api in [
       'WorkManager',
       'JobScheduler',
       'Service()',
       'startService',
       'startForegroundService',
-      'goAsync',
       'setOnClickFillInIntent',
       'setPendingIntentTemplate',
       'RemoteViewsService',
     ]) {
       expect(_filesMatching(widget, api), isEmpty, reason: api);
     }
-    // One click target: the whole widget opens NextRep.
-    final clicks = RegExp(r'setOnClickPendingIntent\(\s*R\.id\.(\w+)')
-        .allMatches(file('ArcProgressRenderer.kt'))
-        .map((m) => m[1])
-        .toSet();
-    expect(clicks, {'arc_root'});
+    // Only the action receiver takes its broadcast asynchronously.
+    expect(_filesMatching(widget, 'goAsync'), {
+      '$_widgetDir/WidgetActionReceiver.kt',
+    });
+    // Arc Progress: one click target, the whole widget opens NextRep.
+    Set<String?> clicks(String name) =>
+        RegExp(r'setOnClickPendingIntent\(\s*R\.id\.(\w+)')
+            .allMatches(file(name))
+            .map((m) => m[1])
+            .toSet();
+    expect(clicks('ArcProgressRenderer.kt'), {'arc_root'});
+    // Quick Hydration: the widget opens NextRep; the button logs a glass.
+    expect(clicks('QuickHydrationViews.kt'), {'water_root', 'water_button'});
   });
 
   test('the manifest declares the provider private, in the main process', () {
@@ -267,8 +350,42 @@ void main() {
       '<action android:name="android.appwidget.action.APPWIDGET_UPDATE"'
           .allMatches(manifest)
           .length,
+      2,
+      reason: 'two widget providers: Arc Progress and Quick Hydration',
+    );
+    // Quick Hydration's provider: private, main process, the widget
+    // host's update only (time changes reach it through Arc Progress's).
+    final water = RegExp(
+      r'<receiver\s[^>]*QuickHydrationWidgetProvider[^>]*>(.*?)</receiver>',
+      dotAll: true,
+    ).firstMatch(manifest);
+    expect(water, isNotNull);
+    final waterTag = water![0]!;
+    expect(waterTag, contains('android:exported="false"'));
+    expect(waterTag, isNot(contains('android:process')));
+    expect(waterTag, isNot(contains('android:permission')));
+    expect(
+      RegExp(r'<action android:name="([^"]+)"')
+          .allMatches(waterTag)
+          .map((m) => m[1])
+          .toSet(),
+      {'android.appwidget.action.APPWIDGET_UPDATE'},
+    );
+    expect(
+      waterTag,
+      contains('android:resource="@xml/quick_hydration_widget_info"'),
+    );
+    // The action receiver: private, main process, no intent filter.
+    final action = RegExp(r'<receiver\s[^>]*WidgetActionReceiver[^>]*/>')
+        .firstMatch(manifest);
+    expect(action, isNotNull, reason: 'a self-closing tag: no intent filter');
+    expect(action![0], contains('android:exported="false"'));
+    expect(action[0], isNot(contains('android:process')));
+    expect(
+      RegExp(r'<receiver\s[^>]*WidgetActionReceiver')
+          .allMatches(manifest)
+          .length,
       1,
-      reason: 'one widget provider (Quick Hydration is 13E3)',
     );
     expect(
       manifest,
@@ -282,15 +399,24 @@ void main() {
   });
 
   test(
-    'the widget info is home-screen only, never polled, never configured',
+    'the widget infos are home-screen only, never polled, never configured',
     () {
-      final info = File(
-        'android/app/src/main/res/xml/arc_progress_widget_info.xml',
-      ).readAsStringSync().replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
-      expect(info, contains('android:widgetCategory="home_screen"'));
-      expect(info, contains('android:updatePeriodMillis="0"'));
-      expect(info, isNot(contains('android:configure')));
-      expect(info, isNot(contains('keyguard')));
+      for (final name in [
+        'arc_progress_widget_info.xml',
+        'quick_hydration_widget_info.xml',
+      ]) {
+        final info = File('android/app/src/main/res/xml/$name')
+            .readAsStringSync()
+            .replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
+        expect(
+          info,
+          contains('android:widgetCategory="home_screen"'),
+          reason: name,
+        );
+        expect(info, contains('android:updatePeriodMillis="0"'), reason: name);
+        expect(info, isNot(contains('android:configure')), reason: name);
+        expect(info, isNot(contains('keyguard')), reason: name);
+      }
     },
   );
 

@@ -174,4 +174,6 @@ internal class QuickHydrationState {
     fun stopLogging(widgetId: Int) = synchronized(logging) { logging -= widgetId }
 
     fun isLogging(widgetId: Int): Boolean = synchronized(logging) { widgetId in logging }
+
+    fun loggingIds(): Set<Int> = synchronized(logging) { logging.toSet() }
 }
