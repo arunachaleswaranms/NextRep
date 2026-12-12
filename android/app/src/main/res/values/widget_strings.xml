@@ -5,4 +5,9 @@
     <string name="arc_widget_description">Your Arc day and today\'s habits done. Tap to open NextRep.</string>
     <string name="arc_widget_brand" translatable="false">NextRep</string>
     <string name="arc_widget_loading">Open NextRep</string>
+    <string name="water_widget_label">NextRep Quick Hydration</string>
+    <string name="water_widget_description">Today\'s Water, and one glass logged with a tap. Tap elsewhere to open NextRep.</string>
+    <string name="water_widget_word" translatable="false">Water</string>
+    <string name="water_widget_button" translatable="false">+1 glass</string>
+    <string name="water_widget_preview_count" translatable="false">3 / 8</string>
 </resources>

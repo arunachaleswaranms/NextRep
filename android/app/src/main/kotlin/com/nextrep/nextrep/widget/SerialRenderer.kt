@@ -17,15 +17,49 @@ internal interface RenderHost {
     fun scheduleMidnight()
 
     fun cancelMidnight()
+
+    /** Quick Hydration's bound instances (13E3). None by default (13E2 hosts). */
+    fun waterIds(): IntArray = IntArray(0)
+
+    /** One read of the files, the notice and the logging instances, for one render. Read only (M6). */
+    fun waterInputs(): WaterInputs = error("no Quick Hydration")
+
+    /**
+     * Builds the views for Quick Hydration instance [id] and hands them to
+     * `AppWidgetManager`; creates its "+1" PendingIntent when [content]
+     * offers it, and cancels it when not (H3, M8).
+     */
+    fun deliverWater(id: Int, content: WaterWidgetContent) = Unit
+}
+
+/** Everything a Quick Hydration render reads, read once per render. */
+internal data class WaterInputs(
+    val read: SnapshotRead,
+    val marker: MarkerState,
+    val today: java.time.LocalDate,
+    val notice: WaterNotice?,
+    val logging: Set<Int>,
+) {
+    fun contentFor(id: Int) = QuickHydrationPresenter.present(read, marker, today, notice, id in logging)
 }
 
 /** How one render went. [failed] counts instances whose delivery threw; [error] is a stage and an exception class, never content. */
 internal data class RenderOutcome(val instances: Int, val delivered: Int, val failed: Int, val error: String? = null) {
     val ok get() = failed == 0 && error == null
+
+    operator fun plus(other: RenderOutcome) = RenderOutcome(
+        instances + other.instances,
+        delivered + other.delivered,
+        failed + other.failed,
+        error ?: other.error,
+    )
 }
 
 /**
- * The one render path of the process (Phase 13E2 review, F2).
+ * The one render path of the process (Phase 13E2 review, F2), for both
+ * providers (13E3): Arc Progress and Quick Hydration render under the
+ * same lock, from the same read of the files, and share one midnight
+ * alarm, scheduled while an instance of either is bound.
  *
  * Every render, from the coordinator's thread (after a publication or an
  * invalidation) or from the provider on the main thread (a launcher
@@ -64,30 +98,40 @@ internal data class RenderOutcome(val instances: Int, val delivered: Int, val fa
 internal class SerialRenderer(private val host: RenderHost, private val trace: (String) -> Unit = {}) {
     private val lock = Any()
 
-    /** Every bound instance, from one read of the files. */
+    /** Every bound instance of both providers, from one read of the files. */
     fun renderAll(reason: String): RenderOutcome = synchronized(lock) {
         guarded(reason) {
-            val ids = host.boundIds()
-            if (ids.isEmpty()) {
+            val arc = host.boundIds()
+            val water = host.waterIds()
+            if (arc.isEmpty() && water.isEmpty()) {
                 host.cancelMidnight()
                 return@guarded RenderOutcome(0, 0, 0)
             }
-            deliver(ids, host.content(), reason)
+            var outcome = RenderOutcome(0, 0, 0)
+            if (arc.isNotEmpty()) outcome += deliver(arc, host.content(), reason)
+            if (water.isNotEmpty()) outcome += deliverWater(water, host.waterInputs(), reason)
+            alarm(reason)
+            outcome
         }
     }
 
-    /** One instance whose size changed; ignored unless it is bound. */
+    /** One instance (a resize, or "Logging…" on the tapped one); ignored unless it is bound. */
     fun renderOne(appWidgetId: Int, reason: String): RenderOutcome = synchronized(lock) {
         guarded(reason) {
-            if (appWidgetId !in host.boundIds()) return@guarded RenderOutcome(0, 0, 0)
-            deliver(intArrayOf(appWidgetId), host.content(), reason)
+            val outcome = when (appWidgetId) {
+                in host.boundIds() -> deliver(intArrayOf(appWidgetId), host.content(), reason)
+                in host.waterIds() -> deliverWater(intArrayOf(appWidgetId), host.waterInputs(), reason)
+                else -> return@guarded RenderOutcome(0, 0, 0)
+            }
+            alarm(reason)
+            outcome
         }
     }
 
-    /** Instances were removed: the alarm goes with the last one. */
+    /** Instances were removed: the alarm goes with the last one of either provider. */
     fun instancesRemoved(reason: String) = synchronized(lock) {
         guarded(reason) {
-            if (host.boundIds().isEmpty()) {
+            if (host.boundIds().isEmpty() && host.waterIds().isEmpty()) {
                 host.cancelMidnight()
                 trace("alarm cancelled ($reason)")
             }
@@ -106,14 +150,35 @@ internal class SerialRenderer(private val host: RenderHost, private val trace: (
                 error = "deliver ${e.javaClass.simpleName}"
             }
         }
+        trace("render $reason: ${content.state} to ${ids.size - failed} of ${ids.size}")
+        return RenderOutcome(ids.size, ids.size - failed, failed, error)
+    }
+
+    private fun deliverWater(ids: IntArray, inputs: WaterInputs, reason: String): RenderOutcome {
+        var failed = 0
+        var error: String? = null
+        val states = mutableListOf<WaterWidgetState>()
+        for (id in ids) {
+            try {
+                val content = inputs.contentFor(id)
+                states += content.state
+                host.deliverWater(id, content)
+            } catch (e: RuntimeException) {
+                failed++
+                error = "deliver ${e.javaClass.simpleName}"
+            }
+        }
+        trace("water render $reason: ${states.distinct().joinToString("/")} to ${ids.size - failed} of ${ids.size}")
+        return RenderOutcome(ids.size, ids.size - failed, failed, error)
+    }
+
+    /** The alarm follows the population: scheduled after a render, cancelled if the last instance went meanwhile. */
+    private fun alarm(reason: String) {
         host.scheduleMidnight()
-        // The last instance may have gone while this render ran.
-        if (host.boundIds().isEmpty()) {
+        if (host.boundIds().isEmpty() && host.waterIds().isEmpty()) {
             host.cancelMidnight()
             trace("alarm cancelled after render ($reason)")
         }
-        trace("render $reason: ${content.state} to ${ids.size - failed} of ${ids.size}")
-        return RenderOutcome(ids.size, ids.size - failed, failed, error)
     }
 
     private inline fun guarded(reason: String, body: () -> RenderOutcome): RenderOutcome = try {

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Quick Hydration widget (ANDROID_WIDGET_SPEC § 6). Home screen only
+     (never keyguard or hub). No periodic updates (updatePeriodMillis 0):
+     it re-renders from the snapshot when NextRep publishes, after a
+     command, at the next local midnight (the one alarm shared with Arc
+     Progress), on time and time-zone changes, and when the launcher asks.
+     No configuration activity. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/water_widget_description"
+    android:initialLayout="@layout/quick_hydration_widget"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="300dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:previewLayout="@layout/quick_hydration_widget_preview"
+    android:widgetCategory="home_screen" />

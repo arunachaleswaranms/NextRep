@@ -41,6 +41,8 @@ void main() {
       'com.nextrep.nextrep/completion_sound',
       'com.nextrep.nextrep/system_settings',
       'com.nextrep.nextrep/widgets',
+      // 13E3 (A2): the shared engine's start and UI attachment.
+      'com.nextrep.nextrep/engine',
     });
     expect(kotlinNames, dartNames);
     expect(swift, contains('"com.nextrep.nextrep/completion_sound"'));
@@ -152,7 +154,8 @@ void main() {
     });
     expect(
       _filesMatching(dart, 'overrideWithValue(const NativeSoundPlayer())'),
-      {'lib/main.dart'},
+      // 13E3 (A2): the composition root is the engine's runtime.
+      {'lib/app/runtime.dart'},
     );
     // Feedback never writes or awards: no repository save, ledger or XP.
     final engine = dart['lib/domain/feedback/completion_feedback.dart']!;

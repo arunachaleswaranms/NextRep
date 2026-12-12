@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../core/errors/app_failure.dart';
 import '../core/errors/error_reporter.dart';
 import '../features/arc_widget/arc_widget_platform.dart';
+import '../features/arc_widget/quick_hydration_command.dart';
 
 /// The Arc Progress widget bridge on Android: the method channel
 /// `com.nextrep.nextrep/widgets` to the native `WidgetCommandCoordinator`
@@ -12,9 +13,13 @@ import '../features/arc_widget/arc_widget_platform.dart';
 ///
 /// Dart → Kotlin: `requestPublish`, `invalidate` and `release`, each with
 /// a short reason (a trigger name, never data); `invalidate` and `release`
-/// also carry the hold's number. Kotlin → Dart:
-/// `buildSnapshot`, answered with the snapshot's JSON, or `notReady` when
-/// no routed app is attached. That is the whole surface.
+/// also carry the hold's number; `hostReady` with the engine's state
+/// (13E3: `ready`, or `needsUpdate` when H9 kept the database closed).
+/// Kotlin → Dart: `buildSnapshot`, answered with the snapshot's JSON, or
+/// `notReady` when nothing can build it; `runCommand` (13E3), one Quick
+/// Hydration "+1", answered with its typed outcome; `afterCommand`
+/// (13E3), the reminder reconcile and Today's re-read after a commit or an
+/// unknown outcome. That is the whole surface.
 final class AndroidArcWidgetPlatform implements ArcWidgetPlatform {
   AndroidArcWidgetPlatform({
     this._channel = const MethodChannel(channelName),
@@ -35,7 +40,30 @@ final class AndroidArcWidgetPlatform implements ArcWidgetPlatform {
   @override
   Future<String> Function()? builder;
 
+  /// The engine's own builder (13E3, A2): set once the engine's container
+  /// exists, with or without a routed app, so a publication after a
+  /// headless command can build. A routed app's [builder] is used first;
+  /// both read storage through the same providers.
+  Future<String> Function()? engineBuilder;
+
+  /// Runs one command (13E3); null until the engine's container exists.
+  Future<CommandResult> Function(Map<Object?, Object?> args)? commands;
+
+  /// What follows a command's transaction (13E3, H10 steps 6–7).
+  Future<void> Function(CommandOutcome outcome)? afterCommand;
+
   int _nextHold = 1;
+
+  /// Tells the coordinator whether commands can run (13E3): `ready`, or
+  /// `needsUpdate` (H9). Best effort: a coordinator that never hears it
+  /// refuses commands as engine-unavailable.
+  void hostReady({required bool needsUpdate}) => unawaited(
+    _channel
+        .invokeMethod<void>('hostReady', {
+          'status': needsUpdate ? 'needsUpdate' : 'ready',
+        })
+        .catchError(_reportBestEffort),
+  );
 
   @override
   void requestPublish(String reason) => unawaited(
@@ -77,10 +105,39 @@ final class AndroidArcWidgetPlatform implements ArcWidgetPlatform {
   );
 
   Future<Object?> _handle(MethodCall call) async {
-    if (call.method != 'buildSnapshot') {
-      throw MissingPluginException(call.method);
+    switch (call.method) {
+      case 'buildSnapshot':
+        return _build();
+      case 'runCommand':
+        return _run(call.arguments);
+      case 'afterCommand':
+        return _after(call.arguments);
     }
-    final build = builder;
+    throw MissingPluginException(call.method);
+  }
+
+  Future<Object?> _run(Object? arguments) async {
+    final run = commands;
+    if (run == null) return const {'outcome': 'notReady'};
+    final args = arguments is Map ? arguments : const <Object?, Object?>{};
+    return (await run(args)).toMap();
+  }
+
+  Future<Object?> _after(Object? arguments) async {
+    final after = afterCommand;
+    final name = arguments is Map ? arguments['outcome'] : null;
+    final outcome = CommandOutcome.values.where((o) => o.name == name);
+    if (after == null || outcome.isEmpty) return null;
+    try {
+      await after(outcome.single);
+    } catch (error, stackTrace) {
+      _reportBestEffort(error, stackTrace);
+    }
+    return null;
+  }
+
+  Future<Object?> _build() async {
+    final build = builder ?? engineBuilder;
     if (build == null) return const {'outcome': 'notReady'};
     try {
       return {'outcome': 'ok', 'json': await build()};

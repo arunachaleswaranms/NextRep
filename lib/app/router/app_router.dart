@@ -249,9 +249,12 @@ abstract final class AppRoutes {
 final bootLocationProvider = FutureProvider<String>((ref) async {
   // A restart (after a restore) resolves the boot location again, but the
   // reminder that cold-started the app only counts for the first launch.
-  final firstLaunch = ref.watch(appEpochProvider) == 0;
+  // A relaunch on the same engine (13E3) carries its own payload.
+  final epoch = ref.watch(appEpochProvider);
   final resolution = await ref.read(arcResolutionProvider.notifier).reconcile();
-  final payload = firstLaunch ? ref.read(reminderLaunchPayloadProvider) : null;
+  final payload = epoch == 0
+      ? ref.read(reminderLaunchPayloadProvider)
+      : ref.read(appEpochProvider.notifier).launchPayloadFor(epoch);
   return payload == null
       ? AppRoutes.home(resolution)
       : AppRoutes.forReminder(payload, resolution);

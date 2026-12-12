@@ -27,7 +27,8 @@ import kotlin.math.roundToInt
 
 /**
  * Builds the Arc Progress `RemoteViews` from the snapshot alone and updates
- * the bound instances, through the process's one [SerialRenderer] (F2).
+ * the bound instances, through the process's one [SerialRenderer] (F2),
+ * which renders Quick Hydration too ([QuickHydrationViews], 13E3).
  * Read only (M6): it reads `snapshot.json` and checks whether a marker
  * exists, and never writes, renames or deletes either.
  */
@@ -80,6 +81,16 @@ internal object ArcProgressRenderer {
         override fun scheduleMidnight() = MidnightAlarm.schedule(app)
 
         override fun cancelMidnight() = MidnightAlarm.cancel(app)
+
+        override fun waterIds(): IntArray = QuickHydrationViews.boundIds(app)
+
+        override fun waterInputs(): WaterInputs {
+            val reader = WidgetFileReader(WidgetFiles(app.noBackupFilesDir))
+            val water = WidgetJobs.water
+            return WaterInputs(reader.read(), reader.marker(), LocalDate.now(), water.notice, water.loggingIds())
+        }
+
+        override fun deliverWater(id: Int, content: WaterWidgetContent) = QuickHydrationViews.deliver(app, id, content)
     }
 
     /** The views for one instance at the sizes its options report. */

@@ -27,6 +27,8 @@ String userMessageFor(AppFailure failure) => switch (failure) {
     DomainRule.habitDisabled => 'That habit is turned off.',
     DomainRule.invalidHabitEdit => 'Check the habit name and goals.',
     DomainRule.lastEnabledHabit => 'Keep at least one habit turned on.',
+    DomainRule.staleRender =>
+      'Water changed since the widget last updated. Nothing was logged.',
     DomainRule.dayAlreadyPerfect =>
       'Today is already a Perfect Day — no need to scale it down.',
     DomainRule.arcCompleted =>

@@ -83,7 +83,9 @@ class WidgetFailureBoundaryTest {
     /** Waits for the queue, including the publish a release job enqueues. */
     private fun settle() = repeat(3) { jobs.submit { }.get(5, TimeUnit.SECONDS) }
 
-    private fun snapshot(): String? = if (files.snapshot.exists()) files.snapshot.readText() else null
+    /** The published snapshot as Dart built it (the coordinator's render token taken out). */
+    private fun snapshot(): String? =
+        if (files.snapshot.exists()) SnapshotFixture.untokenized(files.snapshot.readText()) else null
 
     /** Dart's side of one invalidation: the answer, counted. */
     private class Answer {
@@ -362,20 +364,47 @@ class WidgetFailureBoundaryTest {
     }
 
     @Test
-    fun theMarkerIsNeverTouchedOnAnyFailurePath() {
+    fun aMarkerSurvivesEveryFailurePathUntilAPublishSucceeds() {
         files.dir.mkdirs()
         files.marker.writeText("{\"date\":\"2026-12-07\"}")
         coordinator.attach(engine)
+        // Every build fails, the first invalidation's directory sync fails,
+        // and the second one's render fails.
+        engine.failure = IllegalStateException("io")
         ops.failSync = true
         coordinator.invalidate(1, "restore") { }
+        settle()
         ops.failSync = false
         renderFailure = IllegalStateException("render")
         coordinator.invalidate(2, "restart") { }
         coordinator.requestPublish("launch")
         coordinator.release(2, "restart")
+        coordinator.release(1, "restore")
+        settle()
+        assertEquals("every failure path leaves it", "{\"date\":\"2026-12-07\"}", files.marker.readText())
+        assertFalse("never written by these jobs", ops.calls.any { it.startsWith("write") && it.contains(WidgetFiles.MARKER) })
+        // 13E3 (M4): the first publish that succeeds recovers it, after its own publication.
+        engine.failure = null
+        renderFailure = null
+        coordinator.requestPublish("resume")
+        settle()
+        assertFalse(files.marker.exists())
+        assertTrue(trace.indexOf("P recovery: marker deleted") > trace.indexOfFirst { it.startsWith("P published") })
+    }
+
+    @Test
+    fun aMarkerStaysWhenTheRecoveryPublishFails() {
+        files.dir.mkdirs()
+        files.marker.writeText("{\"date\":\"2026-12-07\"}")
+        coordinator.attach(engine)
+        engine.answers += "{" // a failed build
+        coordinator.requestPublish("launch")
         settle()
         assertEquals("{\"date\":\"2026-12-07\"}", files.marker.readText())
-        assertFalse(ops.calls.any { it.contains(WidgetFiles.MARKER) })
+        ops.failSync = true
+        coordinator.requestPublish("resume")
+        settle()
+        assertTrue("a publish not proven durable recovers nothing", files.marker.exists())
     }
 
     @Test
