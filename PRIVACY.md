@@ -306,6 +306,34 @@ your home screen:
 - **Nothing is sent:** no network request, analytics or new permission
   comes with the widget.
 
+## Quick Hydration home-screen widget (Android, in development for 1.4.0)
+
+Not in any published release yet. If you add the Quick Hydration widget:
+
+- **What it shows:** "Water", today's glasses and goal ("3 / 8 glasses"),
+  a Minimum Day or goal note, and the date. **No** other habit, habit name,
+  Journal entry, mood, XP, level or streak. Home screen only, never the
+  lock screen: anyone who can see your home screen can read it, and
+  anyone holding your unlocked phone can tap "+1 glass".
+- **What it can change:** one thing only: adding one glass of Water to
+  today, through the same save as Today's "+". It can't remove a glass,
+  change another habit, or touch settings, backups or the Journal.
+- **Where its data lives:** the same private, no-backup `widgets/` folder
+  as the Arc Progress widget: `snapshot.json`, now also holding a random
+  one-time code for the button (not tied to you or your device), and,
+  only while a tap is being saved, a short `command.json` note so NextRep
+  never counts a tap twice. Both are excluded from Android's device backup
+  and device-to-device transfer, are not part of backups you export, and
+  are removed by clearing the app's data or uninstalling.
+- **Who can send a tap:** only your launcher, through the widget's own
+  button. The part of NextRep that receives taps isn't reachable by other
+  apps or by adb commands, and taps that don't match what the widget is
+  showing are ignored.
+- **Reminders:** after a glass, Hydration Coach re-plans exactly as if you
+  had logged it in the app.
+- **Nothing is sent:** no network request, analytics or new permission
+  comes with the widget.
+
 ## Permissions (Android release build)
 
 | Permission | Why |
