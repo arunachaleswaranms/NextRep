@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; the PR is open and unmerged; Gate 13E3 PENDING OWNER. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-12 (Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11); PR #40 is open and unmerged; Phase 13F not begun. Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -142,7 +142,7 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 
 Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
 `~/labs/NextRep-13E3`) from `576a3eb`. Full record:
-[docs/PHASE_13E3.md](docs/PHASE_13E3.md). **Not merged; Gate 13E3 (E3-G1–E3-G12) PENDING OWNER.** The independent review of `caa74a0` held the merge; its corrections are recorded in [§ 27](docs/PHASE_13E3.md#27-independent-review-corrections-f1f5-r-w6).
+[docs/PHASE_13E3.md](docs/PHASE_13E3.md). **Not merged. Gate 13E3 (E3-G1–E3-G12) APPROVED by the owner for development** (12 Dec 2026, after the final independent technical review of head `78523ea`; [§ 29](docs/PHASE_13E3.md#29-gate-13e3-outcome-owner-approval)). The independent review of `caa74a0` held the merge; its corrections are recorded in [§ 27](docs/PHASE_13E3.md#27-independent-review-corrections-f1f5-r-w6).
 
 - **Built:** the Quick Hydration widget, whose "+1 glass" logs one glass through Today's canonical `perform`. It rests on:
   - A2: one cached Flutter engine, started headless for commands;
@@ -168,7 +168,13 @@ Branch `phase/13e3-v1.4-quick-hydration-widget` (worktree
   - R-W6 clarified and still open for 13I.
 - **Final review, F1-R (§ 28):** a held pre-restore achievement sync can't write into restored data. A restore never reuses an arc id, and every sync step is keyed by the id it resolved first, so a stale insert is refused by the foreign key and a stale revocation finds no rows. 11 tests read the rows immediately after the release (today's and historical unlocks, restored and ended arcs, failures, no deadlock); with ids reused (a mutation probe), 9 fail. No production change. The review accepted F1–F5, F4 subject to E3-G2.
 - **Not run (owner obligations):** every physical-device check (13H), including the OxygenOS lock screen and hub (Q13) and physical TalkBack; the signed upgrade rehearsal (13I); minified fault injection; the R-W6 reassessment at 13I. A text-scale change reaches the widget only through a live, non-cached process; cached and dead processes keep the dp-sized fit until the next render (E3-G2).
-- **Weekly Focus:** not built; the E3-G11 scope decision is required before 13F.
+- **Gate 13E3 decisions:**
+  - E3-G2: the cached/dead-process text-scale limitation, the Minimum Day layout and the read-only fallback accepted;
+  - E3-G5: the fail-closed marker recovery quarantine accepted;
+  - E3-G7: the reminder interruption risk accepted for continued development only, with R-W6 open for final reconsideration at 13I;
+  - E3-G10: interactive stage-I GO.
+- **Still required:** physical-device, accessibility, privacy, minified fault-injection and signed-upgrade qualification.
+- **Weekly Focus:** included in v1.4.0 (E3-G11), subject to the approved specification and separate Phase 13F qualification. Not built; Phase 13F not begun (only after PR #40 merges, E3-G12).
 
 ## Phase 13E2 (v1.4.0 Android Arc Progress widget, merged)
 
@@ -624,6 +630,8 @@ implementation phase is authorized.
   fallback or v1.5;
   Weekly Focus (13F, 13G), which needs schema **v8** and backup format
   **5** (unreadable by v1.3.0), confirmed or moved to v1.5 at Gate 13E3.
+  **Gate 13E3 (12 Dec 2026): included in v1.4.0**, subject to the
+  approved specification and separate Phase 13F qualification.
   Without it, v1.4.0 stays schema v7 / format 4.
 - **Deferred:** optional encrypted backups (a separate feasibility
   phase); manufacturer-specific battery deep links.
@@ -1605,5 +1613,7 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     widget, qualified on emulators, with the independent review's
     corrections,
     [docs/PHASE_13E3.md](docs/PHASE_13E3.md); Gate 13E3 (E3-G1–E3-G12)
-    PENDING OWNER, including the Weekly Focus scope decision (E3-G11)
-    before Phase 13F.
+    approved by the owner for development after the final independent
+    technical review of `78523ea`; Weekly Focus included in v1.4.0
+    (E3-G11), subject to its specification and Phase 13F qualification.
+    PR #40 open and unmerged; Phase 13F not begun.

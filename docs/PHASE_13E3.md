@@ -1,6 +1,6 @@
 # Phase 13E3 — Interactive Quick Hydration widget (v1.4.0)
 
-**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); final review concern F1-R disproven, no production change (§ 28); Gate 13E3 PENDING OWNER** (§ 26, § 27.11, § 28.5). Branch `phase/13e3-v1.4-quick-hydration-widget`,
+**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); final review concern F1-R disproven, no production change (§ 28); Gate 13E3 APPROVED by the owner for development (§ 29); PR #40 open and unmerged.** Branch `phase/13e3-v1.4-quick-hydration-widget`,
 worktree `~/labs/NextRep-13E3`, created from verified `origin/main`
 `576a3eb`. Nothing here is a release, a signing or a physical-device
 authorization. The governing contract is
@@ -967,7 +967,7 @@ with the app killed (noted in the record).
 - the holder is an `AppWidgetHost`, not each OEM launcher;
 - release builds are debug-signed in the worktree, never production-signed.
 
-## 26. Gate 13E3: owner decisions (all PENDING OWNER; updated by § 27.11)
+## 26. Gate 13E3: owner decisions (approved, § 29; updated by § 27.11)
 
 | # | Decision | Recommendation and evidence |
 |---|---|---|
@@ -1521,9 +1521,9 @@ The F4 state runs re-rendered both widgets.
   - Emulator cold starts under host load produce `engineUnavailable`
     refusals (safe, nothing written). They are counted INVALID.
 
-### 27.11 Gate 13E3 after the review (PENDING OWNER)
+### 27.11 Gate 13E3 after the review (since approved, § 29)
 
-Gate 13E3 is **not approved**. The decisions of § 26 stand, with these changes:
+As written before the owner's approval (§ 29). The decisions of § 26 stand, with these changes:
 
 | # | Change from the review |
 |---|---|
@@ -1664,10 +1664,58 @@ Unchanged, and untouched by this step:
   - F5A–F5E;
   - F4, subject to E3-G2.
 - **F1-R:** closed as disproven, by the tests above and the mechanism named.
-- **Gate 13E3: PENDING OWNER, not approved.** Still open:
+- **Gate 13E3** (as written before the owner's approval, recorded in § 29):
   - **E3-G2:** accept the text-scale limitation (§ 27.4);
   - **E3-G11:** whether Weekly Focus is in v1.4.0 (an explicit owner
     decision);
   - the rest of § 26 and § 27.11.
 - **R-W6** stays open for Gate 13I.
 - No physical-device work, signing or publication. v1.3.0 is unchanged.
+
+## 29. Gate 13E3 outcome: owner approval
+
+**Final independent technical review.** The review of PR #40 at `caa74a0`
+held the merge for F1–F5 and R-W6 (§ 27). At `32c72fd` it accepted:
+- the W9 achievement celebration closure;
+- F2's engine-wide reminder serialization;
+- F3's fail-closed marker recovery quarantine;
+- F5A–F5E;
+- F4's configuration-change handling, subject to the owner accepting the
+  documented text-scale limitation.
+
+It held the merge for one source-level concern, F1-R, which was disproven
+with no production change (§ 28). The final independent technical review
+then covered head **`78523eae9048223e433042390926c30efb00a7e8`** (CI
+49005111460: "Format, analyze and test" and "Android builds and
+permission audit" both succeeded). The owner approved Gate 13E3 following
+it.
+
+**Owner decisions (12 Dec 2026), for development:**
+
+| # | Decision |
+|---|---|
+| E3-G1–E3-G12 | **Approved for development** |
+| E3-G2 | **Accepted:** the documented cached/dead-process text-scale limitation (§ 27.4), the Minimum Day layout, and the safe read-only fallback |
+| E3-G5 | **Accepted:** the fail-closed marker recovery quarantine (F3, § 27.3) |
+| E3-G7 | **Accepted** the reminder interruption risk for continued development only. **R-W6 remains open** for final reconsideration at Gate 13I |
+| E3-G10 | **Interactive widget stage-I GO approved** |
+| E3-G11 | **Weekly Focus is included in v1.4.0**, subject to the approved specification and separate Phase 13F qualification |
+
+**Still required (retained, not waived):**
+- physical-device qualification (13H), including the OxygenOS lock screen
+  and hub (Q13);
+- accessibility on physical devices, including TalkBack;
+- privacy checks;
+- minified fault injection;
+- the signed upgrade rehearsal (13I);
+- every stage-R column of § 21 and § 22.
+
+**What the approval is not:**
+- not a merge: PR #40 stays open and unmerged;
+- not a release, signing or publication authorization;
+- not a physical-device authorization;
+- not a start of Phase 13F, which this phase doesn't begin (E3-G12: the
+  next phase only after this PR is merged).
+
+v1.3.0 stays the published release. This record is documentation only: the
+implementation at `78523ea` is unchanged.
