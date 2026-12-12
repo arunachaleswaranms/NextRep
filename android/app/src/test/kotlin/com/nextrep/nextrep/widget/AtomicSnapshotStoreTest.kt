@@ -17,6 +17,13 @@ internal class FaultyOps : FileOps {
     var failDelete = false
     var failSync = false
     var partialWrite = false
+
+    /** Fails only writes of files whose name starts with this (13E3: the marker alone). */
+    var failWriteOf: String? = null
+
+    /** Fails only the directory sync that follows a rename onto this file name (13E3). */
+    var failSyncAfterRenameTo: String? = null
+    private var lastRenamedTo: String? = null
     val calls = mutableListOf<String>()
     private val real = SystemFileOps { }
 
@@ -27,11 +34,13 @@ internal class FaultyOps : FileOps {
             throw IOException("disk full")
         }
         if (failWrite) throw IOException("disk full")
+        if (failWriteOf?.let { file.name.startsWith(it) } == true) throw IOException("disk full")
         real.writeAndSync(file, bytes)
     }
 
     override fun rename(from: File, to: File): Boolean {
         calls += "rename ${from.name}>${to.name}"
+        lastRenamedTo = to.name
         return if (failRename) false else real.rename(from, to)
     }
 
@@ -43,6 +52,10 @@ internal class FaultyOps : FileOps {
     override fun syncDirectory(dir: File) {
         calls += "sync ${dir.name}"
         if (failSync) throw IOException("fsync failed")
+        if (failSyncAfterRenameTo != null && lastRenamedTo == failSyncAfterRenameTo) {
+            lastRenamedTo = null
+            throw IOException("fsync failed")
+        }
     }
 }
 

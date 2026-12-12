@@ -258,7 +258,8 @@ final class NextRepRuntime {
         await container.read(arcWidgetSnapshotServiceProvider).build(),
       );
       widgets.commands = (args) => runWidgetCommand(container, args);
-      widgets.afterCommand = (outcome) => afterWidgetCommand(container);
+      widgets.afterCommand = (outcome) =>
+          afterWidgetCommand(container, outcome);
       widgets.hostReady(needsUpdate: false);
     }
   }
@@ -318,16 +319,26 @@ Future<CommandResult> runWidgetCommand(
       .run(sessionId: sessionId, date: day, value: value, stamp: stamp);
 }
 
-/// After a commit or an unknown outcome (H10 steps 6–7): reminders
-/// reconciled as after a Today change (Hydration Coach parity, best
-/// effort), and Today told to re-read. Achievements aren't synced here
-/// (H12): the next launch or Today load does that.
+/// After a command's transaction (H10 steps 6–7): reminders reconciled as
+/// after a Today change (Hydration Coach parity, best effort) when it
+/// committed or its outcome is unknown, and Today told to re-read after
+/// any outcome (C6). Achievements aren't synced here (H12): the next
+/// launch or Today load does that.
 @visibleForTesting
-Future<void> afterWidgetCommand(ProviderContainer container) async {
-  try {
-    await container.read(reminderServiceProvider).reconcile();
-  } catch (error, stackTrace) {
-    ErrorReporter.report(toAppFailure(error, stackTrace), context: 'reminders');
+Future<void> afterWidgetCommand(
+  ProviderContainer container,
+  CommandOutcome outcome,
+) async {
+  if (outcome == CommandOutcome.committed ||
+      outcome == CommandOutcome.unknown) {
+    try {
+      await container.read(reminderServiceProvider).reconcile();
+    } catch (error, stackTrace) {
+      ErrorReporter.report(
+        toAppFailure(error, stackTrace),
+        context: 'reminders',
+      );
+    }
   }
   container.read(arcRefreshProvider.notifier).changed();
 }

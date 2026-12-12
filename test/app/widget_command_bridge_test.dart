@@ -161,17 +161,25 @@ void main() {
   });
 
   group('afterCommand', () {
-    test('re-plans reminders and tells Today to re-read', () async {
-      await startRolling(app, day1);
-      final refresh = container.read(arcRefreshProvider);
-      final calls = app.scheduler.scheduleCalls + app.scheduler.cancelCalls;
-      await afterWidgetCommand(container);
-      expect(container.read(arcRefreshProvider), refresh + 1);
-      expect(
-        app.scheduler.scheduleCalls + app.scheduler.cancelCalls,
-        greaterThan(calls),
+    int calls() => app.scheduler.scheduleCalls + app.scheduler.cancelCalls;
+
+    for (final outcome in CommandOutcome.values) {
+      final reconciles =
+          outcome == CommandOutcome.committed ||
+          outcome == CommandOutcome.unknown;
+      test(
+        'after ${outcome.name}: Today re-reads'
+        '${reconciles ? ' and reminders are re-planned' : ', reminders untouched'}',
+        () async {
+          await startRolling(app, day1);
+          final refresh = container.read(arcRefreshProvider);
+          final before = calls();
+          await afterWidgetCommand(container, outcome);
+          expect(container.read(arcRefreshProvider), refresh + 1);
+          expect(calls() > before, reconciles);
+        },
       );
-    });
+    }
   });
 
   group('a relaunch on the same engine', () {

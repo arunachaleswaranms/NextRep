@@ -49,7 +49,7 @@ final class AndroidArcWidgetPlatform implements ArcWidgetPlatform {
   /// Runs one command (13E3); null until the engine's container exists.
   Future<CommandResult> Function(Map<Object?, Object?> args)? commands;
 
-  /// What follows a commit or an unknown outcome (13E3, H10 steps 6–7).
+  /// What follows a command's transaction (13E3, H10 steps 6–7).
   Future<void> Function(CommandOutcome outcome)? afterCommand;
 
   int _nextHold = 1;

@@ -6,7 +6,7 @@ import java.util.concurrent.Executor
 internal sealed class BuildResult {
     data class Built(val json: String) : BuildResult()
 
-    /** No routed app is attached (the engine is starting, or restarting after a restore). */
+    /** Nothing can build it yet (the engine is starting, or H9 kept the database closed). */
     object NotReady : BuildResult()
 
     data class Failed(val reason: String) : BuildResult()
@@ -22,56 +22,102 @@ internal interface SnapshotSource {
     fun build(timeoutMs: Long): BuildResult
 }
 
+/** What a command job needs from Android beyond the files (13E3); a fake in JVM tests. */
+internal interface CommandEnvironment {
+    /** Makes sure the engine exists, creating it headless if needed; false if it couldn't within [timeoutMs]. */
+    fun ensureEngine(timeoutMs: Long): Boolean
+
+    /** Whether [widgetId] is a bound Quick Hydration instance now (H2, H10). */
+    fun isBound(widgetId: Int): Boolean
+
+    fun newToken(): String = RenderTokens.next()
+
+    fun newJobId(): String = RenderTokens.jobId()
+
+    fun nowMillis(): Long = System.currentTimeMillis()
+
+    companion object {
+        /** No commands (13E2 tests): no engine to start, no instance bound. */
+        val NONE = object : CommandEnvironment {
+            override fun ensureEngine(timeoutMs: Long) = false
+
+            override fun isBound(widgetId: Int) = false
+        }
+    }
+}
+
+/** How one command job ended, for the trace and the tests. Never data. */
+internal data class CommandReport(
+    /** Refusals before the marker leave this false: the token wasn't consumed. */
+    val markerWritten: Boolean,
+    /** The transaction's outcome, or null when no transaction was started. */
+    val outcome: CommandOutcome?,
+    val reason: String,
+    /** A snapshot rebuilt from storage was published with a new token after the transaction. */
+    val published: Boolean = false,
+    /** The job's marker is gone (deleted after its publish). */
+    val markerDeleted: Boolean = false,
+) {
+    companion object {
+        fun refused(reason: String) = CommandReport(false, null, reason)
+    }
+}
+
 /**
- * The process-level owner of the widget's snapshot (ANDROID_WIDGET_SPEC
- * § 6.6.1). Phase 13E2 has two job kinds; 13E3 adds C (command) jobs to
- * this same queue without changing any trigger (M10).
+ * The process-level owner of the widget files (ANDROID_WIDGET_SPEC
+ * § 6.6.1): the snapshot, the command marker and the render token.
  *
  * * **P, publish:** ask the engine to build a snapshot from storage, check
- *   it, write it atomically ([AtomicSnapshotStore]) and re-render every
- *   Arc Progress instance. The snapshot is built inside the job that
- *   writes it, so an older build can never overwrite a newer one (M9).
+ *   it, give it a render token, write it atomically ([AtomicSnapshotStore])
+ *   and re-render every instance. The token is kept unless the session,
+ *   the date or today's Water version changed, or a marker is present;
+ *   otherwise a new one is generated (§ 5.2). A marker present at the
+ *   job's start (an ended job's or a dead process's, M4, M5) is deleted
+ *   after the publish, and reminders are reconciled (C5).
  * * **X, invalidate:** delete the snapshot before a destructive operation
  *   (restore, Restart, Arc deletion, Cancel Setup) and hold publications
  *   until that operation's [release], so none can put the old Arc back
  *   meanwhile. Re-renders every instance ("Open NextRep").
+ * * **C, command (13E3):** one Quick Hydration "+1", in H10's order:
+ *   checks; refusal on a marker (with recovery), an unbound instance, a
+ *   token that isn't current or another generation date (none of these
+ *   consumes the token); the engine and H9; the marker, durable before
+ *   `BEGIN` (consuming the token); the transaction in Dart, awaited until
+ *   its outcome is established or the engine is gone; a publish rebuilt
+ *   from storage with a new token; the marker deleted; reminders and
+ *   Today in Dart. Never repeated (H4, C1).
  *
  * Rules:
  *
- * * **M1, one owner.** Only this object holds the writer. Renders only
- *   read ([WidgetFileReader]).
+ * * **M1, one owner.** Only this object writes the files or generates
+ *   tokens. Renders only read ([WidgetFileReader]).
  * * **M2, one job at a time, in arrival order**, on [executor] (one
  *   thread). Publish requests that arrive while a publish job is queued
  *   and not yet started coalesce into it; a request that arrives while a
  *   publish job is already reading storage gets a new job after it.
+ *   Commands queue up to [MAX_QUEUED_COMMANDS]; beyond that they are
+ *   refused at receipt.
+ * * **M3.** A command job doesn't end while its transaction could still
+ *   change: after the soft deadline it waits for Dart's reply without a
+ *   limit, until the engine is gone.
  * * **No retry, no polling.** A failed job writes nothing more and isn't
  *   repeated: the previous snapshot stays (dated), and the next trigger
- *   asks again.
- * * **Markers (13E2).** A command marker is never created, read for
- *   decisions, or deleted here. Deleting one is a 13E3 recovery step that
- *   needs a new render token and a reminder reconcile (M4, M5); until
- *   then a marker, if one exists, keeps today uncertain on every render.
+ *   asks again. A marker that couldn't be recovered stays, so every
+ *   render shows today as uncertain until a later job recovers it.
  *
  * Failure boundaries (13E2 review, F3):
  *
  * * **A job never ends the process or the queue.** Anything a job's
  *   storage, build or render step throws is caught, traced (stage and
- *   exception class only) and ends that job; the next job runs.
- * * **Every invalidation answers exactly once.** [invalidate]'s `done`
- *   is called once, whatever fails: `true` only once the snapshot's
- *   deletion is established (its hold is then on), `false` otherwise (no
- *   hold is taken). The invalidation render's outcome doesn't change the
- *   answer: the file is gone, so every later render, in this process or
- *   the next, shows "Open NextRep". A render that couldn't be delivered
- *   is traced, and the launcher may keep the previous view until the
- *   next render (the release's publish).
- * * **No hold outlives its operation.** A hold ends with its [release]
- *   (Dart releases after the operation, and after a failed or timed-out
- *   invalidation, which the queue orders after the late deletion), or
- *   with the engine ([detach]).
+ *   exception class only) and ends that job; the next job runs. A command
+ *   job that fails after its marker leaves the marker: unknown, never a
+ *   repeat.
+ * * **Every invalidation answers exactly once**, and **every command job
+ *   reports exactly once** (its receiver's broadcast ends with it).
+ * * **No hold outlives its operation.**
  *
  * Nothing here blocks the main thread: requests only enqueue, and the
- * engine's reply arrives on the main thread without needing [lock].
+ * engine's replies arrive on the main thread without needing [lock].
  */
 internal class WidgetCommandCoordinator(
     private val store: AtomicSnapshotStore,
@@ -80,25 +126,30 @@ internal class WidgetCommandCoordinator(
     private val executor: Executor,
     private val trace: (String) -> Unit = {},
     private val buildTimeoutMs: Long = BUILD_TIMEOUT_MS,
+    private val env: CommandEnvironment = CommandEnvironment.NONE,
+    val water: QuickHydrationState = QuickHydrationState(),
+    private val softTimeoutMs: Long = SOFT_TIMEOUT_MS,
 ) {
     private val lock = Any()
+    private val reader = WidgetFileReader(store.files)
 
     // Guarded by [lock].
     private var source: SnapshotSource? = null
     private var publishQueued = false
     private val queuedReasons = mutableListOf<String>()
     private val holds = mutableSetOf<Long>()
+    private var queuedCommands = 0
 
-    /** The engine's bridge attached (MainActivity configured its engine). */
+    /** The engine's bridge attached (the engine was created). */
     fun attach(newSource: SnapshotSource) = synchronized(lock) {
         source = newSource
         trace("engine attached")
     }
 
     /**
-     * The engine went away. Its pending build is released by the source
-     * itself; a hold it took dies with it (its Dart side can no longer
-     * release it), and the next engine's launch publishes.
+     * The engine went away. Its pending build or command is released by
+     * the source itself; a hold it took dies with it (its Dart side can no
+     * longer release it), and the next engine's launch publishes.
      */
     fun detach(oldSource: SnapshotSource) = synchronized(lock) {
         if (source === oldSource) {
@@ -134,6 +185,30 @@ internal class WidgetCommandCoordinator(
     fun invalidate(hold: Long, reason: String, done: (Boolean) -> Unit) {
         trace("X queued ($reason)")
         executor.execute { invalidateJob(hold, reason, done) }
+    }
+
+    /**
+     * Queues one command (H3). Returns false, running nothing, when
+     * [MAX_QUEUED_COMMANDS] are already waiting: the caller drops it and
+     * re-renders. Otherwise [done] is called exactly once, on the
+     * coordinator's thread, when the job ends.
+     */
+    fun enqueueCommand(command: WidgetCommand, done: (CommandReport) -> Unit): Boolean {
+        val accepted = synchronized(lock) {
+            if (queuedCommands >= MAX_QUEUED_COMMANDS) {
+                false
+            } else {
+                queuedCommands++
+                true
+            }
+        }
+        if (!accepted) {
+            trace("C dropped: queue full")
+            return false
+        }
+        trace("C queued")
+        executor.execute { commandJob(command, done) }
+        return true
     }
 
     /** Runs one job's body; whatever it throws ends this job only, never the thread or the process. */
@@ -195,35 +270,98 @@ internal class WidgetCommandCoordinator(
             trace("P skipped: no engine")
             return
         }
+        // M4: a marker found now belongs to an ended job or a dead process.
+        val recovering = reader.marker() != MarkerState.ABSENT
+        if (!publishFromStorage(engine, forceRotate = recovering, tag = "P")) return
+        if (recovering) finishRecovery(engine, "P")
+        rendered("P")
+    }
+
+    /**
+     * Builds the snapshot from storage in Dart, gives it its render token
+     * and publishes it. True only when the publication is established
+     * (renamed and the directory synced). On a directory-sync failure the
+     * new file is what renders read, so every instance is re-rendered, but
+     * the publication isn't claimed.
+     */
+    private fun publishFromStorage(engine: SnapshotSource, forceRotate: Boolean, tag: String): Boolean {
         val json = when (val built = engine.build(buildTimeoutMs)) {
             is BuildResult.Built -> built.json
             BuildResult.NotReady -> {
-                trace("P skipped: engine not ready")
-                return
+                trace("$tag skipped: engine not ready")
+                return false
             }
             is BuildResult.Failed -> {
-                trace("P failed: build ${built.reason}")
-                return
+                trace("$tag failed: build ${built.reason}")
+                return false
             }
         }
-        val bytes = json.toByteArray(Charsets.UTF_8)
-        val checked = ArcSnapshotParser.parse(bytes)
+        val checked = ArcSnapshotParser.parse(json.toByteArray(Charsets.UTF_8))
         if (checked !is SnapshotRead.Valid) {
-            trace("P refused: ${(checked as? SnapshotRead.Invalid)?.reason ?: "missing"}")
-            return
+            trace("$tag refused: ${(checked as? SnapshotRead.Invalid)?.reason ?: "missing"}")
+            return false
         }
-        when (val result = store.publish(bytes)) {
+        if (checked.snapshot.needsUpdate || checked.snapshot.renderToken != null) {
+            // Dart never sets these: only this coordinator does (M1).
+            trace("$tag refused: token or blocked set by the builder")
+            return false
+        }
+        val previous = (reader.read() as? SnapshotRead.Valid)?.snapshot
+        val kept = !forceRotate && keepsToken(previous, checked.snapshot)
+        val token = if (kept) previous!!.renderToken!! else env.newToken()
+        val bytes = withFields(json, mapOf("renderToken" to token)) ?: run {
+            trace("$tag refused: could not set the token")
+            return false
+        }
+        val final = ArcSnapshotParser.parse(bytes)
+        if (final !is SnapshotRead.Valid || final.snapshot.renderToken != token) {
+            trace("$tag refused: tokenized snapshot invalid")
+            return false
+        }
+        return when (val result = store.publish(bytes)) {
             StoreResult.Done -> {
-                trace("P published ${checked.snapshot.generatedOn} ${bytes.size}B")
-                rendered("P")
+                // A notice stands until the widget shows a new state (C4).
+                if (!kept) water.notice = null
+                trace("$tag published ${final.snapshot.generatedOn} ${bytes.size}B token ${if (kept) "kept" else "new"}")
+                true
             }
             is StoreResult.Failed -> {
-                trace("P failed: ${result.stage} ${result.error}")
-                // After the rename the new file is what renders read; a
-                // missing directory sync is reported, never hidden.
-                if (result.stage == StoreStage.DIRECTORY_SYNC) rendered("P")
+                trace("$tag failed: ${result.stage} ${result.error}")
+                if (result.stage == StoreStage.DIRECTORY_SYNC) rendered(tag)
+                false
             }
         }
+    }
+
+    /** Deletes the marker after a recovery publish (M4, M5) and reconciles reminders (C5). */
+    private fun finishRecovery(engine: SnapshotSource, tag: String): Boolean {
+        val deleted = store.deleteMarker()
+        if (deleted != StoreResult.Done) {
+            trace("$tag recovery: marker not deleted (${(deleted as StoreResult.Failed).stage})")
+            return false
+        }
+        trace("$tag recovery: marker deleted")
+        (engine as? CommandHost)?.afterCommand(CommandOutcome.UNKNOWN.wire)
+        return true
+    }
+
+    /**
+     * H9: the database needs the app's launch to migrate. Rewrites the
+     * current snapshot with no token and `blocked: needsUpdate`, so every
+     * later render keeps "Open NextRep to finish updating" and no "+1",
+     * until the app's normal launch publishes.
+     */
+    private fun withdrawForUpdate() {
+        val bytes = reader.snapshotBytes() ?: return
+        val current = ArcSnapshotParser.parse(bytes)
+        if (current !is SnapshotRead.Valid || current.snapshot.needsUpdate) return
+        val withdrawn = withFields(String(bytes, Charsets.UTF_8), mapOf("renderToken" to "", "blocked" to "needsUpdate"))
+        val checked = withdrawn?.let { ArcSnapshotParser.parse(it) as? SnapshotRead.Valid }
+        if (withdrawn == null || checked?.snapshot?.needsUpdate != true) {
+            trace("H9 withdrawal refused")
+            return
+        }
+        trace("H9 withdrawal ${if (store.publish(withdrawn) == StoreResult.Done) "written" else "failed"}")
     }
 
     private fun invalidateJob(hold: Long, reason: String, done: (Boolean) -> Unit) {
@@ -255,8 +393,187 @@ internal class WidgetCommandCoordinator(
         }
     }
 
+    private fun commandJob(command: WidgetCommand, done: (CommandReport) -> Unit) {
+        synchronized(lock) { queuedCommands-- }
+        trace("C start")
+        val report = try {
+            runCommand(command)
+        } catch (e: Exception) {
+            // A marker written before this stays: unknown, never repeated.
+            trace("C failed: ${e.javaClass.simpleName}")
+            CommandReport(reader.marker() != MarkerState.ABSENT, null, "jobError")
+        }
+        water.stopLogging(command.widgetId)
+        rendered("C")
+        val kept = if (report.markerWritten && !report.markerDeleted) " marker kept" else ""
+        trace("C end: ${report.outcome?.wire ?: "refused"} (${report.reason})$kept")
+        try {
+            done(report)
+        } catch (e: Exception) {
+            trace("C report failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** A refusal caused by an error (O1): "Couldn't log a glass · Open NextRep". */
+    private fun refusedWithError(reason: String): CommandReport {
+        water.notice = WaterNotice.FAILED
+        return CommandReport.refused(reason)
+    }
+
+    /** The engine and its command host, starting the engine headless if needed. */
+    private fun engineFor(): Pair<SnapshotSource, CommandHost>? {
+        if (!env.ensureEngine(ENGINE_TIMEOUT_MS)) return null
+        val engine = synchronized(lock) { source } ?: return null
+        val host = engine as? CommandHost ?: return null
+        return engine to host
+    }
+
+    private fun runCommand(command: WidgetCommand): CommandReport {
+        // H10 (2): any marker, whatever its date, blocks the command (M7),
+        // which recovers it and is refused.
+        if (reader.marker() != MarkerState.ABSENT) {
+            engineFor()?.let { (engine, host) ->
+                when (host.awaitHost(HOST_TIMEOUT_MS)) {
+                    HostStatus.READY ->
+                        if (publishFromStorage(engine, forceRotate = true, tag = "C recovery")) finishRecovery(engine, "C")
+                    HostStatus.NEEDS_UPDATE -> withdrawForUpdate()
+                    HostStatus.UNAVAILABLE -> trace("C recovery: engine unavailable")
+                }
+            }
+            return CommandReport.refused("markerPresent")
+        }
+        preflight(command)?.let { return it }
+
+        val (engine, host) = engineFor() ?: return refusedWithError("engineUnavailable")
+        when (host.awaitHost(HOST_TIMEOUT_MS)) {
+            HostStatus.READY -> Unit
+            HostStatus.NEEDS_UPDATE -> {
+                withdrawForUpdate()
+                return CommandReport.refused("needsUpdate")
+            }
+            HostStatus.UNAVAILABLE -> return refusedWithError("engineUnavailable")
+        }
+        // Starting the engine took time: check again immediately before the marker (H10).
+        preflight(command)?.let { return it }
+
+        // H10 (3): the marker consumes the token. Durable before BEGIN.
+        val marker = StrictJson.write(
+            linkedMapOf("date" to command.date.toString(), "jobId" to env.newJobId(), "startedAt" to env.nowMillis()),
+        ).toByteArray(Charsets.UTF_8)
+        val written = store.writeMarker(marker)
+        if (written != StoreResult.Done) {
+            trace("C marker failed: ${(written as StoreResult.Failed).stage}")
+            water.notice = WaterNotice.FAILED
+            // Nothing began. A marker that exists but isn't proven durable
+            // is recovered like any other.
+            if (reader.marker() != MarkerState.ABSENT &&
+                publishFromStorage(engine, forceRotate = true, tag = "C recovery")
+            ) {
+                finishRecovery(engine, "C")
+            }
+            return CommandReport.refused("markerWriteFailed")
+        }
+        trace("C marker written")
+        // Every other instance shows today as uncertain from now on.
+        rendered("C marker")
+
+        // H10 (4): the transaction, in Dart. Awaited until established (M3).
+        val reply = host.runCommand(command.toArgs(), softTimeoutMs) {
+            trace("C soft deadline passed")
+            water.stopLogging(command.widgetId)
+            rendered("C soft")
+        }
+        val (outcome, reason, engineGone) = when (reply) {
+            is CommandReply.Done -> Triple(reply.outcome, reply.reason, false)
+            // Dart never ran it: nothing was written.
+            CommandReply.NotReady -> Triple(CommandOutcome.FAILED_BEFORE_WRITE, "notReady", false)
+            is CommandReply.Lost -> Triple(CommandOutcome.UNKNOWN, reply.reason, true)
+        }
+        trace("C transaction: ${outcome.wire} ($reason)")
+        if (engineGone) {
+            // The marker stays; a later job (or process) recovers it (M5).
+            return CommandReport(true, outcome, reason)
+        }
+
+        // H10 (5): storage first (C2), with a new token; then the marker goes.
+        val published = publishFromStorage(engine, forceRotate = true, tag = "C")
+        val markerDeleted = published && store.deleteMarker() == StoreResult.Done
+        if (published && !markerDeleted) trace("C marker not deleted")
+        // H10 (6, 7): reminders (after a commit or an unknown outcome) and Today, in Dart.
+        host.afterCommand(outcome.wire)
+        when (outcome) {
+            CommandOutcome.COMMITTED -> if (!published) water.notice = WaterNotice.LOGGED_NOT_REFRESHED
+            CommandOutcome.FAILED_BEFORE_WRITE -> water.notice = WaterNotice.FAILED
+            CommandOutcome.REFUSED, CommandOutcome.UNKNOWN -> Unit
+        }
+        return CommandReport(true, outcome, reason, published, markerDeleted)
+    }
+
+    /** H10 (2) after the marker check: none of these consumes the token. Null when the command may go on. */
+    private fun preflight(command: WidgetCommand): CommandReport? {
+        if (!env.isBound(command.widgetId)) return CommandReport.refused("widgetNotBound")
+        val snapshot = (reader.read() as? SnapshotRead.Valid)?.snapshot
+            ?: return CommandReport.refused("noSnapshot")
+        if (snapshot.needsUpdate) return CommandReport.refused("needsUpdate")
+        if (snapshot.renderToken != command.renderToken) {
+            requestPublish("tokenNotCurrent")
+            return CommandReport.refused("tokenNotCurrent")
+        }
+        // D1 (§ 6.4.1): a genuine render always carries date = generatedOn.
+        if (command.date != snapshot.generatedOn) return CommandReport.refused("notGenerationDate")
+        // The token names this render; its extras must be the render's.
+        val water0 = snapshot.days.firstOrNull()?.water
+        if (snapshot.sessionId != command.sessionId || water0 == null ||
+            water0.value != command.value || (water0.stamp ?: -1L) != command.stamp
+        ) {
+            requestPublish("renderMismatch")
+            return CommandReport.refused("renderMismatch")
+        }
+        return null
+    }
+
     companion object {
         /** How long a publish job waits for the engine's snapshot. */
         const val BUILD_TIMEOUT_MS = 10_000L
+
+        /** After this, the tapped instance leaves "Logging…" for the uncertain text; the job keeps waiting. */
+        const val SOFT_TIMEOUT_MS = 4_000L
+
+        /** Creating the engine on the main thread. */
+        const val ENGINE_TIMEOUT_MS = 3_000L
+
+        /** Dart's headless start reporting whether commands can run. */
+        const val HOST_TIMEOUT_MS = 6_000L
+
+        /** Commands waiting beyond this are dropped at receipt (H3). */
+        const val MAX_QUEUED_COMMANDS = 8
+
+        /**
+         * Whether a new build keeps [previous]'s token: same session, same
+         * generation date, same Water version of that date (value and
+         * stamp), and a token to keep. Anything else rotates it (§ 5.2).
+         */
+        fun keepsToken(previous: ArcSnapshot?, next: ArcSnapshot): Boolean {
+            if (previous == null || previous.needsUpdate) return false
+            val token = previous.renderToken ?: return false
+            if (!RenderTokens.PATTERN.matches(token)) return false
+            fun version(s: ArcSnapshot) = s.days.firstOrNull()?.water?.let { it.value to it.stamp }
+            return previous.sessionId == next.sessionId &&
+                previous.generatedOn == next.generatedOn &&
+                version(previous) == version(next)
+        }
+
+        /** [json] (a snapshot object) with [fields] set; null if it isn't one. */
+        fun withFields(json: String, fields: Map<String, Any?>): ByteArray? {
+            val root = try {
+                StrictJson.parse(json)
+            } catch (e: StrictJson.Malformed) {
+                return null
+            }
+            @Suppress("UNCHECKED_CAST")
+            val map = LinkedHashMap(root as? Map<String, Any?> ?: return null)
+            map.putAll(fields)
+            return StrictJson.write(map).toByteArray(Charsets.UTF_8)
+        }
     }
 }
