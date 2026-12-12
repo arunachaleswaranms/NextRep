@@ -18,7 +18,7 @@ import java.util.ArrayDeque
  * canonical checks (H7, H8: the session, the date, the render version)
  * and increments it once, as `HabitTrackingService.perform` does.
  */
-private class FakeDart : SnapshotSource, CommandHost {
+internal class FakeDart : SnapshotSource, CommandHost {
     var sessionId = 7L
     var today: LocalDate = SnapshotFixture.GENERATED
     var value = 3
@@ -31,8 +31,20 @@ private class FakeDart : SnapshotSource, CommandHost {
     val after = mutableListOf<String>()
     var duringCommand: () -> Unit = {}
     var softDeadline = false
+    var buildThrows = 0
 
-    override fun build(timeoutMs: Long): BuildResult = builds.pollFirst()
+    /** Seconds between writes; 0 for writes in the same second (W35 V1). */
+    var stampStep = 60L
+
+    override fun build(timeoutMs: Long): BuildResult {
+        if (buildThrows > 0) {
+            buildThrows--
+            throw IllegalStateException("build")
+        }
+        return builtFromStorage()
+    }
+
+    private fun builtFromStorage(): BuildResult = builds.pollFirst()
         ?: BuildResult.Built(SnapshotFixture.json(generated = today, sessionId = sessionId, waterValue = value, waterStamp = stamp))
 
     override fun awaitHost(timeoutMs: Long) = host
@@ -47,7 +59,7 @@ private class FakeDart : SnapshotSource, CommandHost {
         if (args["value"] != value || args["stamp"] != stamp) return CommandReply.Done(CommandOutcome.REFUSED, "staleRender")
         if (value >= 8) return CommandReply.Done(CommandOutcome.REFUSED, "goalReached")
         value += 1
-        stamp += 60
+        stamp += stampStep
         commits += 1
         return CommandReply.Done(CommandOutcome.COMMITTED, "committed")
     }
@@ -447,14 +459,17 @@ class CommandJobTest {
     }
 
     @Test
-    fun anEngineLostMidCommandLeavesTheMarkerForALaterRecovery() {
+    fun anUnexplainedReplyLeavesTheMarkerForALaterRecoveryInThisProcess() {
+        // F3 (7): Dart replied (an error), so its handler had ended the
+        // transaction: a later job here may recover it.
         launch()
         val tap = tapOfCurrentRender()
-        dart.replies += CommandReply.Lost("engine gone")
+        dart.replies += CommandReply.Lost("dart error")
         val report = run(tap)
-        assertEquals(CommandReport(true, CommandOutcome.UNKNOWN, "engine gone"), report)
+        assertEquals(CommandReport(true, CommandOutcome.UNKNOWN, "dart error"), report)
         assertTrue(files.marker.exists())
-        assertTrue("no Dart calls after the engine went", dart.after.isEmpty())
+        assertTrue(coordinator.recoversMarkers)
+        assertTrue("no Dart calls after an unexplained reply", dart.after.isEmpty())
         // A later delivery of any token finds the marker: recovery, refusal, no transaction.
         assertEquals("markerPresent", run(tap).reason)
         assertFalse(files.marker.exists())
@@ -465,7 +480,7 @@ class CommandJobTest {
     fun anotherProcessRecoversADeadProcesssMarkerOnItsLaunch() {
         launch()
         val tap = tapOfCurrentRender()
-        dart.replies += CommandReply.Lost("process died")
+        dart.replies += CommandReply.Lost("engine gone", engineGone = true)
         run(tap)
         assertTrue(files.marker.exists())
         // A new process: a new coordinator over the same files.
@@ -536,6 +551,38 @@ class CommandJobTest {
         coordinator.requestPublish("launch")
         executor.runAll()
         assertFalse(files.snapshot.exists())
+    }
+
+    @Test
+    fun theMarkersStartIsInUnixSecondsExactly() {
+        // F5E: never milliseconds. Diagnostic only: nothing expires a marker by it.
+        val clocked = object : CommandEnvironment by env {
+            override fun nowMillis() = 1_765_180_812_999L
+        }
+        val c = WidgetCommandCoordinator(AtomicSnapshotStore(files, ops), { RenderOutcome(1, 1, 0) }, executor, env = clocked)
+        c.attach(dart)
+        c.requestPublish("launch")
+        executor.runAll()
+        var marker: String? = null
+        dart.duringCommand = { marker = files.marker.readText() }
+        val reports = mutableListOf<CommandReport>()
+        assertTrue(c.enqueueCommand(tapOfCurrentRender()) { reports += it })
+        executor.runAll()
+        assertEquals(CommandOutcome.COMMITTED, reports.single().outcome)
+        val startedAt = (StrictJson.parse(marker!!) as Map<*, *>)["startedAt"]
+        assertEquals(1_765_180_812L, (startedAt as Number).toLong())
+    }
+
+    @Test
+    fun aMarkersStartIsNeverUsedForExpiry() {
+        // A marker from long ago (or the far future) still blocks and is recovered the same way.
+        launch()
+        for (start in listOf(0L, 1L, 4_102_444_800_000L)) {
+            files.marker.writeText("{\"date\":\"2026-11-30\",\"jobId\":\"0\",\"startedAt\":$start}")
+            assertEquals("markerPresent", run(tapOfCurrentRender()).reason)
+            assertFalse(files.marker.exists())
+        }
+        assertEquals(0, dart.transactions.size)
     }
 
     @Test

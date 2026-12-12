@@ -100,6 +100,16 @@ internal data class CommandReport(
  * * **M3.** A command job doesn't end while its transaction could still
  *   change: after the soft deadline it waits for Dart's reply without a
  *   limit, until the engine is gone.
+ * * **Quiescence (13E3 review, F3).** A marker is recovered (published
+ *   over and deleted) only where its transaction has definitely ended: a
+ *   later job in a process whose engine Dart replied from, or any job of
+ *   a later process. NextRep never destroys its engine (it lives as long
+ *   as the process); if one is destroyed anyway, its database isolate may
+ *   still be inside the transaction, and nothing this process can see
+ *   says when that ends. From then on this process **never** recovers a
+ *   marker ([engineDestroyed]): commands stay refused and every render
+ *   shows today as uncertain, until a new process recovers it. A
+ *   publish still runs (with a new token), and never deletes the marker.
  * * **No retry, no polling.** A failed job writes nothing more and isn't
  *   repeated: the previous snapshot stays (dated), and the next trigger
  *   asks again. A marker that couldn't be recovered stays, so every
@@ -140,10 +150,38 @@ internal class WidgetCommandCoordinator(
     private val holds = mutableSetOf<Long>()
     private var queuedCommands = 0
 
+    /** An engine was destroyed in this process: no marker is recovered in it again (F3). */
+    @Volatile
+    private var recoveryQuarantined = false
+
     /** The engine's bridge attached (the engine was created). */
     fun attach(newSource: SnapshotSource) = synchronized(lock) {
         source = newSource
         trace("engine attached")
+    }
+
+    /**
+     * [oldSource]'s engine is being destroyed: called **before** its
+     * waiting build or command is released. From now on no job in this
+     * process recovers a marker; then the source is detached.
+     */
+    fun engineDestroyed(oldSource: SnapshotSource) {
+        quarantineRecovery("engine destroyed")
+        detach(oldSource)
+    }
+
+    /** For tests and the trace: whether this process may still recover a marker. */
+    internal val recoversMarkers get() = !recoveryQuarantined
+
+    private fun quarantineRecovery(why: String) {
+        if (!recoveryQuarantined) trace("recovery quarantined: $why")
+        recoveryQuarantined = true
+    }
+
+    /** Whether [tag]'s job may recover a marker (F3); traced when it may not. */
+    private fun mayRecover(tag: String): Boolean {
+        if (recoveryQuarantined) trace("$tag recovery withheld: quarantined")
+        return !recoveryQuarantined
     }
 
     /**
@@ -273,7 +311,7 @@ internal class WidgetCommandCoordinator(
         // M4: a marker found now belongs to an ended job or a dead process.
         val recovering = reader.marker() != MarkerState.ABSENT
         if (!publishFromStorage(engine, forceRotate = recovering, tag = "P")) return
-        if (recovering) finishRecovery(engine, "P")
+        if (recovering && mayRecover("P")) finishRecovery(engine, "P")
         // Every notice says "Open NextRep". Once the app's launch or resume
         // has published storage, the widget shows the stored value (and
         // "+1" again where it's offered) even if the version is unchanged
@@ -437,6 +475,7 @@ internal class WidgetCommandCoordinator(
         // H10 (2): any marker, whatever its date, blocks the command (M7),
         // which recovers it and is refused.
         if (reader.marker() != MarkerState.ABSENT) {
+            if (!mayRecover("C")) return CommandReport.refused("markerPresent")
             engineFor()?.let { (engine, host) ->
                 when (host.awaitHost(HOST_TIMEOUT_MS)) {
                     HostStatus.READY ->
@@ -463,7 +502,12 @@ internal class WidgetCommandCoordinator(
 
         // H10 (3): the marker consumes the token. Durable before BEGIN.
         val marker = StrictJson.write(
-            linkedMapOf("date" to command.date.toString(), "jobId" to env.newJobId(), "startedAt" to env.nowMillis()),
+            // startedAt: Unix seconds (diagnostic only; never an expiry).
+            linkedMapOf(
+                "date" to command.date.toString(),
+                "jobId" to env.newJobId(),
+                "startedAt" to Math.floorDiv(env.nowMillis(), 1000L),
+            ),
         ).toByteArray(Charsets.UTF_8)
         val written = store.writeMarker(marker)
         if (written != StoreResult.Done) {
@@ -492,11 +536,17 @@ internal class WidgetCommandCoordinator(
             is CommandReply.Done -> Triple(reply.outcome, reply.reason, false)
             // Dart never ran it: nothing was written.
             CommandReply.NotReady -> Triple(CommandOutcome.FAILED_BEFORE_WRITE, "notReady", false)
-            is CommandReply.Lost -> Triple(CommandOutcome.UNKNOWN, reply.reason, true)
+            is CommandReply.Lost -> {
+                // Without any reply the transaction may still be running (F3).
+                if (reply.engineGone) quarantineRecovery("engine gone mid-command")
+                Triple(CommandOutcome.UNKNOWN, reply.reason, true)
+            }
         }
         trace("C transaction: ${outcome.wire} ($reason)")
         if (engineGone) {
-            // The marker stays; a later job (or process) recovers it (M5).
+            // The marker stays. After a reply Dart had ended the
+            // transaction, and a later job recovers it; without one, only a
+            // later process does (M5, F3).
             return CommandReport(true, outcome, reason)
         }
 

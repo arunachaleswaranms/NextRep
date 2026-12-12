@@ -26,8 +26,17 @@ internal sealed class CommandReply {
     /** Dart never ran the command: no container (H9 kept the database closed) or no handler. */
     object NotReady : CommandReply()
 
-    /** No usable reply after Dart may have run it (the engine went away, an unexplained error): unknown. */
-    data class Lost(val reason: String) : CommandReply()
+    /**
+     * No usable reply after Dart may have run it: unknown.
+     *
+     * [engineGone]: the engine was destroyed while the job waited (no reply
+     * came). Nothing in this process can then show that the transaction
+     * has ended, so its marker is never recovered in this process (F3).
+     * Otherwise Dart did reply (an error, or a reply that doesn't parse):
+     * its handler answers only after awaiting the command, so the
+     * transaction has ended either way.
+     */
+    data class Lost(val reason: String, val engineGone: Boolean = false) : CommandReply()
 }
 
 /**

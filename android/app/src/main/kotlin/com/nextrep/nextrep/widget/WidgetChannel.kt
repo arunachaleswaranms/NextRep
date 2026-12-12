@@ -118,10 +118,16 @@ internal class WidgetChannel(context: Context, messenger: BinaryMessenger) :
         }
     }
 
-    /** The engine is going away: no more builds or commands; a waiting one ends now (a late reply is ignored). */
+    /**
+     * The engine is going away: no more builds or commands; a waiting one
+     * ends now (a late reply is ignored). The coordinator stops recovering
+     * markers in this process **before** that waiting command is released
+     * (F3): its transaction may still be running in a Dart isolate that
+     * this process can't see end.
+     */
     fun dispose() {
         channel.setMethodCallHandler(null)
-        coordinator.detach(this)
+        coordinator.engineDestroyed(this)
         waits.dispose()
         host.set(HostStatus.UNAVAILABLE)
     }
@@ -226,11 +232,17 @@ internal class BuildWaits {
             ask { result ->
                 if (outcome.compareAndSet(null, result)) latch.countDown()
             }
-            if (!latch.await(softMs, TimeUnit.MILLISECONDS)) {
-                onSoftTimeout()
-                latch.await()
+            if (!awaitUninterruptibly(latch, softMs)) {
+                // Only a render: whatever it throws, the wait goes on (M3).
+                try {
+                    onSoftTimeout()
+                } catch (e: Exception) {
+                    // Nothing to do: the job's own render reports its outcome.
+                }
+                awaitUninterruptibly(latch, null)
             }
-            outcome.get() ?: CommandReply.Lost("engine gone") // released by dispose()
+            // Released by dispose(): the engine is gone, the outcome unknown.
+            outcome.get() ?: CommandReply.Lost("engine gone", engineGone = true)
         } finally {
             synchronized(pending) { pending -= latch }
         }
@@ -240,6 +252,31 @@ internal class BuildWaits {
         synchronized(pending) {
             disposed = true
             pending.forEach { it.countDown() }
+        }
+    }
+
+    /**
+     * Waits for [latch], [timeoutMs] at most (null: no limit). An
+     * interrupt doesn't end a command's wait (it could while the
+     * transaction runs); it is restored for the thread afterwards.
+     */
+    private fun awaitUninterruptibly(latch: CountDownLatch, timeoutMs: Long?): Boolean {
+        var interrupted = false
+        val deadline = timeoutMs?.let { System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(it) }
+        try {
+            while (true) {
+                try {
+                    if (deadline == null) {
+                        latch.await()
+                        return true
+                    }
+                    return latch.await(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)
+                } catch (e: InterruptedException) {
+                    interrupted = true
+                }
+            }
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt()
         }
     }
 }
