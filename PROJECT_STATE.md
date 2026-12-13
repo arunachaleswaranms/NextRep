@@ -62,7 +62,12 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `aaf2d7d` (squash merge of PR #38, Phase 13D, 8 December 2026
+- `main`: `576a3eb` (squash merge of PR #39, Phase 13E2, 11 December 2026
+  13:18 UTC, final head `3a29176`; final PR-head CI run
+  [48254469719](https://github.com/arunachaleswaranms/NextRep/actions/runs/48254469719)
+  and post-merge CI run
+  [48790750310](https://github.com/arunachaleswaranms/NextRep/actions/runs/48790750310)
+  green, both jobs), on top of `aaf2d7d` (squash merge of PR #38, Phase 13D, 8 December 2026
   06:31 UTC, reviewed head `5d4e54d`; final PR-head CI run
   [47996186646](https://github.com/arunachaleswaranms/NextRep/actions/runs/47996186646)
   and post-merge CI run
