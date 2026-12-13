@@ -8,9 +8,9 @@ import 'weekly_focus_repository.dart';
 /// and clear the focus of the current Arc week, and read an Arc's focus.
 ///
 /// Every write is one `WeeklyFocusRepository.change` transaction: the
-/// stored Arc and its evidence are re-read inside it, the pure
-/// [WeeklyFocusRules] decide with one clock read, and at most one
-/// `weekly_focus` row is written. A refusal or a storage error writes
+/// stored Arc and its evidence are re-read inside it, the clock is read
+/// once, inside it and after the evidence, and the pure [WeeklyFocusRules]
+/// decide from that reading; at most one `weekly_focus` row is written. A refusal or a storage error writes
 /// nothing. No XP, progress, day mode, reflection, unlock, goal, pause or
 /// reminder is ever touched (WF-2), and a focus is never activity (WF-6).
 ///
@@ -61,18 +61,21 @@ final class WeeklyFocusService {
     int sessionId,
     int shownWeek,
     String? habitId,
-  ) => _queue.run(() {
-    final now = _clock.now();
-    final today = LocalDate.fromDateTime(now);
-    return _focus.change(
-      sessionId,
-      (facts) => WeeklyFocusRules.decide(
+  ) => _queue.run(
+    () => _focus.change(sessionId, (facts) {
+      // The one clock read of this write, taken inside the transaction
+      // after the evidence was read (independent review F1): a request that
+      // waited behind another transaction, across midnight, a week boundary
+      // or a clock change, is judged by the time at which it runs. Today
+      // and `changedAt` both come from this reading.
+      final now = _clock.now();
+      return WeeklyFocusRules.decide(
         facts,
         shownWeek: shownWeek,
         habitId: habitId,
-        today: today,
+        today: LocalDate.fromDateTime(now),
         now: now,
-      ),
-    );
-  });
+      );
+    }),
+  );
 }
