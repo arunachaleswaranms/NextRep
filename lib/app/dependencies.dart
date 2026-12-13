@@ -15,6 +15,7 @@ import '../data/drift_habit_repository.dart';
 import '../data/drift_progress_repository.dart';
 import '../data/drift_reflection_repository.dart';
 import '../data/drift_reminder_preferences_repository.dart';
+import '../data/drift_weekly_focus_repository.dart';
 import '../data/drift_winter_arc_repository.dart';
 import '../data/external_links.dart';
 import '../data/platform_app_info.dart';
@@ -44,6 +45,8 @@ import '../domain/reminder/reminder_scheduler.dart';
 import '../domain/reminder/reminder_service.dart';
 import '../domain/update/installed_app.dart';
 import '../domain/update/release_feed.dart';
+import '../domain/weekly_focus/weekly_focus_repository.dart';
+import '../domain/weekly_focus/weekly_focus_service.dart';
 import '../domain/winter_arc/arc_clock_guard.dart';
 import '../domain/winter_arc/arc_lifecycle_service.dart';
 import '../domain/winter_arc/arc_pause_service.dart';
@@ -222,6 +225,20 @@ final arcPauseServiceProvider = Provider<ArcPauseService>(
   (ref) => ArcPauseService(
     sessions: ref.watch(winterArcRepositoryProvider),
     activity: ref.watch(arcActivityRepositoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+/// Weekly Focus storage (schema v8, Phase 13F).
+final weeklyFocusRepositoryProvider = Provider<WeeklyFocusRepository>(
+  (ref) => DriftWeeklyFocusRepository(_database(ref)),
+);
+
+/// Weekly Focus: choose, replace and clear the current week's focus
+/// (Phase 13F; the screens that use it come in 13G).
+final weeklyFocusServiceProvider = Provider<WeeklyFocusService>(
+  (ref) => WeeklyFocusService(
+    focus: ref.watch(weeklyFocusRepositoryProvider),
     clock: ref.watch(clockProvider),
   ),
 );

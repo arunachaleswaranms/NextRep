@@ -86,6 +86,52 @@ class ArcFreezes extends Table {
   ];
 }
 
+/// Weekly Focus (schema v8, WEEKLY_FOCUS_SPEC § 6.2): the habit the user
+/// chose to give extra attention in one Arc week. One row per Arc and week
+/// number, never per date: a week's dates are always derived from the Arc,
+/// so a pause can't move a focus to other days.
+///
+/// A null [habitId] is a **cleared** focus (WF-8): a clear keeps the row
+/// with a new [changedAt], so the clear stays evidence for the rollback
+/// guard. SQLite doesn't enforce the composite habit reference while
+/// [habitId] is null, so a cleared row needs no habit; a chosen one must
+/// name a habit of its Arc.
+///
+/// Configuration, never activity (WF-6): it is not in `lastActivityDate`,
+/// but [changedAt] is one of the Arc's recorded instants. Written only by
+/// `WeeklyFocusRepository.change` and by restore from a format-5 backup.
+@DataClassName('WeeklyFocusRow')
+class WeeklyFocuses extends Table {
+  @override
+  String get tableName => 'weekly_focus';
+
+  IntColumn get sessionId => integer().references(
+    WinterArcSessions,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// The Arc week, `1..13` (frozen: an Arc always has 13 weeks).
+  IntColumn get weekNumber =>
+      // ignore: recursive_getters
+      integer().check(weekNumber.isBetweenValues(1, 13))();
+
+  /// The habit in focus, or null for a cleared focus.
+  TextColumn get habitId => text().nullable()();
+
+  /// The last choose, replace or clear.
+  DateTimeColumn get changedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {sessionId, weekNumber};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (session_id, habit_id) REFERENCES habits (session_id, id) '
+        'ON DELETE CASCADE',
+  ];
+}
+
 /// The app's feedback settings (schema v7): a single row with id 1, absent
 /// until the settings are first changed (no row reads as the defaults:
 /// sounds on, Ice Crystal). App-level, not Arc-owned.

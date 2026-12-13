@@ -36,6 +36,7 @@ part 'app_database.g.dart';
     FocusGuardSelectedApps,
     ArcFreezes,
     FeedbackPrefs,
+    WeeklyFocuses,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -78,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// The schema this build writes. H9's gate compares a file's
   /// `user_version` with it before a headless open.
-  static const currentSchemaVersion = 7;
+  static const currentSchemaVersion = 8;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -107,6 +108,7 @@ class AppDatabase extends _$AppDatabase {
     from4To5: _from4To5,
     from5To6: _from5To6,
     from6To7: _from6To7,
+    from7To8: _from7To8,
   );
 
   /// v1 → v2: Minimum Day targets, habit revisions, day modes.
@@ -249,6 +251,19 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(schema.oneOpenFreeze);
         await m.createTable(schema.feedbackPreferences);
         await m.database.customStatement('PRAGMA user_version = 7');
+      });
+
+  /// v7 → v8: Weekly Focus (Phase 13F, WEEKLY_FOCUS_SPEC § 6.3).
+  ///
+  /// Additive only: one new, empty table. No existing row is read,
+  /// rewritten or deleted, and nothing is backfilled: every Arc starts
+  /// without a focus. Atomic like [_from6To7]: the table and the version
+  /// marker commit together or not at all, so a failed upgrade leaves the
+  /// v7 database exactly as it was and the next launch retries it.
+  static Future<void> _from7To8(Migrator m, Schema8 schema) =>
+      m.database.transaction(() async {
+        await m.createTable(schema.weeklyFocus);
+        await m.database.customStatement('PRAGMA user_version = 8');
       });
 }
 

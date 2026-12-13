@@ -6141,6 +6141,339 @@ class FeedbackPrefsCompanion extends UpdateCompanion<FeedbackPreferencesRow> {
   }
 }
 
+class $WeeklyFocusesTable extends WeeklyFocuses
+    with TableInfo<$WeeklyFocusesTable, WeeklyFocusRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WeeklyFocusesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES winter_arc_sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _weekNumberMeta = const VerificationMeta(
+    'weekNumber',
+  );
+  @override
+  late final GeneratedColumn<int> weekNumber = GeneratedColumn<int>(
+    'week_number',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(weekNumber).isBetweenValues(1, 13),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> changedAt = GeneratedColumn<DateTime>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessionId,
+    weekNumber,
+    habitId,
+    changedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'weekly_focus';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WeeklyFocusRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('week_number')) {
+      context.handle(
+        _weekNumberMeta,
+        weekNumber.isAcceptableOrUnknown(data['week_number']!, _weekNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_weekNumberMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessionId, weekNumber};
+  @override
+  WeeklyFocusRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WeeklyFocusRow(
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      )!,
+      weekNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}week_number'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      ),
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}changed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WeeklyFocusesTable createAlias(String alias) {
+    return $WeeklyFocusesTable(attachedDatabase, alias);
+  }
+}
+
+class WeeklyFocusRow extends DataClass implements Insertable<WeeklyFocusRow> {
+  final int sessionId;
+
+  /// The Arc week, `1..13` (frozen: an Arc always has 13 weeks).
+  final int weekNumber;
+
+  /// The habit in focus, or null for a cleared focus.
+  final String? habitId;
+
+  /// The last choose, replace or clear.
+  final DateTime changedAt;
+  const WeeklyFocusRow({
+    required this.sessionId,
+    required this.weekNumber,
+    this.habitId,
+    required this.changedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['session_id'] = Variable<int>(sessionId);
+    map['week_number'] = Variable<int>(weekNumber);
+    if (!nullToAbsent || habitId != null) {
+      map['habit_id'] = Variable<String>(habitId);
+    }
+    map['changed_at'] = Variable<DateTime>(changedAt);
+    return map;
+  }
+
+  WeeklyFocusesCompanion toCompanion(bool nullToAbsent) {
+    return WeeklyFocusesCompanion(
+      sessionId: Value(sessionId),
+      weekNumber: Value(weekNumber),
+      habitId: habitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(habitId),
+      changedAt: Value(changedAt),
+    );
+  }
+
+  factory WeeklyFocusRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WeeklyFocusRow(
+      sessionId: serializer.fromJson<int>(json['sessionId']),
+      weekNumber: serializer.fromJson<int>(json['weekNumber']),
+      habitId: serializer.fromJson<String?>(json['habitId']),
+      changedAt: serializer.fromJson<DateTime>(json['changedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'sessionId': serializer.toJson<int>(sessionId),
+      'weekNumber': serializer.toJson<int>(weekNumber),
+      'habitId': serializer.toJson<String?>(habitId),
+      'changedAt': serializer.toJson<DateTime>(changedAt),
+    };
+  }
+
+  WeeklyFocusRow copyWith({
+    int? sessionId,
+    int? weekNumber,
+    Value<String?> habitId = const Value.absent(),
+    DateTime? changedAt,
+  }) => WeeklyFocusRow(
+    sessionId: sessionId ?? this.sessionId,
+    weekNumber: weekNumber ?? this.weekNumber,
+    habitId: habitId.present ? habitId.value : this.habitId,
+    changedAt: changedAt ?? this.changedAt,
+  );
+  WeeklyFocusRow copyWithCompanion(WeeklyFocusesCompanion data) {
+    return WeeklyFocusRow(
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      weekNumber: data.weekNumber.present
+          ? data.weekNumber.value
+          : this.weekNumber,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeeklyFocusRow(')
+          ..write('sessionId: $sessionId, ')
+          ..write('weekNumber: $weekNumber, ')
+          ..write('habitId: $habitId, ')
+          ..write('changedAt: $changedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(sessionId, weekNumber, habitId, changedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WeeklyFocusRow &&
+          other.sessionId == this.sessionId &&
+          other.weekNumber == this.weekNumber &&
+          other.habitId == this.habitId &&
+          other.changedAt == this.changedAt);
+}
+
+class WeeklyFocusesCompanion extends UpdateCompanion<WeeklyFocusRow> {
+  final Value<int> sessionId;
+  final Value<int> weekNumber;
+  final Value<String?> habitId;
+  final Value<DateTime> changedAt;
+  final Value<int> rowid;
+  const WeeklyFocusesCompanion({
+    this.sessionId = const Value.absent(),
+    this.weekNumber = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WeeklyFocusesCompanion.insert({
+    required int sessionId,
+    required int weekNumber,
+    this.habitId = const Value.absent(),
+    required DateTime changedAt,
+    this.rowid = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       weekNumber = Value(weekNumber),
+       changedAt = Value(changedAt);
+  static Insertable<WeeklyFocusRow> custom({
+    Expression<int>? sessionId,
+    Expression<int>? weekNumber,
+    Expression<String>? habitId,
+    Expression<DateTime>? changedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sessionId != null) 'session_id': sessionId,
+      if (weekNumber != null) 'week_number': weekNumber,
+      if (habitId != null) 'habit_id': habitId,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WeeklyFocusesCompanion copyWith({
+    Value<int>? sessionId,
+    Value<int>? weekNumber,
+    Value<String?>? habitId,
+    Value<DateTime>? changedAt,
+    Value<int>? rowid,
+  }) {
+    return WeeklyFocusesCompanion(
+      sessionId: sessionId ?? this.sessionId,
+      weekNumber: weekNumber ?? this.weekNumber,
+      habitId: habitId ?? this.habitId,
+      changedAt: changedAt ?? this.changedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (weekNumber.present) {
+      map['week_number'] = Variable<int>(weekNumber.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<DateTime>(changedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WeeklyFocusesCompanion(')
+          ..write('sessionId: $sessionId, ')
+          ..write('weekNumber: $weekNumber, ')
+          ..write('habitId: $habitId, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6165,6 +6498,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $FocusGuardSelectedAppsTable(this);
   late final $ArcFreezesTable arcFreezes = $ArcFreezesTable(this);
   late final $FeedbackPrefsTable feedbackPrefs = $FeedbackPrefsTable(this);
+  late final $WeeklyFocusesTable weeklyFocuses = $WeeklyFocusesTable(this);
   late final Index singleOpenSession = Index(
     'single_open_session',
     'CREATE UNIQUE INDEX single_open_session ON winter_arc_sessions ((status IN (\'setup\', \'active\'))) WHERE status IN (\'setup\', \'active\')',
@@ -6191,6 +6525,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     focusGuardSelectedApps,
     arcFreezes,
     feedbackPrefs,
+    weeklyFocuses,
     singleOpenSession,
     oneOpenFreeze,
   ];
@@ -6237,6 +6572,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('arc_freezes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'winter_arc_sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('weekly_focus', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6386,6 +6728,24 @@ final class $$WinterArcSessionsTableReferences
     ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_arcFreezesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$WeeklyFocusesTable, List<WeeklyFocusRow>>
+  _weeklyFocusesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.weeklyFocuses,
+    aliasName: 'winter_arc_sessions__id__weekly_focus__session_id',
+  );
+
+  $$WeeklyFocusesTableProcessedTableManager get weeklyFocusesRefs {
+    final manager = $$WeeklyFocusesTableTableManager(
+      $_db,
+      $_db.weeklyFocuses,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_weeklyFocusesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6593,6 +6953,31 @@ class $$WinterArcSessionsTableFilterComposer
           }) => $$ArcFreezesTableFilterComposer(
             $db: $db,
             $table: $db.arcFreezes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> weeklyFocusesRefs(
+    Expression<bool> Function($$WeeklyFocusesTableFilterComposer f) f,
+  ) {
+    final $$WeeklyFocusesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.weeklyFocuses,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WeeklyFocusesTableFilterComposer(
+            $db: $db,
+            $table: $db.weeklyFocuses,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6847,6 +7232,31 @@ class $$WinterArcSessionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> weeklyFocusesRefs<T extends Object>(
+    Expression<T> Function($$WeeklyFocusesTableAnnotationComposer a) f,
+  ) {
+    final $$WeeklyFocusesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.weeklyFocuses,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WeeklyFocusesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.weeklyFocuses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$WinterArcSessionsTableTableManager
@@ -6869,6 +7279,7 @@ class $$WinterArcSessionsTableTableManager
             bool achievementUnlocksRefs,
             bool dailyReflectionsRefs,
             bool arcFreezesRefs,
+            bool weeklyFocusesRefs,
           })
         > {
   $$WinterArcSessionsTableTableManager(
@@ -6947,6 +7358,7 @@ class $$WinterArcSessionsTableTableManager
                 achievementUnlocksRefs = false,
                 dailyReflectionsRefs = false,
                 arcFreezesRefs = false,
+                weeklyFocusesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -6957,6 +7369,7 @@ class $$WinterArcSessionsTableTableManager
                     if (achievementUnlocksRefs) db.achievementUnlocks,
                     if (dailyReflectionsRefs) db.dailyReflections,
                     if (arcFreezesRefs) db.arcFreezes,
+                    if (weeklyFocusesRefs) db.weeklyFocuses,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7087,6 +7500,27 @@ class $$WinterArcSessionsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (weeklyFocusesRefs)
+                        await $_getPrefetchedData<
+                          SessionRow,
+                          $WinterArcSessionsTable,
+                          WeeklyFocusRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WinterArcSessionsTableReferences
+                              ._weeklyFocusesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WinterArcSessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).weeklyFocusesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.sessionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7114,6 +7548,7 @@ typedef $$WinterArcSessionsTableProcessedTableManager =
         bool achievementUnlocksRefs,
         bool dailyReflectionsRefs,
         bool arcFreezesRefs,
+        bool weeklyFocusesRefs,
       })
     >;
 typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
@@ -10791,6 +11226,310 @@ typedef $$FeedbackPrefsTableProcessedTableManager =
       FeedbackPreferencesRow,
       PrefetchHooks Function()
     >;
+typedef $$WeeklyFocusesTableCreateCompanionBuilder =
+    WeeklyFocusesCompanion Function({
+      required int sessionId,
+      required int weekNumber,
+      Value<String?> habitId,
+      required DateTime changedAt,
+      Value<int> rowid,
+    });
+typedef $$WeeklyFocusesTableUpdateCompanionBuilder =
+    WeeklyFocusesCompanion Function({
+      Value<int> sessionId,
+      Value<int> weekNumber,
+      Value<String?> habitId,
+      Value<DateTime> changedAt,
+      Value<int> rowid,
+    });
+
+final class $$WeeklyFocusesTableReferences
+    extends BaseReferences<_$AppDatabase, $WeeklyFocusesTable, WeeklyFocusRow> {
+  $$WeeklyFocusesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $WinterArcSessionsTable _sessionIdTable(_$AppDatabase db) => db
+      .winterArcSessions
+      .createAlias('weekly_focus__session_id__winter_arc_sessions__id');
+
+  $$WinterArcSessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<int>('session_id')!;
+
+    final manager = $$WinterArcSessionsTableTableManager(
+      $_db,
+      $_db.winterArcSessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$WeeklyFocusesTableFilterComposer
+    extends Composer<_$AppDatabase, $WeeklyFocusesTable> {
+  $$WeeklyFocusesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get weekNumber => $composableBuilder(
+    column: $table.weekNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$WinterArcSessionsTableFilterComposer get sessionId {
+    final $$WinterArcSessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.winterArcSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WinterArcSessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.winterArcSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WeeklyFocusesTableOrderingComposer
+    extends Composer<_$AppDatabase, $WeeklyFocusesTable> {
+  $$WeeklyFocusesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get weekNumber => $composableBuilder(
+    column: $table.weekNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get habitId => $composableBuilder(
+    column: $table.habitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WinterArcSessionsTableOrderingComposer get sessionId {
+    final $$WinterArcSessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.winterArcSessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WinterArcSessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.winterArcSessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$WeeklyFocusesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WeeklyFocusesTable> {
+  $$WeeklyFocusesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get weekNumber => $composableBuilder(
+    column: $table.weekNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get habitId =>
+      $composableBuilder(column: $table.habitId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+
+  $$WinterArcSessionsTableAnnotationComposer get sessionId {
+    final $$WinterArcSessionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.sessionId,
+          referencedTable: $db.winterArcSessions,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WinterArcSessionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.winterArcSessions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$WeeklyFocusesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WeeklyFocusesTable,
+          WeeklyFocusRow,
+          $$WeeklyFocusesTableFilterComposer,
+          $$WeeklyFocusesTableOrderingComposer,
+          $$WeeklyFocusesTableAnnotationComposer,
+          $$WeeklyFocusesTableCreateCompanionBuilder,
+          $$WeeklyFocusesTableUpdateCompanionBuilder,
+          (WeeklyFocusRow, $$WeeklyFocusesTableReferences),
+          WeeklyFocusRow,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$WeeklyFocusesTableTableManager(_$AppDatabase db, $WeeklyFocusesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WeeklyFocusesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WeeklyFocusesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WeeklyFocusesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> sessionId = const Value.absent(),
+                Value<int> weekNumber = const Value.absent(),
+                Value<String?> habitId = const Value.absent(),
+                Value<DateTime> changedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WeeklyFocusesCompanion(
+                sessionId: sessionId,
+                weekNumber: weekNumber,
+                habitId: habitId,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int sessionId,
+                required int weekNumber,
+                Value<String?> habitId = const Value.absent(),
+                required DateTime changedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WeeklyFocusesCompanion.insert(
+                sessionId: sessionId,
+                weekNumber: weekNumber,
+                habitId: habitId,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WeeklyFocusesTable, WeeklyFocusRow>(table),
+                  $$WeeklyFocusesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessionId,
+                        referencedTable: $$WeeklyFocusesTableReferences
+                            ._sessionIdTable(db),
+                        referencedColumn: $$WeeklyFocusesTableReferences
+                            ._sessionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$WeeklyFocusesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WeeklyFocusesTable,
+      WeeklyFocusRow,
+      $$WeeklyFocusesTableFilterComposer,
+      $$WeeklyFocusesTableOrderingComposer,
+      $$WeeklyFocusesTableAnnotationComposer,
+      $$WeeklyFocusesTableCreateCompanionBuilder,
+      $$WeeklyFocusesTableUpdateCompanionBuilder,
+      (WeeklyFocusRow, $$WeeklyFocusesTableReferences),
+      WeeklyFocusRow,
+      PrefetchHooks Function({bool sessionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10827,4 +11566,6 @@ class $AppDatabaseManager {
       $$ArcFreezesTableTableManager(_db, _db.arcFreezes);
   $$FeedbackPrefsTableTableManager get feedbackPrefs =>
       $$FeedbackPrefsTableTableManager(_db, _db.feedbackPrefs);
+  $$WeeklyFocusesTableTableManager get weeklyFocuses =>
+      $$WeeklyFocusesTableTableManager(_db, _db.weeklyFocuses);
 }
