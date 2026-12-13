@@ -18,6 +18,12 @@ internal data class ArcSnapshot(
     /** H9's withdrawn snapshot (Phase 13E3 writes it; 13E2 only renders it). */
     val needsUpdate: Boolean,
     val days: List<Day>,
+    /**
+     * The render token the coordinator assigned (13E3, § 5.2): 22
+     * base64url characters; empty in H9's withdrawn snapshot; null in a
+     * snapshot as Dart built it (before the coordinator assigns one).
+     */
+    val renderToken: String? = null,
 ) {
     enum class Home { NONE, SETUP, ACTIVE, COMPLETED, ENDED }
 
@@ -183,7 +189,7 @@ internal object ArcSnapshotParser {
             // H9's withdrawn snapshot: rendered as "Open NextRep to finish
             // updating" whatever it holds; its entries must still be well formed.
             val days = rawDays.mapIndexed { i, d -> day(d, i) }
-            return ArcSnapshot(generatedOn, sessionId, home, true, days)
+            return ArcSnapshot(generatedOn, sessionId, home, true, days, token as String?)
         }
         val arcHome = home == ArcSnapshot.Home.ACTIVE || home == ArcSnapshot.Home.COMPLETED || home == ArcSnapshot.Home.ENDED
         if (arcHome) {
@@ -203,7 +209,7 @@ internal object ArcSnapshotParser {
         if (days.isNotEmpty() && days[0].water != null && days[0].water!!.stamp == null) {
             refuse("the generation date's Water has no stamp")
         }
-        return ArcSnapshot(generatedOn, sessionId, home, false, days)
+        return ArcSnapshot(generatedOn, sessionId, home, false, days, token as String?)
     }
 
     private fun day(raw: Any?, index: Int): ArcSnapshot.Day {

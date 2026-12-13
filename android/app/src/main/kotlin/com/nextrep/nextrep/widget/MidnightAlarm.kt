@@ -8,16 +8,18 @@ import java.time.Instant
 import java.time.ZonedDateTime
 
 /**
- * One inexact, non-wakeup alarm for the whole Arc Progress population
- * (ANDROID_WIDGET_SPEC § 5.5): `AlarmManager.set(RTC, …)` at the next
+ * One inexact, non-wakeup alarm for both widgets' populations
+ * (ANDROID_WIDGET_SPEC § 5.5; Quick Hydration joins it in 13E3): `AlarmManager.set(RTC, …)` at the next
  * local midnight, targeting the provider with an explicit, immutable
  * PendingIntent. No exact-alarm permission, no `RTC_WAKEUP`, no repeating
  * alarm. It only re-renders from the existing snapshot; Android may
  * deliver it late, and every render is dated.
  *
- * Scheduled while at least one instance is bound (every render
- * reschedules it, replacing the previous one: same request code and
- * intent), cancelled when the last one is removed.
+ * Scheduled while at least one instance of either widget is bound (every
+ * render reschedules it, replacing the previous one: same request code
+ * and intent), cancelled when the last one of both is removed. It targets
+ * Arc Progress's provider, which renders both widgets, whether or not an
+ * Arc Progress instance is bound.
  */
 internal object MidnightAlarm {
     const val ACTION = "com.nextrep.nextrep.widget.action.MIDNIGHT"

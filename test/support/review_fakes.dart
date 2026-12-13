@@ -5,6 +5,7 @@ import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/domain/habit/habit.dart';
 import 'package:nextrep/domain/progress/arc_history.dart';
 import 'package:nextrep/domain/progress/daily_habit_progress.dart';
+import 'package:nextrep/domain/progress/commit_stage.dart';
 import 'package:nextrep/domain/progress/progress_repository.dart';
 import 'package:nextrep/domain/winter_arc/arc_pause.dart';
 import 'package:nextrep/domain/winter_arc/arc_restart.dart';
@@ -48,9 +49,17 @@ final class CountingProgressRepository implements ProgressRepository {
     required int sessionId,
     required LocalDate date,
     required DayCommitBuilder<T> build,
+    DayCommitGuard? guard,
+    CommitStage? stage,
   }) {
     writes++;
-    return _inner.commitDay(sessionId: sessionId, date: date, build: build);
+    return _inner.commitDay(
+      sessionId: sessionId,
+      date: date,
+      build: build,
+      guard: guard,
+      stage: stage,
+    );
   }
 
   @override

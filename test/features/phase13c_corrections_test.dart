@@ -12,6 +12,7 @@ import 'package:nextrep/domain/habit/setup_habit_rules.dart';
 import 'package:nextrep/domain/progress/arc_history.dart';
 import 'package:nextrep/domain/progress/daily_habit_progress.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
+import 'package:nextrep/domain/progress/commit_stage.dart';
 import 'package:nextrep/domain/progress/progress_repository.dart';
 import 'package:nextrep/domain/xp/xp.dart';
 import 'package:nextrep/domain/progress/day_rules.dart';
@@ -1147,8 +1148,16 @@ final class _SwitchableWrites implements ProgressRepository {
     required int sessionId,
     required LocalDate date,
     required DayCommitBuilder<T> build,
+    DayCommitGuard? guard,
+    CommitStage? stage,
   }) async {
     if (failing) throw const PersistenceFailure('disk I/O error (simulated)');
-    return _inner.commitDay(sessionId: sessionId, date: date, build: build);
+    return _inner.commitDay(
+      sessionId: sessionId,
+      date: date,
+      build: build,
+      guard: guard,
+      stage: stage,
+    );
   }
 }

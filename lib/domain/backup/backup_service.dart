@@ -56,7 +56,8 @@ final class BackupService {
     required this._clock,
     required this._appVersion,
     this._focusGuard = const DisabledFocusGuardBackgroundScheduler(),
-  });
+    SerialQueue? reminderQueue,
+  }) : _reminderQueue = reminderQueue ?? SerialQueue();
 
   final BackupStore _store;
   final ReminderScheduler _scheduler;
@@ -64,6 +65,11 @@ final class BackupService {
   final Clock _clock;
   final String _appVersion;
   final _queue = SerialQueue();
+
+  /// The reminders' queue (13E3 review F2): the restore's cancellation
+  /// waits for a reconciliation in progress, so that reconciliation can't
+  /// put the replaced data's reminders back after it.
+  final SerialQueue _reminderQueue;
 
   /// Encodes every arc, its history and the Journal as a backup file.
   Future<BackupExport> export() => _queue.run(() async {
@@ -97,7 +103,7 @@ final class BackupService {
       await _store.replaceAll(backup);
       var cleared = true;
       try {
-        await _scheduler.cancelAll();
+        await _reminderQueue.run(_scheduler.cancelAll);
       } catch (_) {
         cleared = false;
       }

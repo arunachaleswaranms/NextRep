@@ -4,12 +4,12 @@ N: android=http://schemas.android.com/apk/res/android (line=22)
     A: http://schemas.android.com/apk/res/android:minWidth(0x0101013f)=110.000000dp
     A: http://schemas.android.com/apk/res/android:minHeight(0x01010140)=40.000000dp
     A: http://schemas.android.com/apk/res/android:updatePeriodMillis(0x01010250)=0
-    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0a0001
+    A: http://schemas.android.com/apk/res/android:initialLayout(0x01010251)=@0x7f0a0002
     A: http://schemas.android.com/apk/res/android:resizeMode(0x01010363)=0x00000003
     A: http://schemas.android.com/apk/res/android:minResizeWidth(0x01010395)=110.000000dp
     A: http://schemas.android.com/apk/res/android:minResizeHeight(0x01010396)=40.000000dp
     A: http://schemas.android.com/apk/res/android:widgetCategory(0x010103c4)=0x00000001
-    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0a0002
+    A: http://schemas.android.com/apk/res/android:previewLayout(0x01010627)=@0x7f0a0003
     A: http://schemas.android.com/apk/res/android:maxResizeWidth(0x01010632)=530.000000dp
     A: http://schemas.android.com/apk/res/android:maxResizeHeight(0x01010633)=300.000000dp
     A: http://schemas.android.com/apk/res/android:targetCellWidth(0x01010634)=2

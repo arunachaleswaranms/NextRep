@@ -72,7 +72,9 @@ class WidgetCommandCoordinatorTest {
         root.deleteRecursively()
     }
 
-    private fun snapshot(): String? = if (files.snapshot.exists()) files.snapshot.readText() else null
+    /** The published snapshot as Dart built it (the coordinator's render token taken out). */
+    private fun snapshot(): String? =
+        if (files.snapshot.exists()) SnapshotFixture.untokenized(files.snapshot.readText()) else null
 
     @Test
     fun publishBuildsChecksWritesThenRenders() {
@@ -282,20 +284,48 @@ class WidgetCommandCoordinatorTest {
         assertEquals(1, newer.builds)
     }
 
+    /**
+     * 13E3 (M4, M5): publish and invalidation jobs never create a marker,
+     * and an invalidation never deletes one. A publish job that finds a
+     * marker at its start deletes it only after publishing a snapshot
+     * built in that job, with a new render token.
+     */
     @Test
-    fun theMarkerIsNeverCreatedReadForDecisionsOrDeleted() {
+    fun onlyARecoveryPublishDeletesAMarkerAndItRotatesTheToken() {
         coordinator.attach(engine)
         coordinator.requestPublish("launch")
         coordinator.invalidate(1, "restore") { }
         coordinator.release(1, "restore")
         executor.runAll()
         assertFalse(files.marker.exists())
+        val before = SnapshotFixture.tokenOf(files.snapshot.readText())!!
         files.marker.writeText("{\"date\":\"2026-12-07\"}")
         coordinator.invalidate(2, "restart") { }
+        executor.runAll()
+        assertEquals("an invalidation leaves it", "{\"date\":\"2026-12-07\"}", files.marker.readText())
         coordinator.release(2, "restart")
         executor.runAll()
-        assertEquals("{\"date\":\"2026-12-07\"}", files.marker.readText())
-        assertFalse(ops.calls.any { it.contains("command.json") })
+        assertFalse("the release's publish recovered it", files.marker.exists())
+        val after = SnapshotFixture.tokenOf(files.snapshot.readText())!!
+        assertTrue("a new token", before != after)
+        val deletion = trace.indexOf("P recovery: marker deleted")
+        assertTrue(deletion > trace.indexOfFirst { it.startsWith("P published") && it.endsWith("token new") })
+    }
+
+    @Test
+    fun anUnchangedRebuildKeepsTheTokenAndAChangedOneRotatesIt() {
+        coordinator.attach(engine)
+        coordinator.requestPublish("launch")
+        executor.runAll()
+        val first = SnapshotFixture.tokenOf(files.snapshot.readText())!!
+        coordinator.requestPublish("resume")
+        executor.runAll()
+        assertEquals("same session, date and Water version", first, SnapshotFixture.tokenOf(files.snapshot.readText()))
+        engine.answers += BuildResult.Built(day2)
+        coordinator.requestPublish("midnight")
+        executor.runAll()
+        val second = SnapshotFixture.tokenOf(files.snapshot.readText())!!
+        assertTrue("another generation date", first != second)
     }
 
     @Test
@@ -323,7 +353,7 @@ class WidgetCommandCoordinatorTest {
             assertTrue(built.await(5, TimeUnit.SECONDS))
             pool.submit { }.get(5, TimeUnit.SECONDS)
             pool.submit { }.get(5, TimeUnit.SECONDS)
-            assertArrayEquals(day1.toByteArray(), files.snapshot.readBytes())
+            assertEquals(day1, SnapshotFixture.untokenized(files.snapshot.readText()))
         } finally {
             pool.shutdownNow()
         }

@@ -109,7 +109,33 @@ and the [v1.3.0 release notes](docs/releases/v1.3.0.md).
     instead of guessing.
   - It stores a small file in the app's private storage, excluded from
     backups, and sends nothing anywhere.
-  - Logging Water from a widget is **not** implemented.
+- **Quick Hydration widget** (Android): today's Water count with a
+  **"+1 glass"** button that logs one glass without opening NextRep.
+  - *Add it:* **Widgets → NextRep → Quick Hydration**. It fits a 2×1 cell
+    and grows to the side. Tapping the card opens NextRep; only the button
+    logs a glass.
+  - *What a tap does:* exactly what Today's "+" does for Water: the same
+    XP, Minimum Day and Perfect Day rules. A tap counts at most once, and
+    only for the day, Arc and count the widget is showing. If anything
+    changed in between (you logged in the app, the day ended, the Arc was
+    restarted or restored), the tap is refused and nothing is written. No
+    sound, vibration or celebration plays from the home screen;
+    achievements appear the next time you open NextRep.
+  - *When it can't be sure:* if a glass may or may not have been saved
+    (for example, Android stopped NextRep mid-save), the widget hides
+    the button and says "Open NextRep to check today's Water" rather
+    than risk a second glass. Opening NextRep shows the stored count.
+  - *Quick taps:* taps faster than the widget can refresh count once: one
+    glass per update of the widget. There is no Undo on the widget; use
+    Today's "−". A tap from a closed app can take a few seconds to show.
+  - *Force-stop:* after **Force stop** in Android's settings, what a tap
+    does depends on the Android version: some versions ignore the button
+    until NextRep is opened again, others open NextRep in the background
+    and log the glass. Either way a tap never logs more than one glass.
+  - At large text sizes it shows a read-only card that opens NextRep
+    instead of shrinking the button. If you change the text size, the
+    widget adapts at its next update (opening NextRep updates it). It shows no habit names, Journal or
+    XP, sends nothing anywhere, and adds no permission.
 
 ## Download
 

@@ -57,16 +57,33 @@ internal sealed class StoreResult {
  * the new snapshot is what readers see, but its durability isn't
  * established, so the publication is reported as failed, never as done.
  *
- * It never touches the command marker.
+ * The command marker (13E3, § 5.3) is the coordinator's second file, and
+ * this is its only writer too: [writeMarker] makes it durable the same
+ * way before a command's `BEGIN`, and [deleteMarker] removes it after a
+ * recovery publish. Publishing and invalidating never touch it.
  */
-internal class AtomicSnapshotStore(private val files: WidgetFiles, private val ops: FileOps) {
+internal class AtomicSnapshotStore(val files: WidgetFiles, private val ops: FileOps) {
     private val temporary get() = File(files.dir, TEMPORARY)
+    private val markerTemporary get() = File(files.dir, MARKER_TEMPORARY)
 
-    fun publish(bytes: ByteArray): StoreResult {
+    fun publish(bytes: ByteArray): StoreResult = replace(files.snapshot, temporary, bytes)
+
+    /**
+     * Writes the command marker: a temporary file written and `fsync`ed,
+     * renamed over `command.json`, then the directory `fsync`ed. Done only
+     * when all of that is established; a [StoreResult.Failed] at
+     * [StoreStage.DIRECTORY_SYNC] means the marker exists but isn't proven
+     * durable, so the command must not begin its transaction.
+     */
+    fun writeMarker(bytes: ByteArray): StoreResult = replace(files.marker, markerTemporary, bytes)
+
+    /** Deletes the marker. Done only when it is established to be gone and the directory is synced. */
+    fun deleteMarker(): StoreResult = remove(files.marker, markerTemporary)
+
+    private fun replace(target: File, tmp: File, bytes: ByteArray): StoreResult {
         if (!files.dir.isDirectory && !files.dir.mkdirs() && !files.dir.isDirectory) {
             return StoreResult.Failed(StoreStage.DIRECTORY, "could not create the widgets directory")
         }
-        val tmp = temporary
         try {
             ops.writeAndSync(tmp, bytes)
         } catch (e: IOException) {
@@ -74,7 +91,7 @@ internal class AtomicSnapshotStore(private val files: WidgetFiles, private val o
             return StoreResult.Failed(StoreStage.WRITE, e.javaClass.simpleName)
         }
         val renamed = try {
-            ops.rename(tmp, files.snapshot)
+            ops.rename(tmp, target)
         } catch (e: SecurityException) {
             false
         }
@@ -90,21 +107,15 @@ internal class AtomicSnapshotStore(private val files: WidgetFiles, private val o
         }
     }
 
-    /**
-     * Deletes the snapshot (and any temporary file), never the marker.
-     * Done only when the file is established to be gone and the
-     * directory is synced.
-     */
-    fun invalidate(): StoreResult {
-        discard(temporary)
-        val snapshot = files.snapshot
-        if (snapshot.exists()) {
+    private fun remove(target: File, tmp: File): StoreResult {
+        discard(tmp)
+        if (target.exists()) {
             val deleted = try {
-                ops.delete(snapshot)
+                ops.delete(target)
             } catch (e: SecurityException) {
                 false
             }
-            if (!deleted || snapshot.exists()) return StoreResult.Failed(StoreStage.DELETE, "delete failed")
+            if (!deleted || target.exists()) return StoreResult.Failed(StoreStage.DELETE, "delete failed")
         }
         if (!files.dir.isDirectory) return StoreResult.Done
         return try {
@@ -114,6 +125,13 @@ internal class AtomicSnapshotStore(private val files: WidgetFiles, private val o
             StoreResult.Failed(StoreStage.DIRECTORY_SYNC, e.javaClass.simpleName)
         }
     }
+
+    /**
+     * Deletes the snapshot (and any temporary file), never the marker.
+     * Done only when the file is established to be gone and the
+     * directory is synced.
+     */
+    fun invalidate(): StoreResult = remove(files.snapshot, temporary)
 
     private fun discard(file: File) {
         try {
@@ -125,5 +143,6 @@ internal class AtomicSnapshotStore(private val files: WidgetFiles, private val o
 
     companion object {
         const val TEMPORARY = "snapshot.json.tmp"
+        const val MARKER_TEMPORARY = "command.json.tmp"
     }
 }

@@ -18,6 +18,60 @@ internal object StrictJson {
 
     class Malformed(message: String) : Exception(message)
 
+    /**
+     * Writes a value of the shapes [parse] returns (13E3: the coordinator
+     * sets the render token on a parsed snapshot and writes it back). Keys
+     * keep their order; strings are escaped as JSON requires. Anything
+     * else throws [IllegalArgumentException].
+     */
+    fun write(value: Any?): String = StringBuilder().also { write(value, it) }.toString()
+
+    private fun write(value: Any?, out: StringBuilder) {
+        when (value) {
+            null -> out.append("null")
+            is Boolean -> out.append(value)
+            is Long -> out.append(value)
+            is Int -> out.append(value)
+            is String -> {
+                out.append('"')
+                for (c in value) {
+                    when {
+                        c == '"' -> out.append("\\\"")
+                        c == '\\' -> out.append("\\\\")
+                        c == '\n' -> out.append("\\n")
+                        c == '\r' -> out.append("\\r")
+                        c == '\t' -> out.append("\\t")
+                        c < ' ' -> out.append("\\u%04x".format(c.code))
+                        else -> out.append(c)
+                    }
+                }
+                out.append('"')
+            }
+            is List<*> -> {
+                out.append('[')
+                value.forEachIndexed { i, item ->
+                    if (i > 0) out.append(',')
+                    write(item, out)
+                }
+                out.append(']')
+            }
+            is Map<*, *> -> {
+                out.append('{')
+                var first = true
+                for ((k, v) in value) {
+                    require(k is String) { "object keys are strings" }
+                    if (!first) out.append(',')
+                    first = false
+                    write(k, out)
+                    out.append(':')
+                    write(v, out)
+                }
+                out.append('}')
+            }
+            else -> throw IllegalArgumentException("not a JSON value: ${value.javaClass.simpleName}")
+        }
+    }
+
     /** Objects are `Map<String, Any?>` (key order kept), arrays `List<Any?>`, integers `Long`. */
     fun parse(text: String): Any? {
         val reader = Reader(text)

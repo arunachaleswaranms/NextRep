@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A drop, in frost cyan. Decorative: never announced. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF3DE0FF"
+        android:pathData="M12,2.5 C12,2.5 5,10.6 5,15 A7,7 0 0,0 19,15 C19,10.6 12,2.5 12,2.5 Z" />
+</vector>

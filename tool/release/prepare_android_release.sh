@@ -141,12 +141,15 @@ verify_apk() {
   for kept in 'androidx.work.impl.WorkDatabase_Impl <init>()' \
     'com.nextrep.nextrep.focusguard.FocusGuardWorker <init>(android.content.Context,androidx.work.WorkerParameters)' \
     'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider <init>()' \
-    'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()'; do
+    'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()' \
+    'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider <init>()' \
+    'com.nextrep.nextrep.widget.WidgetActionReceiver <init>()'; do
     grep -qF "$kept" <<<"$dex" || fail "$apk lost $kept to shrinking"
   done
 
-  # Exactly 20 components, the exported allowlist, and the read-only Arc
-  # Progress widget (Phase 13E2), as CI checks them.
+  # Exactly 22 components, the exported allowlist, the seven permissions,
+  # both widget providers and Quick Hydration's action receiver (Phases
+  # 13E2 and 13E3), as CI checks them.
   dart run tool/release/android_component_audit.dart --aapt2 "$AAPT2" "$apk" ||
     fail "$apk failed the component and widget audit"
   return 0

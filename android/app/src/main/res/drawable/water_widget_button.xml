@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "+1 glass": WinterColors.accent, a pill set apart from the area that
+     opens NextRep. Its text is at least 7:1 against it, and the pill at
+     least 3:1 against the widget's surface. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/water_widget_button" />
+    <corners android:radius="24dp" />
+</shape>

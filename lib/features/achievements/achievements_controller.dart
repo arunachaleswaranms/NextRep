@@ -52,6 +52,13 @@ final achievementSyncProvider = Provider<AchievementSync>((ref) {
 /// An unlock removed by an earlier run and earned again for the same date
 /// (undo, then redo) is stored again but not celebrated a second time.
 ///
+/// One instance per app epoch (13E3 review F1). Under the shared engine a
+/// relaunch or a restore can start while an older instance's run is in
+/// progress. The services' reconciliations share one queue, so the two
+/// never interleave. A run whose instance's epoch has ended stops using its
+/// provider: it starts nothing new, and what it already stored is
+/// celebrated only if no restore replaced the data meanwhile.
+///
 /// The first successful run of an app session (and after a restore) is a
 /// catalog backfill over every started arc: achievements a newer catalog
 /// added are derived from history already lived. Only the active arc's new
@@ -79,7 +86,15 @@ final class AchievementSync {
   var _backfilled = false;
 
   Future<List<AchievementUnlock>> run() => _queue.run(() async {
+    // A run asked of an epoch that has ended: the current epoch's sync
+    // reconciles instead.
+    if (!_ref.mounted) return const <AchievementUnlock>[];
     try {
+      // Read now: these notifiers outlive the epoch, this provider doesn't.
+      final epoch = _ref.read(appEpochProvider.notifier);
+      final generation = epoch.dataGeneration;
+      final changed = _ref.read(achievementsChangedProvider.notifier);
+      final celebrations = _ref.read(celebrationQueueProvider.notifier);
       final service = _ref.read(achievementServiceProvider);
       final UnlockChanges changes;
       var stored = false;
@@ -91,18 +106,15 @@ final class AchievementSync {
         changes = backfill.celebratable;
         stored = backfill.historical.isNotEmpty;
       }
-      if (!changes.isEmpty || stored) {
-        _ref.read(achievementsChangedProvider.notifier).bump();
-      }
+      if (!changes.isEmpty || stored) changed.bump();
       _revoked.addAll([for (final u in changes.revoked) (u.key, u.unlockedOn)]);
       final celebrate = [
         for (final u in changes.unlocked)
           if (!_revoked.remove((u.key, u.unlockedOn))) u,
       ];
-      if (celebrate.isNotEmpty) {
-        _ref
-            .read(celebrationQueueProvider.notifier)
-            .add(AchievementCelebration(celebrate));
+      // After a restore, nothing derived from the replaced data is shown.
+      if (celebrate.isNotEmpty && epoch.dataGeneration == generation) {
+        celebrations.add(AchievementCelebration(celebrate));
       }
       return changes.unlocked;
     } catch (error, stackTrace) {

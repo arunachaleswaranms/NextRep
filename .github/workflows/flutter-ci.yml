@@ -218,6 +218,15 @@ jobs:
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
 
+      - name: Phase 13E3 tests (Quick Hydration widget - one-glass command in one transaction with eligibility, schema gate, command bridge, source boundaries, two-provider component audit)
+        run: >-
+          flutter test
+          test/domain/transactional_eligibility_test.dart
+          test/core/schema_gate_test.dart
+          test/app/widget_command_bridge_test.dart
+          test/app/arc_widget_boundary_test.dart
+          test/tool/android_component_audit_test.dart
+
       - name: All tests
         run: flutter test
 
@@ -332,18 +341,23 @@ jobs:
             'androidx.work.impl.WorkDatabase_Impl <init>()' \
             'com.nextrep.nextrep.focusguard.FocusGuardWorker <init>(android.content.Context,androidx.work.WorkerParameters)' \
             'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider <init>()' \
-            'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()'; do
+            'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()' \
+            'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider <init>()' \
+            'com.nextrep.nextrep.widget.WidgetActionReceiver <init>()'; do
             if ! grep -qF "$kept" dex.txt; then
               echo "::error::Release APK lost $kept to shrinking"
               exit 1
             fi
           done
 
-      # Phase 13E2: exactly 20 components, the unchanged exported allowlist,
-      # and one read-only widget provider (not exported, main process, the
-      # three system broadcasts only) whose info is home screen only,
-      # never polled and never configured. Rules: tool/release/
-      # android_component_audit.dart, tested in test/tool.
+      # Phases 13E2 and 13E3: exactly 22 components, the unchanged exported
+      # allowlist and seven permissions, and exactly two widget providers
+      # (not exported, main process; Arc Progress takes the three system
+      # broadcasts, Quick Hydration APPWIDGET_UPDATE only) whose infos are
+      # home screen only, never polled and never configured, plus Quick
+      # Hydration's action receiver: not exported, main process, no intent
+      # filter. Rules: tool/release/android_component_audit.dart, tested in
+      # test/tool.
       - name: Release component and widget audit
         run: |
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"

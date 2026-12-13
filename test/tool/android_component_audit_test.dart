@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/release/android_component_audit.dart';
 
-/// Phase 13E2: the APK component audit (CI and the release script) against
-/// real aapt2 dumps of a Phase 13E2 release build
+/// Phases 13E2 and 13E3: the APK component audit (CI and the release script)
+/// against real aapt2 dumps of a Phase 13E3 release build
 /// (test/fixtures/apk_audit), and against mutations of them: each rule
 /// must catch the change it exists for.
 void main() {
@@ -13,19 +13,22 @@ void main() {
       .readAsStringSync();
   final info = File('test/fixtures/apk_audit/widget_info.txt')
       .readAsStringSync();
+  final waterInfo = File('test/fixtures/apk_audit/water_widget_info.txt')
+      .readAsStringSync();
   final resources = File('test/fixtures/apk_audit/resources_excerpt.txt')
       .readAsStringSync();
 
   List<String> auditOf(String dump) => auditManifest(parseXmlTree(dump));
 
-  /// [manifest] with the widget receiver's block edited by [edit].
-  String editWidget(String Function(String block) edit) {
+  /// [manifest] with the block of receiver [name] edited by [edit].
+  String editReceiver(String name, String Function(String block) edit) {
     final lines = manifest.split('\n');
-    final start = lines.indexWhere(
-      (l) =>
-          l.contains('E: receiver') &&
-          lines[lines.indexOf(l) + 2].contains(widgetProvider),
-    );
+    final start = [
+      for (var i = 0; i < lines.length - 2; i++)
+        if (lines[i].contains('E: receiver') &&
+            lines.sublist(i + 1, i + 3).any((l) => l.contains('"$name"')))
+          i,
+    ].single;
     var end = start + 1;
     while (end < lines.length &&
         !RegExp(r'^          E: ').hasMatch(lines[end])) {
@@ -39,16 +42,30 @@ void main() {
     ].join('\n');
   }
 
-  test('the 13E2 release build passes', () {
+  String editWidget(String Function(String block) edit) =>
+      editReceiver(widgetProvider, edit);
+  String editWater(String Function(String block) edit) =>
+      editReceiver(waterProvider, edit);
+  String editAction(String Function(String block) edit) =>
+      editReceiver(actionReceiver, edit);
+
+  test('the 13E3 release build passes', () {
     expect(auditOf(manifest), isEmpty);
+    expect(expectedComponents, 22);
     expect(components(parseXmlTree(manifest)), hasLength(expectedComponents));
     expect(auditWidgetInfo(parseXmlTree(info)), isEmpty);
+    expect(auditWidgetInfo(parseXmlTree(waterInfo)), isEmpty);
   });
 
-  test('the widget info is found through the resource table', () {
-    final id = widgetInfoResource(parseXmlTree(manifest));
+  test('each widget info is found through the resource table', () {
+    final parsed = parseXmlTree(manifest);
+    final id = widgetInfoResource(parsed);
     expect(id, '@0x7f100000');
     expect(resourcePath(resources, id!), 'res/qu.xml');
+    final waterId = widgetInfoResource(parsed, waterProvider);
+    expect(waterId, '@0x7f100003');
+    expect(resourcePath(resources, waterId!), 'res/vI.xml');
+    expect(widgetInfoResource(parsed, actionReceiver), isNull);
     expect(resourcePath(resources, '@0x7f999999'), isNull);
   });
 
@@ -96,19 +113,19 @@ void main() {
       expect(auditOf(extra).single, contains('receives'));
     });
 
-    test('a second widget provider (an interactive receiver)', () {
-      final second = editWidget(
+    test('a third widget provider', () {
+      final third = editWidget(
         (b) =>
-            '$b\n${b.replaceAll('ArcProgressWidgetProvider', 'QuickHydrationWidgetProvider')}',
+            '$b\n${b.replaceAll('ArcProgressWidgetProvider', 'StreakWidgetProvider')}',
       );
-      final findings = auditOf(second);
+      final findings = auditOf(third);
       expect(
         findings,
-        contains(startsWith('Expected 20 components, found 21')),
+        contains(startsWith('Expected 22 components, found 23')),
       );
       expect(
         findings,
-        contains(startsWith('Expected exactly one widget provider')),
+        contains(startsWith('Expected exactly the widget providers')),
       );
       expect(findings, contains(startsWith('APPWIDGET_UPDATE is received by')));
     });
@@ -118,9 +135,145 @@ void main() {
       final findings = auditOf(removed);
       expect(
         findings,
-        contains(startsWith('Expected 20 components, found 19')),
+        contains(startsWith('Expected 22 components, found 21')),
       );
       expect(findings, contains('$widgetProvider is declared 0 times'));
+    });
+
+    test('a removed Quick Hydration provider or action receiver', () {
+      final noWater = auditOf(editWater((_) => ''));
+      expect(noWater, contains(startsWith('Expected 22 components, found 21')));
+      expect(noWater, contains('$waterProvider is declared 0 times'));
+      expect(
+        noWater,
+        contains(startsWith('Expected exactly the widget providers')),
+      );
+      final noAction = auditOf(editAction((_) => ''));
+      expect(
+        noAction,
+        contains(startsWith('Expected 22 components, found 21')),
+      );
+      expect(noAction, contains('$actionReceiver is declared 0 times'));
+    });
+
+    test('an exported Quick Hydration provider', () {
+      final mutated = editWater(
+        (b) => b.replaceFirst(
+          'exported(0x01010010)=false',
+          'exported(0x01010010)=true',
+        ),
+      );
+      expect(auditOf(mutated), [
+        'Exported component outside the allowlist: $waterProvider',
+        '$waterProvider must be android:exported="false"',
+      ]);
+    });
+
+    test('an exported action receiver', () {
+      final mutated = editAction(
+        (b) => b.replaceFirst(
+          'exported(0x01010010)=false',
+          'exported(0x01010010)=true',
+        ),
+      );
+      expect(auditOf(mutated), [
+        'Exported component outside the allowlist: $actionReceiver',
+        '$actionReceiver must be android:exported="false"',
+      ]);
+    });
+
+    const logAction =
+        '                  E: action (line=999)\n'
+        '                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.nextrep.nextrep.widget.action.LOG_GLASS" (Raw: "com.nextrep.nextrep.widget.action.LOG_GLASS")';
+
+    test('the "+1" action in the Quick Hydration provider\'s filter', () {
+      final mutated = editWater(
+        (b) => b.replaceFirst(
+          '"android.appwidget.action.APPWIDGET_UPDATE")',
+          '"android.appwidget.action.APPWIDGET_UPDATE")\n$logAction',
+        ),
+      );
+      expect(auditOf(mutated).single, contains('receives'));
+    });
+
+    test('Quick Hydration listening to time changes itself', () {
+      final mutated = editWater(
+        (b) => b.replaceFirst(
+          '"android.appwidget.action.APPWIDGET_UPDATE")',
+          '"android.appwidget.action.APPWIDGET_UPDATE")\n'
+              '                  E: action (line=998)\n'
+              '                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.TIME_SET" (Raw: "android.intent.action.TIME_SET")',
+        ),
+      );
+      expect(auditOf(mutated).single, contains('receives'));
+    });
+
+    test('an intent filter on the action receiver', () {
+      final mutated = editAction(
+        (b) =>
+            '$b\n'
+            '              E: intent-filter (line=997)\n'
+            '$logAction',
+      );
+      expect(auditOf(mutated), ['$actionReceiver must have no intent filter']);
+    });
+
+    test('the action receiver as a widget provider, or in another process', () {
+      final asProvider = editAction(
+        (b) =>
+            '$b\n'
+            '              E: meta-data (line=996)\n'
+            '                A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.appwidget.provider" (Raw: "android.appwidget.provider")\n'
+            '                A: http://schemas.android.com/apk/res/android:resource(0x01010025)=@0x7f100003',
+      );
+      final findings = auditOf(asProvider);
+      expect(
+        findings,
+        contains(startsWith('Expected exactly the widget providers')),
+      );
+      expect(findings, contains('$actionReceiver declares meta-data'));
+      final elsewhere = editAction(
+        (b) => b.replaceFirst(
+          'exported(0x01010010)=false',
+          'exported(0x01010010)=false\n'
+              '            A: http://schemas.android.com/apk/res/android:process(0x01010011)=":widget" (Raw: ":widget")',
+        ),
+      );
+      expect(auditOf(elsewhere).single, contains('main process'));
+    });
+
+    test('a permission on the action receiver', () {
+      final mutated = editAction(
+        (b) => b.replaceFirst(
+          'exported(0x01010010)=false',
+          'exported(0x01010010)=false\n'
+              '            A: http://schemas.android.com/apk/res/android:permission(0x01010006)="com.nextrep.nextrep.LOG" (Raw: "com.nextrep.nextrep.LOG")',
+        ),
+      );
+      expect(auditOf(mutated).single, contains('declares a permission'));
+    });
+
+    test('an added or a removed permission', () {
+      final added = manifest.replaceFirst(
+        '"android.permission.INTERNET" (Raw: "android.permission.INTERNET")',
+        '"android.permission.INTERNET" (Raw: "android.permission.INTERNET")\n'
+            '      E: uses-permission (line=995)\n'
+            '        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.SCHEDULE_EXACT_ALARM" (Raw: "android.permission.SCHEDULE_EXACT_ALARM")',
+      );
+      expect(auditOf(added), [
+        'Unexpected permission: android.permission.SCHEDULE_EXACT_ALARM',
+      ]);
+      final removed = manifest.replaceFirst(
+        '"android.permission.VIBRATE" (Raw: "android.permission.VIBRATE")',
+        '"android.permission.VIBRATION" (Raw: "android.permission.VIBRATION")',
+      );
+      expect(
+        auditOf(removed),
+        containsAll([
+          'Unexpected permission: android.permission.VIBRATION',
+          'Expected permission missing: android.permission.VIBRATE',
+        ]),
+      );
     });
 
     test('a newly exported library component', () {
@@ -148,6 +301,41 @@ void main() {
           'Allowlisted component no longer exported: '
           'com.nextrep.nextrep.MainActivity',
         ),
+      );
+    });
+
+    test('Quick Hydration\'s info: lock screen, polling, or a configuration', () {
+      String withAttr(String from, String to) =>
+          waterInfo.replaceFirst(from, to);
+      expect(
+        auditWidgetInfo(
+          parseXmlTree(
+            withAttr(
+              'widgetCategory(0x010103c4)=0x00000001',
+              'widgetCategory(0x010103c4)=0x00000002',
+            ),
+          ),
+        ).single,
+        contains('home_screen'),
+      );
+      expect(
+        auditWidgetInfo(
+          parseXmlTree(
+            withAttr(
+              'updatePeriodMillis(0x01010250)=0',
+              'updatePeriodMillis(0x01010250)=1800000',
+            ),
+          ),
+        ).single,
+        contains('updatePeriodMillis'),
+      );
+      expect(
+        auditWidgetInfo(
+          parseXmlTree(
+            '$waterInfo\n    A: http://schemas.android.com/apk/res/android:configure(0x0101024a)="com.nextrep.nextrep.Configure" (Raw: "com.nextrep.nextrep.Configure")',
+          ),
+        ).single,
+        contains('configuration'),
       );
     });
 

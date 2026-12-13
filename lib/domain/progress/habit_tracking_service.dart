@@ -9,6 +9,7 @@ import '../winter_arc/current_arc_service.dart';
 import '../winter_arc/winter_arc_repository.dart';
 import '../winter_arc/winter_arc_session.dart';
 import 'arc_history.dart';
+import 'commit_stage.dart';
 import 'day_mode.dart';
 import 'day_rules.dart';
 import 'day_summary.dart';
@@ -143,18 +144,39 @@ final class HabitTrackingService {
   /// clock-time habit (only today's record can change). Any action that
   /// doesn't suit the habit's type is rejected with
   /// [DomainRule.actionNotSupportedForHabitType].
+  ///
+  /// The arc and date checks run twice: before the commit, and again
+  /// inside its transaction (ANDROID_WIDGET_SPEC H8), so an arc closed,
+  /// restarted, restored or paused by another path in between, or a day
+  /// that changed in between, refuses the action with nothing written.
+  ///
+  /// [renderVersion] is given only by the Quick Hydration widget's "+1":
+  /// inside the transaction, [habitId]'s stored row for [date] must still
+  /// have that value and that `updated_at` second (no row ⇔ `0` / `0`),
+  /// or the action is refused with [DomainRule.staleRender] (H7). Today's
+  /// own taps carry none and count every tap, as before. [stage] records
+  /// how far the commit got (see [CommitStage]).
   Future<DayCommit<ProgressTransition>> perform({
     required String habitId,
     required HabitAction action,
     required LocalDate date,
     int? sessionId,
     NightTime? time,
+    RenderVersion? renderVersion,
+    CommitStage? stage,
   }) async {
     final session = await _trackableSession(date, sessionId: sessionId);
     final now = _clock.now();
     return _progress.commitDay(
       sessionId: session.id,
       date: date,
+      stage: stage,
+      guard: () async {
+        await _stillTrackable(session.id, date);
+        if (renderVersion != null) {
+          await _checkRenderVersion(session.id, habitId, date, renderVersion);
+        }
+      },
       build: (day) {
         if (day.habits.habit(habitId) == null) {
           throw DomainFailure(DomainRule.habitNotFound, 'No habit "$habitId"');
@@ -204,6 +226,7 @@ final class HabitTrackingService {
     return _progress.commitDay(
       sessionId: session.id,
       date: date,
+      guard: () => _stillTrackable(session.id, date),
       build: (day) {
         if (day.mode == DayMode.minimum) {
           return (DayRules.settle(day, const DayChange(), now: now), false);
@@ -238,6 +261,7 @@ final class HabitTrackingService {
     return _progress.commitDay(
       sessionId: session.id,
       date: date,
+      guard: () => _stillTrackable(session.id, date),
       build: (day) {
         if (day.mode != DayMode.minimum) {
           return (DayRules.settle(day, const DayChange(), now: now), false);
@@ -300,6 +324,7 @@ final class HabitTrackingService {
     return _progress.commitDay(
       sessionId: session.id,
       date: date,
+      guard: () => _stillTrackable(session.id, date),
       build: (day) {
         final habits = day.habits;
         final habit = habits.habit(habitId);
@@ -365,6 +390,42 @@ final class HabitTrackingService {
     if (session.isFrozenOn(date)) return null;
     final next = date.addDays(1);
     return session.hasChallengeDayOnOrAfter(next) ? next : null;
+  }
+
+  /// H8: [_trackableSession]'s checks again, run by [ProgressRepository.commitDay]
+  /// inside its transaction, so they see the state the commit builds on:
+  /// arc [sessionId] is still the active arc, [date] is still the clock's
+  /// local date (read now, before any write) and a participating date.
+  /// Throws the same [DomainFailure]s; nothing has been written when it
+  /// does.
+  Future<void> _stillTrackable(int sessionId, LocalDate date) async {
+    await _trackableSession(date, sessionId: sessionId);
+  }
+
+  /// H7, inside the transaction: [habitId]'s stored row for [date] must
+  /// still have [expected]'s value and `updated_at` second. No row reads
+  /// as `0` / `0`. A staleness check only, never a command identity.
+  Future<void> _checkRenderVersion(
+    int sessionId,
+    String habitId,
+    LocalDate date,
+    RenderVersion expected,
+  ) async {
+    final rows = await _progress.progressOn(sessionId, date);
+    final row = rows.where((p) => p.habitId == habitId).firstOrNull;
+    final updatedAt = row == null
+        ? null
+        : await _progress.progressUpdatedAt(sessionId, habitId, date);
+    final stored = RenderVersion(
+      value: row?.currentValue ?? 0,
+      stamp: updatedAt == null ? 0 : updatedAt.millisecondsSinceEpoch ~/ 1000,
+    );
+    if (stored != expected) {
+      throw const DomainFailure(
+        DomainRule.staleRender,
+        'The stored value changed after the render',
+      );
+    }
   }
 
   /// The active session, provided [date] is today and one of its

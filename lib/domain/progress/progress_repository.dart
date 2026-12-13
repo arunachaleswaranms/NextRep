@@ -1,11 +1,18 @@
 import '../../core/time/local_date.dart';
 import 'arc_history.dart';
+import 'commit_stage.dart';
 import 'daily_habit_progress.dart';
 import 'day_rules.dart';
 
 /// Computes the settlement for a day from its freshly read state, plus a
 /// value to hand back to the caller.
 typedef DayCommitBuilder<T> = (DaySettlement, T) Function(DayContext context);
+
+/// Checks run **inside** a commit's transaction, before the day is read
+/// (ANDROID_WIDGET_SPEC H8). Reads made through the repositories while it
+/// runs belong to the same transaction. It throws to refuse; nothing has
+/// been written when it does.
+typedef DayCommitGuard = Future<void> Function();
 
 /// The persisted result of [ProgressRepository.commitDay].
 final class DayCommit<T> {
@@ -41,10 +48,21 @@ abstract interface class ProgressRepository {
   /// previous one.
   ///
   /// If [build] throws, nothing is written and the error propagates.
+  ///
+  /// [guard], when given, runs first inside the same transaction: it
+  /// re-establishes eligibility against the state this commit will build
+  /// on, so nothing committed by another path since an earlier check can
+  /// let a stale action write (H8). If it throws, nothing is written.
+  ///
+  /// [stage], when given, records how far the commit got
+  /// ([CommitStage.markFirstWrite] immediately before the first write
+  /// statement, [CommitStage.markBodyCompleted] before `COMMIT`).
   Future<DayCommit<T>> commitDay<T>({
     required int sessionId,
     required LocalDate date,
     required DayCommitBuilder<T> build,
+    DayCommitGuard? guard,
+    CommitStage? stage,
   });
 
   /// Progress rows recorded for [date]. Habits with no row have no progress.

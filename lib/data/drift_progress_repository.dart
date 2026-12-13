@@ -5,6 +5,7 @@ import '../core/time/clock.dart';
 import '../core/time/local_date.dart';
 import '../domain/habit/habit_config.dart';
 import '../domain/progress/arc_history.dart';
+import '../domain/progress/commit_stage.dart';
 import '../domain/progress/daily_habit_progress.dart';
 import '../domain/progress/day_mode.dart';
 import '../domain/progress/day_rules.dart';
@@ -58,15 +59,21 @@ final class DriftProgressRepository implements ProgressRepository {
     required int sessionId,
     required LocalDate date,
     required DayCommitBuilder<T> build,
+    DayCommitGuard? guard,
+    CommitStage? stage,
   }) => guardPersistence(
     'commit $date',
     // Drift runs transactions on one connection one at a time, so the
     // read-modify-write below cannot interleave with another commit.
     () => _db.transaction(() async {
+      // H8: eligibility again, against the state this commit builds on.
+      // Its reads run in this transaction (drift routes them by zone).
+      if (guard != null) await guard();
       final context = await _dayContext(sessionId, date);
       final xpBefore = await _totalXp(sessionId);
       final (settlement, value) = build(context);
       if (!settlement.hasWrites) {
+        stage?.markBodyCompleted();
         return DayCommit(
           value: value,
           settlement: settlement,
@@ -74,12 +81,17 @@ final class DriftProgressRepository implements ProgressRepository {
           xpAfter: xpBefore,
         );
       }
+      // Immediately before the first write statement: from here on an
+      // error can't prove that nothing was written.
+      stage?.markFirstWrite();
       await _apply(sessionId, settlement);
+      final xpAfter = await _totalXp(sessionId);
+      stage?.markBodyCompleted();
       return DayCommit(
         value: value,
         settlement: settlement,
         xpBefore: xpBefore,
-        xpAfter: await _totalXp(sessionId),
+        xpAfter: xpAfter,
       );
     }),
   );

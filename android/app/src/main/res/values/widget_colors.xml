@@ -23,4 +23,8 @@
     <color name="arc_widget_badge">#FFCFE3FF</color>
     <!-- The static ridge behind the large layout. -->
     <color name="arc_widget_ridge">#FF15274A</color>
+    <!-- Quick Hydration (13E3): the "+1 glass" pill, WinterColors.accent,
+         and its text, the deepest surface tone. -->
+    <color name="water_widget_button">#FF6FB0FF</color>
+    <color name="water_widget_button_text">#FF0B1428</color>
 </resources>

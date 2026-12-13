@@ -36,6 +36,11 @@ enum DomainRule {
   lastEnabledHabit,
   dayAlreadyPerfect,
 
+  /// A Quick Hydration widget "+1" was made on a render older than the
+  /// stored Water value (ANDROID_WIDGET_SPEC H7). Only the widget's
+  /// command carries a render version; Today never does.
+  staleRender,
+
   /// The arc is over and read-only.
   arcCompleted,
 

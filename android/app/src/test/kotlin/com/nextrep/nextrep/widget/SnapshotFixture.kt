@@ -7,6 +7,15 @@ import java.time.LocalDate
  * (lib/features/arc_widget/arc_widget_snapshot.dart). No real data.
  */
 internal object SnapshotFixture {
+    private val TOKEN_FIELD = Regex("\"renderToken\":\"[A-Za-z0-9_-]{22}\"")
+
+    /** A published file with its render token (13E3) put back to null: Dart's JSON exactly as built. */
+    fun untokenized(text: String): String = text.replace(TOKEN_FIELD, "\"renderToken\":null")
+
+    /** The render token a published file carries, or null. */
+    fun tokenOf(text: String): String? =
+        TOKEN_FIELD.find(text)?.value?.substringAfter(":")?.trim('"')
+
     val GENERATED: LocalDate = LocalDate.of(2026, 12, 8)
 
     data class DaySpec(
@@ -37,8 +46,10 @@ internal object SnapshotFixture {
         renderToken: String? = null,
         blocked: String? = null,
         format: Int = 1,
+        waterValue: Int = 3,
+        waterStamp: Long = 1765180800,
     ): String {
-        val dayJson = days.mapIndexed { i, (date, d) -> day(date, d, firstEntry = i == 0) }
+        val dayJson = days.mapIndexed { i, (date, d) -> day(date, d, firstEntry = i == 0, waterValue, waterStamp) }
         return buildString {
             append("{\"format\":").append(format)
             append(",\"generatedOn\":\"").append(generated).append('"')
@@ -50,10 +61,11 @@ internal object SnapshotFixture {
         }
     }
 
-    fun day(date: LocalDate, d: DaySpec, firstEntry: Boolean): String {
+    fun day(date: LocalDate, d: DaySpec, firstEntry: Boolean, waterValue: Int = 3, waterStamp: Long = 1765180800): String {
         val counted = d.counts && d.state == "inProgress"
         val water = if (counted && d.water) {
-            "{\"value\":3,\"target\":8,\"unit\":\"glasses\",\"reached\":false,\"stamp\":${if (firstEntry) "1765180800" else "null"}}"
+            val value = if (firstEntry) waterValue else 3
+            "{\"value\":$value,\"target\":8,\"unit\":\"glasses\",\"reached\":${value >= 8},\"stamp\":${if (firstEntry) "$waterStamp" else "null"}}"
         } else {
             "null"
         }
