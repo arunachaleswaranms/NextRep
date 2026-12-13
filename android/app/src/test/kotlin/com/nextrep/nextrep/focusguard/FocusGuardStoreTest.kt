@@ -11,19 +11,19 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-/** The worker's SQL against a real SQLite file with Drift's v7 tables. */
+/** The worker's SQL against a real SQLite file with Drift's v8 tables. */
 class FocusGuardStoreTest {
     private val apps = listOf("org.example.alpha", "org.example.beta")
     private val db = DriftFixture.create()
 
     @Test
-    fun readsTheSchemaVersion() = assertEquals(7L, db.withStore { it.schemaVersion() })
+    fun readsTheSchemaVersion() = assertEquals(8L, db.withStore { it.schemaVersion() })
 
     @Test
-    fun theGateAcceptsExactlySchema7() {
-        assertEquals(7L, FocusGuardStore.SCHEMA_VERSION)
-        assertTrue(FocusGuardStore.supportsSchema(7L))
-        for (version in listOf(0L, 5L, 6L, 8L, 9L, 70L, -1L)) {
+    fun theGateAcceptsExactlySchema8() {
+        assertEquals(8L, FocusGuardStore.SCHEMA_VERSION)
+        assertTrue(FocusGuardStore.supportsSchema(8L))
+        for (version in listOf(0L, 5L, 6L, 7L, 9L, 80L, -1L)) {
             assertFalse("schema $version", FocusGuardStore.supportsSchema(version))
         }
         assertTrue(db.withStore { it.hasSupportedSchema() })
@@ -40,14 +40,26 @@ class FocusGuardStoreTest {
     }
 
     @Test
-    fun aNewerSchemaIsLeftAlone() {
-        val v8 = DriftFixture.create(userVersion = 8L)
-        v8.save(enabled = true, budget = 60, packages = apps)
-        assertFalse(v8.withStore { it.hasSupportedSchema() })
+    fun aSchema7DatabaseIsLeftAlone() {
+        // v1.3's schema, after the update to v1.4 and before the app's first
+        // launch has migrated the file (Weekly Focus, schema v8): the worker
+        // reads nothing from it and claims nothing, as for v6 in v1.3.
+        val v7 = DriftFixture.create(userVersion = 7L)
+        v7.save(enabled = true, budget = 60, packages = apps)
+        assertEquals(7L, v7.withStore { it.schemaVersion() })
+        assertFalse(v7.withStore { it.hasSupportedSchema() })
+        assertNull(v7.lastNudgedOn())
     }
 
     @Test
-    fun schema7ReadsAndClaimsAsBefore() {
+    fun aNewerSchemaIsLeftAlone() {
+        val v9 = DriftFixture.create(userVersion = 9L)
+        v9.save(enabled = true, budget = 60, packages = apps)
+        assertFalse(v9.withStore { it.hasSupportedSchema() })
+    }
+
+    @Test
+    fun schema8ReadsAndClaimsAsBefore() {
         db.save(enabled = true, budget = 30, packages = apps)
         assertTrue(db.withStore { it.hasSupportedSchema() })
         assertEquals(FocusGuardConfig(true, 30, null, apps), db.withStore { it.load() })

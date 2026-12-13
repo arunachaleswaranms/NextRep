@@ -7,9 +7,9 @@ import java.sql.Types
 
 /**
  * A SQLite file with Focus Guard's tables exactly as Drift creates them at
- * schema v7 (`SELECT sql FROM sqlite_master`, captured from AppDatabase; the
+ * schema v8 (`SELECT sql FROM sqlite_master`, captured from AppDatabase; the
  * two tables are unchanged since v6), and Drift's value representation.
- * [userVersion] is Drift's `PRAGMA user_version`: schema 7 by default, or
+ * [userVersion] is Drift's `PRAGMA user_version`: schema 8 by default, or
  * another version to check the native gate. Synthetic package names only.
  */
 class DriftFixture(val file: File, private val userVersion: Long = FocusGuardStore.SCHEMA_VERSION) {

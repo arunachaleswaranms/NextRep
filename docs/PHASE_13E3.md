@@ -1,6 +1,6 @@
 # Phase 13E3 — Interactive Quick Hydration widget (v1.4.0)
 
-**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); final review concern F1-R disproven, no production change (§ 28); Gate 13E3 APPROVED by the owner for development (§ 29); PR #40 open and unmerged.** Branch `phase/13e3-v1.4-quick-hydration-widget`,
+**Status: qualified on emulators; independent review corrections F1–F5 and R-W6 done (§ 27); final review concern F1-R disproven, no production change (§ 28); Gate 13E3 APPROVED by the owner for development (§ 29); PR #40 squash-merged as `643f9cc` on 13 Dec 2026, post-merge CI green (§ 30).** Branch `phase/13e3-v1.4-quick-hydration-widget`,
 worktree `~/labs/NextRep-13E3`, created from verified `origin/main`
 `576a3eb`. Nothing here is a release, a signing or a physical-device
 authorization. The governing contract is
@@ -1719,3 +1719,35 @@ it.
 
 v1.3.0 stays the published release. This record is documentation only: the
 implementation at `78523ea` is unchanged.
+
+## 30. Merge record (PR #40)
+
+Recorded in Phase 13F's first commit (documentation only), from the
+repository and GitHub as verified on 13 December 2026.
+
+| Item | Record |
+|---|---|
+| Owner approval | "Phase 13E3 independent repository verification completed. Approved for merge" (13 Dec 2026), with the stale `main` reference in PROJECT_STATE.md corrected first |
+| Correction before the merge | `68f52ea` (documentation only): PROJECT_STATE.md's `## Repo` line named `576a3eb` as Phase 13E2's merge with its final PR-head and post-merge CI runs |
+| PR | #40, "Phase 13E3: Interactive Quick Hydration Widget", **squash-merged** 13 December 2026 05:19:28 UTC through the protected `main` (ruleset "Protect main": PR required, "Format, analyze and test" required; no bypass) |
+| Merge commit on `main` | `643f9ccee0028dc921c54c39f0228177713c97ca`, single parent `576a3eb` |
+| PR head at merge | `68f52eaf07f4d9eb76ef1dfc0462e724e8b8eb66` (the merge was pinned to it with `--match-head-commit`) |
+| Final PR-head CI | [49068049140](https://github.com/arunachaleswaranms/NextRep/actions/runs/49068049140) on `68f52ea`: "Format, analyze and test" and "Android builds and permission audit" both success |
+| Post-merge CI | [49071039025](https://github.com/arunachaleswaranms/NextRep/actions/runs/49071039025) on `643f9cc` (push): "Format, analyze and test" and "Android builds and permission audit" both success |
+| Merged-tree integrity | `643f9cc^{tree}` = `68f52ea^{tree}` = `9c8c7d35…`; `git diff 68f52ea 643f9cc` empty; `576a3eb..643f9cc`: 91 files |
+| Authorization | **Phase 13F** (Weekly Focus persistence) authorized by the owner after successful post-merge verification, strictly within the approved specification |
+
+**What carries forward unchanged.** R-W6 stays open for final
+reconsideration at Gate 13I (E3-G7). Every outstanding physical-device and
+release-stage requirement of § 29 is retained, not run and not waived by
+the merge:
+- physical-device qualification (13H), including the OxygenOS lock screen
+  and hub (Q13);
+- accessibility on physical devices, including TalkBack;
+- privacy checks;
+- minified fault injection;
+- the signed upgrade rehearsal (13I);
+- every stage-R column of § 21 and § 22.
+
+The merge is not a release, a signing, a version bump or a physical-device
+authorization. v1.3.0 stays the published release.

@@ -69,11 +69,16 @@ const _instants = [
   ('achievement_unlocks', 'unlocked_at', 'session_id'),
   ('daily_reflections', 'created_at', 'session_id'),
   ('daily_reflections', 'updated_at', 'session_id'),
+  // Configuration, not activity (WF-6), so never in `_activity`; its
+  // `changed_at` is still evidence, for chosen and cleared rows alike
+  // (WEEKLY_FOCUS_SPEC WF-7 c, schema v8).
+  ('weekly_focus', 'changed_at', 'session_id'),
 ];
 
 /// The latest instant at which anything of session [sessionId] was
 /// written (its creation and start, a freeze request or resume, a habit,
-/// a goal revision, progress, a day mode, XP, an unlock, a reflection), or
+/// a goal revision, progress, a day mode, XP, an unlock, a reflection, a
+/// weekly focus choice or clear), or
 /// null. A clock reading earlier than this proves the device clock moved
 /// back after that write. Read-only; inside a transaction it reads that
 /// transaction's view. App-level tables (reminders, Focus Guard, sound

@@ -42,13 +42,16 @@ Uint8List _mutate(Uint8List bytes, void Function(Json json) change) {
 }
 
 /// A format-4 export as a v1.2 (format 3) writer would have produced it.
-Uint8List _asFormat3(Uint8List v4) => _mutate(v4, (json) {
+/// The app's export (format 5 since Phase 13F) as format 3. Its focus
+/// lists are empty here (a setup has none).
+Uint8List _asFormat3(Uint8List v5) => _mutate(v5, (json) {
   json['formatVersion'] = 3;
   (json['data'] as Json).remove('feedback');
   for (final arc in (json['data'] as Json)['arcs'] as List) {
     (arc as Json)
       ..remove('closedOn')
-      ..remove('freezes');
+      ..remove('freezes')
+      ..remove('focus');
   }
 });
 
@@ -295,7 +298,7 @@ void main() {
     });
   });
 
-  group('backup (S7): format 4 out, formats 1–4 in', () {
+  group('backup (S7): format 5 out, formats 1–5 in', () {
     TestApp fresh(DateTime now) {
       final app = TestApp(
         memoryDatabase(),
@@ -357,7 +360,7 @@ void main() {
       final expected = await _setupState(source);
       final bytes = (await source.backup.export()).bytes;
       expect(_json(bytes)['formatVersion'], BackupFormat.formatVersion);
-      expect(BackupFormat.formatVersion, 4);
+      expect(BackupFormat.formatVersion, 5);
 
       final target = await restored(bytes);
       expect(await _setupState(target), expected);

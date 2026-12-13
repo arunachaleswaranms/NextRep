@@ -13,9 +13,10 @@ import '../support/reconciliation.dart';
 import '../support/review_db.dart';
 
 /// Phase 12H migration hardening (brief § 6): the **whole** chain
-/// v1 → v2 → v3 → v4 → v5 → v6 → v7 (and v3 → … → v7) on populated
-/// historical databases, with every row of every table that existed before
-/// compared value by value afterwards.
+/// v1 → v2 → v3 → v4 → v5 → v6 → v7 → v8 (and v3 → … → v8; extended to v8
+/// by Phase 13F, Weekly Focus) on populated historical databases, with
+/// every row of every table that existed before compared value by value
+/// afterwards.
 ///
 /// Earlier phases compared every row only from v4, v5 and v6 onwards
 /// (`migration_v5_test`, `migration_v6_test`, `migration_v7_test`); the
@@ -29,16 +30,16 @@ import '../support/review_db.dart';
 ///   catalogue backfill, `arc_kind = rolling92`, `participation_start_date
 ///   = start_date` for started Arcs, null in setup, `closed_on` null);
 /// * every table added on the way is empty (no `arc_freezes`, no
-///   `feedback_preferences` row, which reads as the approved defaults);
-/// * `PRAGMA user_version` is exactly 7 (Focus Guard's native gate reads
-///   it), the schema equals the committed v7 snapshot, and SQLite reports
+///   `feedback_preferences` row, which reads as the approved defaults, no
+///   `weekly_focus` row);
+/// * `PRAGMA user_version` is exactly 8 (Focus Guard's native gate reads
+///   it), the schema equals the committed v8 snapshot, and SQLite reports
 ///   no integrity or foreign-key problem;
 /// * the migrated Arc reconciles on every screen, and reading writes
 ///   nothing.
 ///
-/// The direct v6 → v7 fixture upgrade with every v6 row compared is
-/// `migration_v7_test` ("every v6 row survives…", PRAGMA checks). All data
-/// is synthetic.
+/// The direct v6 → v7 and v7 → v8 fixture upgrades with every row compared
+/// are `migration_v7_test` and `migration_v8_test`. All data is synthetic.
 
 int _ts(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
 
@@ -85,9 +86,9 @@ void _expectPreserved(
   }
 }
 
-Future<void> _expectHealthyV7(AppDatabase db, {required String why}) async {
+Future<void> _expectHealthyV8(AppDatabase db, {required String why}) async {
   final version = await db.customSelect('PRAGMA user_version').getSingle();
-  expect(version.data.values.single, 7, reason: '$why: user_version');
+  expect(version.data.values.single, 8, reason: '$why: user_version');
   final integrity = await db.customSelect('PRAGMA integrity_check').get();
   expect(integrity.single.data.values.single, 'ok', reason: why);
   expect(
@@ -299,6 +300,7 @@ const _addedSinceV1 = [
   'focus_guard_selected_apps',
   'arc_freezes',
   'feedback_preferences',
+  'weekly_focus',
 ];
 
 void main() {
@@ -308,7 +310,7 @@ void main() {
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
   for (final status in ['active', 'setup']) {
-    test('v1 → v7 with a Phase 1 $status Arc: every v1 row and value kept, '
+    test('v1 → v8 with a Phase 1 $status Arc: every v1 row and value kept, '
         'only the documented additions', () async {
       final schema = await verifier.schemaAt(1);
       _seedV1(schema.rawDatabase, status: status);
@@ -321,7 +323,7 @@ void main() {
       });
       final db = AppDatabase(schema.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 8);
       final after = await snapshotAll(db);
 
       // Every v1 row, every v1 column; xp may gain only Perfect Day bonuses.
@@ -362,7 +364,7 @@ void main() {
       for (final table in _addedSinceV1) {
         expect(after[table], isEmpty, reason: '$table is empty');
       }
-      await _expectHealthyV7(db, why: 'v1 $status');
+      await _expectHealthyV8(db, why: 'v1 $status');
       expect(
         await DriftFeedbackPreferencesRepository(db).load(),
         FeedbackPreferences.defaults,
@@ -395,14 +397,14 @@ void main() {
     });
   }
 
-  test('v3 → v7 with a completed Phase 3 Arc (revisions, a Minimum Day, '
+  test('v3 → v8 with a completed Phase 3 Arc (revisions, a Minimum Day, '
       'unlocks): every v3 row and value kept, nothing added', () async {
     final schema = await verifier.schemaAt(3);
     _seedV3(schema.rawDatabase);
     final before = _rawSnapshot(schema.rawDatabase);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 7);
+    await verifier.migrateAndValidate(db, 8);
     final after = await snapshotAll(db);
     _expectPreserved(before, after);
     final session = after['winter_arc_sessions']!.single;
@@ -416,10 +418,11 @@ void main() {
       'focus_guard_selected_apps',
       'arc_freezes',
       'feedback_preferences',
+      'weekly_focus',
     ]) {
       expect(after[table], isEmpty, reason: '$table is empty');
     }
-    await _expectHealthyV7(db, why: 'v3 completed');
+    await _expectHealthyV8(db, why: 'v3 completed');
     final app = TestApp(db, FakeClock(DateTime(2026, 11, 1, 9)));
     final f = await expectArcReconciles(app, 1, context: 'v3 completed');
     expect(f.status, WinterArcStatus.completed);

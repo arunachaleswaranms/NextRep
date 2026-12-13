@@ -381,9 +381,9 @@ final class DriftWinterArcRepository implements WinterArcRepository {
               'Session $id is ${row.status.name}, not ${expected.name}',
             );
           }
-          // Habits, freezes, modes, XP, unlocks and reflections reference
-          // the session, and progress and revisions reference its habits,
-          // all with ON DELETE CASCADE.
+          // Habits, freezes, modes, XP, unlocks, reflections and weekly
+          // focus reference the session, and progress and revisions
+          // reference its habits, all with ON DELETE CASCADE.
           await (_db.delete(
             _db.winterArcSessions,
           )..where((s) => s.id.equals(id))).go();
@@ -396,6 +396,7 @@ final class DriftWinterArcRepository implements WinterArcRepository {
             'xp_transactions',
             'achievement_unlocks',
             'daily_reflections',
+            'weekly_focus',
           ]) {
             final left = await _db
                 .customSelect(

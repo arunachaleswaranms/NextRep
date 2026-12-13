@@ -82,13 +82,14 @@ void main() {
       expect(gradle, isNot(contains('applicationIdSuffix')));
     });
 
-    // Phase 12E1 (v1.3 foundation) moved these on from v1.2.0's v6 / 3.
-    test('schema is v7; backups write format 4 and read 1, 2, 3 and 4', () {
+    // Phase 12E1 (v1.3 foundation) moved these on from v1.2.0's v6 / 3,
+    // and Phase 13F (v1.4 Weekly Focus) to v8 / 5.
+    test('schema is v8; backups write format 5 and read 1 to 5', () {
       final db = memoryDatabase();
       addTearDown(db.close);
-      expect(db.schemaVersion, 7);
-      expect(BackupFormat.formatVersion, 4);
-      expect(BackupFormat.readableVersions, {1, 2, 3, 4});
+      expect(db.schemaVersion, 8);
+      expect(BackupFormat.formatVersion, 5);
+      expect(BackupFormat.readableVersions, {1, 2, 3, 4, 5});
     });
 
     test('v1.1.0 is older than v1.2.0', () {

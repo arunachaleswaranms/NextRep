@@ -23,7 +23,7 @@ import java.io.File
  * with NO_LOCALIZED_COLLATORS (no `android_metadata` table is added) and an
  * explicit rollback journal, Drift's own mode (no compatibility WAL). The
  * schema is never changed, and a database that isn't exactly
- * [FocusGuardStore.SCHEMA_VERSION] (schema v7) is left alone.
+ * [FocusGuardStore.SCHEMA_VERSION] (schema v8) is left alone.
  */
 object FocusGuardDatabase {
     /** Relative to the app's data directory. */

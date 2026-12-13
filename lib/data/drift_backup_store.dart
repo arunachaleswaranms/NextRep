@@ -13,6 +13,7 @@ import '../domain/reflection/daily_reflection.dart';
 import '../domain/reminder/reminder_preferences.dart';
 import '../domain/winter_arc/winter_arc_session.dart';
 import '../domain/xp/xp.dart';
+import 'drift_weekly_focus_repository.dart' show weeklyFocusFromRow;
 import 'drift_winter_arc_repository.dart' show freezeFromRow;
 import 'habit_mapping.dart';
 import 'persistence_guard.dart';
@@ -94,6 +95,12 @@ final class DriftBackupStore implements BackupStore {
         await (_db.select(
           _db.dailyReflections,
         )..orderBy([(r) => OrderingTerm.asc(r.date)])).get(),
+        (r) => r.sessionId,
+      );
+      final focus = _bySession(
+        await (_db.select(
+          _db.weeklyFocuses,
+        )..orderBy([(f) => OrderingTerm.asc(f.weekNumber)])).get(),
         (r) => r.sessionId,
       );
       final reminders = await (_db.select(
@@ -197,6 +204,10 @@ final class DriftBackupStore implements BackupStore {
                     updatedAt: r.updatedAt,
                   ),
               ],
+              focus: [
+                for (final f in focus[s.id] ?? <WeeklyFocusRow>[])
+                  weeklyFocusFromRow(f),
+              ],
             ),
         ],
         reminders: reminders == null
@@ -250,7 +261,9 @@ final class DriftBackupStore implements BackupStore {
       final data = backup.data;
       final offset = await _idOffset();
 
-      // Children first, so the order is safe even without cascades.
+      // Children first, so the order is safe even without cascades. Every
+      // restore replaces Weekly Focus too: a format 1–4 backup leaves none.
+      await _db.delete(_db.weeklyFocuses).go();
       await _db.delete(_db.arcFreezes).go();
       await _db.delete(_db.dailyReflections).go();
       await _db.delete(_db.achievementUnlocks).go();
@@ -364,6 +377,15 @@ final class DriftBackupStore implements BackupStore {
                   createdAt: r.createdAt,
                   updatedAt: r.updatedAt,
                 ),
+            ])
+            ..insertAll(_db.weeklyFocuses, [
+              for (final f in arc.focus)
+                WeeklyFocusesCompanion.insert(
+                  sessionId: id,
+                  weekNumber: f.week,
+                  habitId: Value(f.habitId),
+                  changedAt: f.changedAt,
+                ),
             ]);
         }
         if (data.reminders case final times?) {
@@ -473,6 +495,7 @@ final class DriftBackupStore implements BackupStore {
       _db.xpTransactions: total((a) => a.xp.length),
       _db.achievementUnlocks: total((a) => a.achievements.length),
       _db.dailyReflections: total((a) => a.reflections.length),
+      _db.weeklyFocuses: total((a) => a.focus.length),
       _db.reminderPrefs: data.reminders == null ? 0 : 1,
       _db.focusGuardPrefs: data.focusGuard == null ? 0 : 1,
       _db.focusGuardSelectedApps: data.focusGuard?.selectedPackages.length ?? 0,

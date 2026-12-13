@@ -104,6 +104,9 @@ Future<List<Object>> snapshotOf(AppDatabase db, int sessionId) async => [
   ...await (db.select(
     db.dailyReflections,
   )..where((r) => r.sessionId.equals(sessionId))).get(),
+  ...await (db.select(
+    db.weeklyFocuses,
+  )..where((r) => r.sessionId.equals(sessionId))).get(),
 ];
 
 /// Every row of every app table, as JSON, for "exactly the same data"
@@ -147,6 +150,7 @@ Future<Map<String, List<String>>> dumpOf(
     'xp': await rows(db.select(db.xpTransactions).get(), dropId: true),
     'achievements': await rows(db.select(db.achievementUnlocks).get()),
     'reflections': await rows(db.select(db.dailyReflections).get()),
+    'focus': await rows(db.select(db.weeklyFocuses).get()),
     'reminders': await rows(
       db.select(db.reminderPrefs).get(),
       sessionKey: null,

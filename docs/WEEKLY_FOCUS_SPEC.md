@@ -25,6 +25,17 @@ candidate that needs a migration and a new backup format. It runs last
 (13F persistence, 13G UI), and the owner confirms at Gate 13E3 whether it
 stays in v1.4.0 or moves to v1.5 unchanged.
 
+**Implementation status (13 Dec 2026).** Gate 13E3 kept Weekly Focus in
+v1.4.0 (E3-G11). **Phase 13F** implements § 6 (schema v8, backup format 5,
+the validator rules, the repository and service with the evidence guard,
+Focus Guard's gate) and the storage half of § 9, with no UI:
+[PHASE_13F.md](PHASE_13F.md). Its interpretations within this spec (the
+ended-Arc rule of § 6.4 in challenge-day numbers, second-precision
+instants, format 4 refusing a `focus` field) are recorded in
+[PHASE_13F.md § 3](PHASE_13F.md#3-interpretations-and-implementation-notes).
+§ 7 (user flows), the suggestion and the copy remain for Phase 13G. The
+rules of this spec are unchanged.
+
 ---
 
 ## 1. What already exists (CONFIRMED)
