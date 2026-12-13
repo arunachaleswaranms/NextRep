@@ -13,6 +13,7 @@ import 'package:nextrep/domain/winter_arc/winter_arc_service.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_session.dart';
 
 import '../support/arcs.dart';
+import '../support/backup_formats.dart';
 import '../support/fakes.dart';
 import '../support/review_arcs.dart';
 import '../support/review_db.dart';
@@ -389,7 +390,9 @@ void main() {
       }
       await addFreeze(db, second.id, start2.addDays(5));
       at(app, start2.addDays(7));
-      final exported = (await app.backup.export()).bytes;
+      // Format 5 since Phase 13F; as format 4 (no focus here), as v1.3
+      // wrote it.
+      final exported = asFormat4((await app.backup.export()).bytes);
       final json = utf8.decode(exported);
       expect(json, isNot(contains('review')), reason: 'nothing serialized');
       expect(json, isNot(contains('summary')));
@@ -430,14 +433,16 @@ void main() {
 /// without `feedback`, `closedOn` and `freezes`, re-checksummed. (No
 /// genuine format-3 file is committed; this is the convention of
 /// `test/data/backup_v4_test.dart`.)
-Uint8List _asFormat3(Uint8List v4) {
-  final json = jsonDecode(utf8.decode(v4)) as Map<String, dynamic>;
+/// The app's export (format 5 since Phase 13F; no focus here) as format 3.
+Uint8List _asFormat3(Uint8List v5) {
+  final json = jsonDecode(utf8.decode(v5)) as Map<String, dynamic>;
   json['formatVersion'] = 3;
   final data = json['data'] as Map<String, dynamic>..remove('feedback');
   for (final arc in data['arcs'] as List) {
     (arc as Map<String, dynamic>)
       ..remove('closedOn')
-      ..remove('freezes');
+      ..remove('freezes')
+      ..remove('focus');
   }
   final body = {...json}..remove('checksum');
   json['checksum'] = {

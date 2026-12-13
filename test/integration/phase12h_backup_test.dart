@@ -258,7 +258,7 @@ void main() {
     ('B: completed + ended + completed + saved setup', _sourceSetup),
   ]) {
     test(
-      'format-4 round trip, $name: every table as stored, settings off, '
+      'format-5 round trip, $name: every table as stored, settings off, '
       'sounds as stored, figures equal on every screen, nothing awarded',
       () async {
         final src = await source();
@@ -268,8 +268,9 @@ void main() {
 
         final export = await src.backup.export();
         final json = jsonDecode(utf8.decode(export.bytes)) as Map;
-        expect(json['formatVersion'], 4, reason: 'the app always writes 4');
-        expect(BackupFormat.formatVersion, 4);
+        // Format 4 until Phase 13F; format 5 adds only Weekly Focus.
+        expect(json['formatVersion'], 5, reason: 'the app always writes 5');
+        expect(BackupFormat.formatVersion, 5);
 
         final target = await _target(src.clock.today());
         addTearDown(target.db.close);

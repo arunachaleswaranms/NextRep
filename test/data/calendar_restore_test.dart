@@ -9,6 +9,7 @@ import 'package:nextrep/domain/winter_arc/winter_arc_session.dart';
 import 'package:nextrep/features/journey/calendar_labels.dart';
 
 import '../support/arcs.dart';
+import '../support/backup_formats.dart';
 import '../support/fakes.dart';
 import '../support/review_db.dart';
 
@@ -64,7 +65,9 @@ void main() {
     await addFreeze(db, second.id, start2.addDays(5));
     at(app, start2.addDays(7));
 
-    final exported = (await app.backup.export()).bytes;
+    // The app writes format 5 since Phase 13F; this is the same export as
+    // format 4 (no focus here), as v1.3 wrote it.
+    final exported = asFormat4((await app.backup.export()).bytes);
     expect((jsonDecode(utf8.decode(exported)) as Map)['formatVersion'], 4);
     Future<TestApp> restored() async {
       final target = TestApp(

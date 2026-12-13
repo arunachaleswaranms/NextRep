@@ -19,6 +19,7 @@ import 'package:nextrep/domain/winter_arc/winter_arc_service.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_session.dart';
 
 import '../support/arcs.dart';
+import '../support/backup_formats.dart';
 import '../support/fakes.dart';
 import '../support/seasonal_backup.dart';
 
@@ -291,6 +292,9 @@ Future<Map<String, List<String>>> _arcRows(AppDatabase db) async {
 /// feedback row): its format-3 form is what v1.2.0 wrote.
 late Uint8List _plainV4;
 
+/// Since Phase 13F the app writes format 5: format 4 plus each arc's
+/// Weekly Focus (backup_v5_test.dart). The files here are the app's export
+/// without the (empty) focus lists: format 4 exactly as v1.3 wrote it.
 void main() {
   late TestApp source;
   late Uint8List scheduled; // exported on 11 Jul: the freeze is scheduled
@@ -298,19 +302,20 @@ void main() {
 
   setUpAll(() async {
     final plain = await seasonalSource();
-    _plainV4 = (await plain.backup.export()).bytes;
+    _plainV4 = asFormat4((await plain.backup.export()).bytes);
     await plain.db.close();
     source = await _lifecycleSource();
-    scheduled = (await source.backup.export()).bytes;
+    scheduled = asFormat4((await source.backup.export()).bytes);
     source.clock.current = DateTime(2026, 7, 14, 9);
-    paused = (await source.backup.export()).bytes;
+    paused = asFormat4((await source.backup.export()).bytes);
   });
   tearDownAll(() => source.db.close());
 
   group('writing format 4', () {
-    test('the app writes format 4 and reads 1, 2, 3 and 4', () {
-      expect(BackupFormat.formatVersion, 4);
-      expect(BackupFormat.readableVersions, {1, 2, 3, 4});
+    test('the app writes format 5 (format 4 and Weekly Focus) and reads 1 '
+        'to 5', () {
+      expect(BackupFormat.formatVersion, 5);
+      expect(BackupFormat.readableVersions, {1, 2, 3, 4, 5});
       final json = _json(paused);
       expect(json['formatVersion'], 4);
       expect(json['product'], 'NextRep');
@@ -461,7 +466,8 @@ void main() {
         );
         addTearDown(target.db.close);
         await target.backup.restore(await target.backup.inspect(paused));
-        final again = (await target.backup.export()).bytes;
+        // Re-exported as format 5; without its empty focus lists, the same.
+        final again = asFormat4((await target.backup.export()).bytes);
         final reminders = _data(_json(paused))['reminders'];
         expect(
           _data(_json(again))..remove('reminders'),
@@ -540,7 +546,7 @@ void main() {
         await target.backup.inspect(bytes);
       }
       await expectLater(
-        target.backup.inspect(_mutate(paused, (j) => j['formatVersion'] = 5)),
+        target.backup.inspect(_mutate(paused, (j) => j['formatVersion'] = 6)),
         throwsA(isA<BackupFailure>()),
       );
       expect(await _snapshot(target.db), before);
@@ -599,7 +605,7 @@ void main() {
     }
 
     test('an unknown future format version', () async {
-      for (final version in [5, 99]) {
+      for (final version in [6, 99]) {
         await rejects(
           _mutate(paused, (j) {
             j['formatVersion'] = version;

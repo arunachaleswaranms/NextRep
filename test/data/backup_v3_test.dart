@@ -100,13 +100,14 @@ void main() {
     await app.db.close();
   });
 
-  // Since Phase 12E1 the app writes format 4, which keeps every format-3
-  // field checked here (backup_v4_test.dart covers what it adds).
+  // Since Phase 12E1 the app writes format 4, and since Phase 13F format 5;
+  // both keep every format-3 field checked here (backup_v4_test.dart and
+  // backup_v5_test.dart cover what they add).
   group('writing format 3', () {
-    test('the app writes format 4 and reads 1, 2, 3 and 4', () {
-      expect(BackupFormat.formatVersion, 4);
-      expect(BackupFormat.readableVersions, {1, 2, 3, 4});
-      expect(_json(v3)['formatVersion'], 4);
+    test('the app writes format 5 and reads 1 to 5', () {
+      expect(BackupFormat.formatVersion, 5);
+      expect(BackupFormat.readableVersions, {1, 2, 3, 4, 5});
+      expect(_json(v3)['formatVersion'], 5);
     });
 
     test('hydration: hours and style, never whether it is on', () {
@@ -235,7 +236,7 @@ void main() {
     );
 
     test('a newer format is refused before anything is read', () {
-      final future = _mutate(v3, (json) => json['formatVersion'] = 5);
+      final future = _mutate(v3, (json) => json['formatVersion'] = 6);
       expect(
         () => _read(future),
         _rejectedAs(BackupProblem.unsupportedVersion),

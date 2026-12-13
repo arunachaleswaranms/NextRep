@@ -22,6 +22,7 @@ import 'package:nextrep/features/summary/summary_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 
 import '../support/arcs.dart';
+import '../support/backup_formats.dart';
 import '../support/fakes.dart';
 import '../support/pause_support.dart';
 import '../support/restart_support.dart';
@@ -292,7 +293,8 @@ void main() {
       for (final arc in data['arcs'] as List) {
         (arc as Map<String, dynamic>)
           ..remove('closedOn')
-          ..remove('freezes');
+          ..remove('freezes')
+          ..remove('focus'); // format 5 (Phase 13F); none here
       }
       final body = {...json}..remove('checksum');
       json['checksum'] = {
@@ -352,7 +354,8 @@ void main() {
         ),
         at: source.clock.now(),
       );
-      final bytes = (await source.backup.export()).bytes;
+      // Format 5 since Phase 13F; as format 4 (no focus here).
+      final bytes = asFormat4((await source.backup.export()).bytes);
       expect(jsonDecode(utf8.decode(bytes))['formatVersion'], 4);
 
       final target = await activeArc();

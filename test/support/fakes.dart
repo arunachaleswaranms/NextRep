@@ -11,6 +11,7 @@ import 'package:nextrep/data/drift_habit_repository.dart';
 import 'package:nextrep/data/drift_progress_repository.dart';
 import 'package:nextrep/data/drift_reflection_repository.dart';
 import 'package:nextrep/data/drift_reminder_preferences_repository.dart';
+import 'package:nextrep/data/drift_weekly_focus_repository.dart';
 import 'package:nextrep/data/drift_winter_arc_repository.dart';
 import 'package:nextrep/domain/achievement/achievement_service.dart';
 import 'package:nextrep/domain/backup/backup_service.dart';
@@ -24,6 +25,7 @@ import 'package:nextrep/domain/reminder/reminder_plan.dart';
 import 'package:nextrep/domain/reminder/reminder_scheduler.dart';
 import 'package:nextrep/domain/reminder/reminder_service.dart';
 import 'package:nextrep/domain/settings/system_settings.dart';
+import 'package:nextrep/domain/weekly_focus/weekly_focus_service.dart';
 import 'package:nextrep/domain/winter_arc/arc_lifecycle_service.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_service.dart';
 
@@ -191,6 +193,7 @@ final class TestApp {
       reflectionStore = DriftReflectionRepository(db),
       reminderStore = DriftReminderPreferencesRepository(db),
       backupStore = DriftBackupStore(db),
+      focusStore = DriftWeeklyFocusRepository(db),
       scheduler = scheduler ?? FakeReminderScheduler() {
     winterArc = WinterArcService(
       sessions: sessions,
@@ -241,6 +244,7 @@ final class TestApp {
       reflections: reflectionStore,
       clock: clock,
     );
+    weeklyFocus = WeeklyFocusService(focus: focusStore, clock: clock);
   }
 
   final AppDatabase db;
@@ -252,6 +256,7 @@ final class TestApp {
   final DriftReflectionRepository reflectionStore;
   final DriftReminderPreferencesRepository reminderStore;
   final DriftBackupStore backupStore;
+  final DriftWeeklyFocusRepository focusStore;
   final FakeReminderScheduler scheduler;
   late final WinterArcService winterArc;
   late final HabitTrackingService tracking;
@@ -262,6 +267,7 @@ final class TestApp {
   late final ReminderService reminders;
   late final BackupService backup;
   late final InsightService insights;
+  late final WeeklyFocusService weeklyFocus;
 }
 
 /// [BackupFiles] in memory: "saving" keeps the file, "picking" returns

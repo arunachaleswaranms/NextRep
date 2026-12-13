@@ -122,8 +122,10 @@ void main() {
         'last_nudged_on': '2026-10-05',
         'tu': 'integer',
       });
+      // The exact version Focus Guard's native gate accepts (Phase 13F:
+      // schema v8; FocusGuardStoreTest rejects 7 and 9).
       expect((await db.customSelect('PRAGMA user_version').getSingle()).data, {
-        'user_version': 7,
+        'user_version': 8,
       });
     });
 

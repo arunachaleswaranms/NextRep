@@ -106,13 +106,14 @@ void main() {
       expect(gradle, isNot(contains('versionNameSuffix')));
     });
 
-    test('schema v7; backups write format 4 and read 1, 2, 3 and 4; 32 '
+    // Phase 13F (v1.4 Weekly Focus) moved these on from v1.3.0's v7 / 4.
+    test('schema v8; backups write format 5 and read 1 to 5; 32 '
         'achievements', () {
       final db = memoryDatabase();
       addTearDown(db.close);
-      expect(db.schemaVersion, 7);
-      expect(BackupFormat.formatVersion, 4);
-      expect(BackupFormat.readableVersions, {1, 2, 3, 4});
+      expect(db.schemaVersion, 8);
+      expect(BackupFormat.formatVersion, 5);
+      expect(BackupFormat.readableVersions, {1, 2, 3, 4, 5});
       expect(AchievementCatalog.all, hasLength(32));
     });
 
@@ -317,7 +318,7 @@ void main() {
   });
 
   group('backups from this build', () {
-    test('record appVersion 1.3.0 in format 4; inspect, restore on a fresh '
+    test('record appVersion 1.3.0 in format 5; inspect, restore on a fresh '
         'install and re-export the same data', () async {
       final db = memoryDatabase();
       addTearDown(db.close);
@@ -335,7 +336,7 @@ void main() {
       final export = await backup.export();
       final root = jsonDecode(utf8.decode(export.bytes)) as Map;
       expect(root['appVersion'], '1.3.0');
-      expect(root['formatVersion'], 4);
+      expect(root['formatVersion'], 5);
       expect(root['product'], 'NextRep');
       final document = BackupCodec.decode(export.bytes);
       expect(document.appVersion, '1.3.0');
@@ -353,7 +354,7 @@ void main() {
       await restoreInto.restore(await restoreInto.inspect(export.bytes));
       final again =
           jsonDecode(utf8.decode((await restoreInto.export()).bytes)) as Map;
-      expect(again['formatVersion'], 4);
+      expect(again['formatVersion'], 5);
       expect(jsonEncode(again['data']), jsonEncode(root['data']));
     });
   });

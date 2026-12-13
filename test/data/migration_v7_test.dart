@@ -267,18 +267,20 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  test('schema v7 is the current schema', () {
+  // Since Phase 13F the current schema is v8 (migration_v8_test.dart); the
+  // v6 → v7 step and v7's objects are unchanged.
+  test('schema v7 is followed only by v8', () {
     final db = memoryDatabase();
     addTearDown(db.close);
-    expect(db.schemaVersion, 7);
+    expect(db.schemaVersion, 8);
   });
 
-  test('a fresh install creates exactly the v7 schema', () async {
+  test('a fresh install creates the v7 objects exactly as v7 did', () async {
     final db = memoryDatabase();
     addTearDown(db.close);
     await db.validateDatabaseSchema();
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.data.values.single, 7);
+    expect(version.data.values.single, 8);
     // The new objects, as the approved design (addendum § G) states them.
     final objects = {
       for (final row
@@ -570,11 +572,12 @@ void main() {
       final first = AppDatabase(NativeDatabase(file));
       expect((await first.select(first.winterArcSessions).get()), hasLength(3));
       await first.close();
-      // A second open: user_version is 7, so no step runs (re-running
-      // ALTER TABLE ADD COLUMN would fail on the existing column).
+      // A second open: user_version is current (8 since Phase 13F), so no
+      // step runs (re-running ALTER TABLE ADD COLUMN would fail on the
+      // existing column).
       final second = AppDatabase(NativeDatabase(file));
       final version = await second.customSelect('PRAGMA user_version').get();
-      expect(version.single.data.values.single, 7);
+      expect(version.single.data.values.single, 8);
       expect(await second.select(second.arcFreezes).get(), isEmpty);
       expect(
         (await second.select(second.winterArcSessions).get()),
@@ -612,7 +615,7 @@ void main() {
       final retry = AppDatabase(NativeDatabase(file));
       addTearDown(retry.close);
       final version = await retry.customSelect('PRAGMA user_version').get();
-      expect(version.single.data.values.single, 7);
+      expect(version.single.data.values.single, 8, reason: 'v6 → v7 → v8');
       await retry.validateDatabaseSchema();
       for (final t in _v6Tables) {
         expect(await _v6ColumnsAfter(retry, t), rowsBefore[t], reason: t);
