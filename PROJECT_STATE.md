@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-13 (Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence, authorized and in progress on `phase/13f-v1.4-weekly-focus-persistence`. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-13 (Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence (schema v8, backup format 5, no UI), implemented and verified on `phase/13f-v1.4-weekly-focus-persistence`, PR open for independent review and owner merge. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -154,6 +154,35 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   and post-merge CI
   [48790750310](https://github.com/arunachaleswaranms/NextRep/actions/runs/48790750310)
   green, both jobs). **`main` is now `576a3eb`.**
+
+## Phase 13F (v1.4.0 Weekly Focus persistence, PR open)
+
+Branch `phase/13f-v1.4-weekly-focus-persistence` (worktree
+`~/labs/NextRep-13F`) from `643f9cc`. Full record:
+[docs/PHASE_13F.md](docs/PHASE_13F.md). **Not merged**: it waits for an
+independent review and the owner's merge. Scope: the roadmap's 13F,
+strictly within [WEEKLY_FOCUS_SPEC.md](docs/WEEKLY_FOCUS_SPEC.md) §§ 6,
+9 and 10.
+
+- **Built:**
+  - schema **v8**: one additive table, `weekly_focus`, with cleared rows; one transactional v7 → v8 step;
+  - the Weekly Focus rules, repository and service: current week only, with the evidence guard WF-7 (a)–(d), and no UI;
+  - backup format **5**: write 5, read 1–5, with the structural validator rules;
+  - Focus Guard's native schema gate, 7 → 8.
+- **No change to:** version `1.3.0+4`, any screen or copy, the 22 components, 4 exported, 7 permissions, dependencies, signing, XP, achievements or reminders.
+- **Evidence:**
+  - migration v1 → v8 and v7 → v8: every row identical;
+  - a genuine v1.3.0 schema-v7 file upgraded with all 14 tables byte-identical;
+  - formats 1–4 restore, including a **genuine v1.3.0 format-4 fixture**, committed for the first time;
+  - v1.3.0's own reader refuses format 5, changing nothing;
+  - § 5.1 S1–S10 tested, with S1 and S6 the documented limitations;
+  - 15 of 15 mutation probes caught.
+- **Tests:** Flutter **3,437** (from 3,344), JVM **300** (from 299). Format, analyze, the debug and release (R8) builds, the component audit and the iOS simulator build are all clean.
+- **Not run (out of scope):**
+  - the UI (13G);
+  - the device upgrade v7 → v8 (13H / 13I, separately authorized);
+  - the v1.4.0 release notes' line that v1.4.0 backups can't be restored into v1.3.0 (13I).
+- **Retained:** R-W6 (open for 13I) and every physical-device and release-stage requirement.
 
 ## Phase 13E3 (v1.4.0 interactive Quick Hydration widget, merged)
 
@@ -1638,3 +1667,7 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     green; R-W6 and every physical-device and release-stage requirement
     retained; Phase 13F authorized,
     [§ 30](docs/PHASE_13E3.md#30-merge-record-pr-40).)
+12. Phase 13F (PR open, unmerged): Weekly Focus persistence, schema v8 and
+    backup format 5 without UI,
+    [docs/PHASE_13F.md](docs/PHASE_13F.md). Independent review of the PR,
+    then the owner's merge. Phase 13G needs its own authorization.
