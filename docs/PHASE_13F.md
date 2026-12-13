@@ -1,6 +1,6 @@
 # Phase 13F — Weekly Focus persistence (v1.4.0)
 
-**Status: implemented and verified on the host (no UI, no device work); PR open for independent review and owner merge.** Branch
+**Status: implemented and verified on the host (no UI, no device work); independent review corrections F1–F2 done (§ 7); PR #41 open for re-verification and owner merge.** Branch
 `phase/13f-v1.4-weekly-focus-persistence`, worktree
 `~/labs/NextRep-13F`, rebased onto the merged `main` after PR #40
 (Phase 13E3). The governing contract is
@@ -19,7 +19,7 @@ PR-head and post-merge CI runs, and the tree identity). The 13F branch
 started from the final 13E3 head and was rebased onto that merge commit,
 whose tree equals it.
 
-Baseline on the 13E3 final head: Flutter 3,344, JVM 299, schema v7,
+Baseline on the merged 13E3 tree (`643f9cc`, CI-verified): Flutter **3,355**, JVM 299, schema v7,
 backup writer 4 and readers 1–4.
 
 **Out of scope, by the roadmap:** any UI (13G owns choose / replace /
@@ -36,7 +36,7 @@ signing and publication (13I and Gate P).
 | Generated schema: `drift_schema_v8.json`, `Schema8`, `from7To8`, `test/generated_migrations/schema_v8.dart` | `drift_schemas/`, `lib/core/database/schema_versions.dart`, `test/generated_migrations/` | § 6.3 (3) |
 | Pure rules: `WeeklyFocusRules.currentWeek` and `decide` (WF-3, WF-4, WF-7, F6), `WeeklyFocusBlocker`, `WeeklyFocusChange` | `lib/domain/weekly_focus/weekly_focus.dart` | §§ 3–5 |
 | Repository: one transaction re-reads the Arc, its habit history, its focus rows, the latest activity date and the latest recorded instant, applies the decision, writes at most one row and reads it back | `lib/domain/weekly_focus/weekly_focus_repository.dart`, `lib/data/drift_weekly_focus_repository.dart` | §§ 5.1, 6.2 |
-| Service: `focusOf`, `habitInFocus`, `choose`, `clear`; one clock read per write; serialized | `lib/domain/weekly_focus/weekly_focus_service.dart`, providers in `lib/app/dependencies.dart` | § 3 |
+| Service: `focusOf`, `habitInFocus`, `choose`, `clear`; one clock read per write, **inside the transaction** after the evidence (F1, § 7.1); serialized | `lib/domain/weekly_focus/weekly_focus_service.dart`, providers in `lib/app/dependencies.dart` | § 3 |
 | Evidence: `changed_at` joins `_instants` (not `_activity`); the deletion orphan check lists the table | `drift_arc_activity_repository.dart`, `drift_winter_arc_repository.dart` | § 6.3 (6), WF-6 |
 | Backup format 5: write 5, read 1–5; `_Layout.v5` = v4 + required `focus` per Arc; formats 1–4 read with no focus | `backup_document.dart`, `backup_codec.dart` | § 6.4 |
 | Validator rules for `focus` | `backup_validator.dart` | § 6.4, WF-A14 |
@@ -49,8 +49,10 @@ or column changed.
 
 ### 2.1 Decision order
 
-`decide` refuses with the first blocker that applies, and writes nothing
-on any refusal:
+`decide` runs inside the write's transaction, after the evidence has
+been read, with `today` and `now` from one clock reading taken there
+(F1, § 7.1). It refuses with the first blocker that applies, and writes
+nothing on any refusal:
 
 1. An active Arc whose participation starts after today:
    `clockBehindHistory`, naming the participation start (WF-A10).
@@ -150,8 +152,9 @@ from v1.3.0's checkout was committed.
 
 ### 4.2 Weekly Focus storage and rules (WF-A1–A5, A8–A11, A19, A20)
 
-`test/data/weekly_focus_test.dart` (31 tests, real Drift database) and
-`test/domain/weekly_focus_rules_test.dart` (8 tests, pure rules):
+`test/data/weekly_focus_test.dart` (31 tests, real Drift database),
+`test/data/weekly_focus_clock_test.dart` (7 tests, real transactions, F1)
+and `test/domain/weekly_focus_rules_test.dart` (8 tests, pure rules):
 
 | Area | Covered |
 |---|---|
@@ -161,6 +164,7 @@ from v1.3.0's checkout was committed.
 | habits | unknown and off-today refused; a habit turned off later stays the focus; rename follows the id; composite FK and CHECK enforced by SQLite |
 | configuration only | every other table, the XP ledger and `lastActivityDate` byte-identical across choose / replace / clear; the latest recorded instant sees chosen and cleared rows |
 | deletion | rows (chosen and cleared) cascade with the Arc; the orphan check passes |
+| delayed requests (F1) | a request queued behind another real transaction is judged by the clock when it runs: across midnight into Week 2, choose, replace and clear are refused (`weekChanged`) with nothing written; a rollback while waiting is refused by the stored evidence (`clockBehindLatestWrite`, `clockBehindHistory`); a delayed request within the week succeeds, stamped with the time at which it ran (`weekly_focus_clock_test.dart`, 7 tests) |
 | § 5.1 | S1 and S6 accepted, each test naming the documented limitation; S2, S3, S4 (WF-A20), (d) on its own, S5, S7, S8 refused with nothing written and the date named where known; before the participation start refused naming it; S10 allowed |
 
 ### 4.3 Backup format 5 (WF-A13, WF-A14)
@@ -236,8 +240,10 @@ restored the file (script and log outside the repository):
 | P13 | restore inserts no focus rows | **caught** | the round trip, the restored guard, the re-export |
 | P14 | export writes empty focus lists | **caught** | 12 tests (every case that reads the source's focus) |
 | P15 | native gate left at 7 | **caught** | the Dart parity test (`SCHEMA_VERSION` vs `schemaVersion`) |
+| P16 | the clock read before the transaction (the pre-F1 service) | **caught** | all 7 F1 tests |
 
-15 of 15 caught; every file was restored afterwards (the final diff
+16 of 16 caught on the corrected code (P1–P15 were also run, and caught,
+before F1); every file was restored afterwards (the final diff
 contains none of them).
 
 ## 5. Test counts, builds and the final diff
@@ -247,10 +253,11 @@ contains none of them).
 | `flutter pub get` | resolved; no dependency change (`pubspec.yaml` and `pubspec.lock` untouched) |
 | `dart format --set-exit-if-changed lib test integration_test` | 497 files, 0 changed |
 | `flutter analyze` | no issues |
-| `flutter test` | **3,437 passed**, 0 failed (baseline 3,344; +93: migration v8 18, Weekly Focus 31, rules 8, format 5 25, the rest in updated suites) |
+| `flutter test` | **3,444 passed**, 0 failed (baseline 3,355; +89 new, 0 removed, 20 retitled; § 7.2) |
+| migration suites (v1 → v8, CI step) / backup suites (formats 1–5, CI step) | 100 / 157 passed |
 | JVM `:app:testDebugUnitTest` | **300 passed**, 0 failures, 0 errors, 0 skipped (baseline 299; + `aSchema7DatabaseIsLeftAlone`) |
 | `flutter build apk --debug` | built |
-| `flutter build apk --release` (R8; debug-signed, the worktree has no `key.properties`) | built, 68,804,585 bytes; `versionCode` 4, `versionName` 1.3.0, target 36 |
+| `flutter build apk --release` (R8; debug-signed, the worktree has no `key.properties`) | built, 68,804,585 bytes, SHA-256 `c308aa785a97f945…`, the same before and after F1: no screen uses the Weekly Focus service yet, so AOT tree-shakes it (`WeeklyFocusService`, `WeeklyFocusRules`, `DriftWeeklyFocusRepository`: 0 occurrences in `libapp.so`; the reachable table code is present). `versionCode` 4, `versionName` 1.3.0, target 36 |
 | `android_component_audit.dart` on it | **22** components, the same **4** exported, the same **7** permissions: passed |
 | `flutter build ios --simulator` | built |
 
@@ -271,7 +278,7 @@ version numbers and the format conversions changed):
 - `test/support/arcs.dart` and `fakes.dart`: the snapshots include
   `weekly_focus`; the test app exposes the Weekly Focus service.
 
-**Final-diff audit** (`643f9cc..HEAD`, 51 files including this
+**Final-diff audit** (`643f9cc..HEAD`, 52 files including this
 record):
 - outside `lib/`, `test/` and `android/app/src/`: only the CI workflow,
   `drift_schemas/drift_schema_v8.json` and documentation;
@@ -314,3 +321,85 @@ record):
   `PRIVACY.md` (the backup format) and the release checklist. They move
   to schema v8 / format 5 with the v1.4.0 release notes in 13I, as the
   other v1.4 phases left them.
+
+## 7. Independent review corrections F1–F2
+
+The independent verification of PR #41 at `78dd30f` accepted the
+direction, schema v8, format 5, the architecture and the security
+boundaries, and held the merge for two corrections.
+
+### 7.1 F1: transaction-time clock validation
+
+**Finding.** `WeeklyFocusService._write` read `_clock.now()` before
+`WeeklyFocusRepository.change` and its transaction. A request waiting
+behind another database operation across midnight, a week boundary or a
+clock change would then be decided with the earlier reading: stale
+current-week eligibility, and a `changedAt` from before the wait.
+
+**Correction** (`weekly_focus_service.dart`; contract documented in
+`weekly_focus_repository.dart`). The clock is read once, inside the
+`decide` callback that the repository calls within its transaction after
+it has read the Arc, the habits, the focus rows, the latest activity date
+and the latest recorded instant. `today` and `changedAt` both come from
+that reading. Nothing else changed: the same transaction, the same
+WF-7 (a)–(d) checks in the same order, the same read-back, no new state.
+S1 and S6 are unchanged and their tests pass unchanged.
+
+**Tests** (`test/data/weekly_focus_clock_test.dart`, 7 tests). Each holds
+a real Drift transaction, makes the request, proves it is waiting (it
+hasn't completed after 50 event-loop turns), moves the fake clock, then
+releases the hold:
+
+| # | Case | Expected | Before the fix | After |
+|---|---|---|---|---|
+| 1 | choose, Day 7 23:59:30 → Day 8 00:00:05 | `weekChanged`; no row; every table unchanged | **fail** (written) | pass |
+| 2 | replace, same | `weekChanged`; Week 1 row unchanged (habit, `changedAt`) | **fail** | pass |
+| 3 | clear, same | `weekChanged`; row unchanged | **fail** | pass |
+| 4 | rollback while waiting to before the latest write (Day 5 13:00 → 11:00) | `clockBehindLatestWrite`, naming Day 5 12:00; nothing written | **fail** | pass |
+| 5 | rollback while waiting to before the latest activity date (Day 5 → Day 4) | `clockBehindHistory`, naming Day 5; nothing written | **fail** | pass |
+| 6 | a delayed choose within the week | written, `changedAt` = the later reading | **fail** (earlier time) | pass |
+| 7 | a delayed replace across midnight within Week 1, then a delayed clear | both written, each stamped with its later reading | **fail** | pass |
+
+"Before the fix" is the run against the committed `78dd30f` service
+(7 of 7 failed, each after proving the request waited); P16 (§ 4.5)
+repeats it as a mutation probe on the corrected tree.
+
+### 7.2 F2: regression baseline reconciliation
+
+The baseline is the merged Phase 13E3 tree `643f9cc`: **3,355** Flutter
+tests (its PR description and PROJECT_STATE said so; § 1 and § 5 had used
+the pre-F1-R figure 3,344). Both trees were run with
+`flutter test --reporter json` and their test names (file + full name)
+compared:
+
+| | Count |
+|---|---|
+| `643f9cc` | 3,355 passed, 3,355 unique names |
+| this branch | 3,444 passed, 3,444 unique names |
+| new tests | **89**: `migration_v8_test` 18, `weekly_focus_test` 31, `weekly_focus_clock_test` 7 (F1), `weekly_focus_rules_test` 8, `backup_v5_test` 25 |
+| removed tests | **0** |
+| retitled tests (the same test, a version in its name) | **20**: `phase11f_release_test` 1, `phase12i_release_test` 2, `backup_v3_test` 1, `backup_v4_test` 1, `migration_chain_test` 3 (v7 → v8), `migration_v7_test` 2, `phase10c_backup_test` 1, `setup_persistence_test` 6 (the group title), `backup_v2_test` 1, `phase12h_backup_test` 2 |
+
+3,355 + 89 = 3,444. Before F1, 3,437 was 3,355 + 82, not "3,344 + 93".
+
+Modified without a title change (pins or format conversion only, § 5):
+`backup_v4_test`, `calendar_restore_test`, `focus_guard_persistence_test`,
+`weekly_review_rollback_test`, `backup_format_test`, `backup_v2_test`,
+`sound_settings_test`, `phase11e_restore_test`, `phase12h_backup_test`,
+`migration_v7_test`, `migration_chain_test`, `setup_persistence_test`, and
+the support files `arcs.dart`, `fakes.dart`.
+
+**F1-R (13E3 § 28).** `achievement_restore_integrity_test.dart` and
+`achievement_epoch_celebration_test.dart` are byte-identical to `643f9cc`;
+all **11** F1-R tests are present under the same names and pass.
+
+### 7.3 Regression after the corrections
+
+Format (498 files, 0 changed), analyze, the full suite (3,444), the
+migration (100) and backup (157) CI suites, JVM (300), the debug build,
+the R8 release build with the component audit (22 components, 4
+exported, 7 permissions, both widgets and the action receiver as
+approved), version `1.3.0+4`, and the iOS simulator build: all pass. No
+Phase 13E3 file changed. Schema v8, writer 5 / readers 1–5 and 32
+achievements unchanged. R-W6 and every release-stage obligation remain
+open.
