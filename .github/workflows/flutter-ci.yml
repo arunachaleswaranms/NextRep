@@ -229,11 +229,12 @@ jobs:
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
 
-      - name: Phase 13F tests (Weekly Focus persistence - schema v8, evidence guard and every rollback scenario, format 5, genuine v1.3.0 file, native schema gate parity)
+      - name: Phase 13F tests (Weekly Focus persistence - schema v8, evidence guard and every rollback scenario, clock read inside the transaction, format 5, genuine v1.3.0 file, native schema gate parity)
         run: >-
           flutter test
           test/domain/weekly_focus_rules_test.dart
           test/data/weekly_focus_test.dart
+          test/data/weekly_focus_clock_test.dart
           test/data/migration_v8_test.dart
           test/data/backup_v5_test.dart
           test/data/focus_guard_persistence_test.dart
