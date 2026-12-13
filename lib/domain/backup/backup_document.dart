@@ -7,6 +7,7 @@ import '../progress/daily_habit_progress.dart';
 import '../progress/day_mode.dart';
 import '../reflection/daily_reflection.dart';
 import '../reminder/reminder_preferences.dart';
+import '../weekly_focus/weekly_focus.dart';
 import '../winter_arc/winter_arc_session.dart';
 import '../xp/xp.dart';
 
@@ -27,28 +28,31 @@ import '../xp/xp.dart';
 ///   `closedOn` date, and holds its freeze intervals (`freezes`); the data
 ///   holds the feedback settings (`feedback`: sounds on / off and the
 ///   sound set, or null when never changed).
+/// * Format 5 (v1.4, Phase 13F): every arc also holds its Weekly Focus
+///   rows (`focus`, possibly empty; a cleared focus has no habit).
 ///
-/// The app writes format 4 only and reads all four. An older file keeps
-/// its meaning: its checksum and structure are checked by its own
-/// format's rules (an older format can't hold an `ended` arc, a freeze or
-/// feedback settings), and only then is it read into the current model (a
-/// format-1 arc as a rolling arc joined on its start date; Hydration Coach
-/// and Focus Guard at their defaults; no freeze, no closing date; the
-/// device's feedback settings kept). NextRep 1.2 and earlier read only
-/// formats 1 to 3, so they reject a format-4 file as made by a newer
-/// version, changing nothing.
+/// The app writes format 5 only, whatever the content, and reads all five.
+/// An older file keeps its meaning: its checksum and structure are checked
+/// by its own format's rules (an older format can't hold an `ended` arc, a
+/// freeze, feedback settings or a focus), and only then is it read into the
+/// current model (a format-1 arc as a rolling arc joined on its start date;
+/// Hydration Coach and Focus Guard at their defaults; no freeze, no closing
+/// date; the device's feedback settings kept; no focus). NextRep 1.2 and
+/// earlier read only formats 1 to 3, and NextRep 1.3 only formats 1 to 4,
+/// so they reject a newer file as made by a newer version, changing
+/// nothing.
 abstract final class BackupFormat {
   /// The `product` field of every NextRep backup.
   static const product = 'NextRep';
 
   /// The format this app writes.
-  static const formatVersion = 4;
+  static const formatVersion = 5;
 
   /// The formats this app reads. Anything else, including a newer format,
   /// is rejected before any of it is interpreted.
-  static const readableVersions = {1, 2, 3, 4};
+  static const readableVersions = {1, 2, 3, 4, 5};
 
-  /// The checksum algorithm of formats 1 to 4.
+  /// The checksum algorithm of formats 1 to 5.
   static const checksumAlgorithm = 'sha256';
 
   /// File extension, without the dot.
@@ -102,6 +106,7 @@ final class BackupArc {
     this.xp = const [],
     this.achievements = const [],
     this.reflections = const [],
+    this.focus = const [],
   });
 
   final WinterArcSession session;
@@ -122,6 +127,10 @@ final class BackupArc {
 
   /// Private Journal entries. Never logged.
   final List<DailyReflection> reflections;
+
+  /// Weekly Focus rows (format 5), chosen and cleared, by week. Empty for
+  /// formats 1–4.
+  final List<WeeklyFocus> focus;
 }
 
 /// The reminder settings: times, and Hydration Coach's active hours and

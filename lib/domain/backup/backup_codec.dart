@@ -14,6 +14,7 @@ import '../progress/daily_habit_progress.dart';
 import '../progress/day_mode.dart';
 import '../reflection/daily_reflection.dart';
 import '../reminder/reminder_preferences.dart';
+import '../weekly_focus/weekly_focus.dart';
 import '../winter_arc/winter_arc_session.dart';
 import '../xp/xp.dart';
 import 'backup_document.dart';
@@ -73,24 +74,39 @@ final class _Layout {
     habitTypes: HabitType.values,
   );
 
+  /// The arc statuses of formats 4 and 5. Frozen: never change it.
+  static const _v4Statuses = [
+    WinterArcStatus.setup,
+    WinterArcStatus.active,
+    WinterArcStatus.completed,
+    WinterArcStatus.ended,
+  ];
+
+  static const _v4ArcFields = {
+    ..._sharedArcFields,
+    'kind',
+    'participationStartDate',
+    'closedOn',
+    'freezes',
+  };
+
   /// v1.3 (Phase 12E1): format-3 arcs plus `closedOn` and `freezes`, the
-  /// `ended` status, and the `feedback` settings. Frozen once released.
+  /// `ended` status, and the `feedback` settings. Released in v1.3.0:
+  /// frozen, never change it.
   static const v4 = _Layout._(
     version: 4,
-    arcFields: {
-      ..._sharedArcFields,
-      'kind',
-      'participationStartDate',
-      'closedOn',
-      'freezes',
-    },
+    arcFields: _v4ArcFields,
     habitTypes: HabitType.values,
-    statuses: [
-      WinterArcStatus.setup,
-      WinterArcStatus.active,
-      WinterArcStatus.completed,
-      WinterArcStatus.ended,
-    ],
+    statuses: _v4Statuses,
+  );
+
+  /// v1.4 (Phase 13F): format-4 arcs plus a required, possibly empty
+  /// `focus` list. Frozen once released.
+  static const v5 = _Layout._(
+    version: 5,
+    arcFields: {..._v4ArcFields, 'focus'},
+    habitTypes: HabitType.values,
+    statuses: _v4Statuses,
   );
 
   static _Layout? of(int version) => switch (version) {
@@ -98,6 +114,7 @@ final class _Layout {
     2 => v2,
     3 => v3,
     4 => v4,
+    5 => v5,
     _ => null,
   };
 
@@ -115,9 +132,12 @@ final class _Layout {
 
   /// `closedOn` and `freezes` in every arc, and a `feedback` object.
   bool get hasLifecycle => version >= 4;
+
+  /// A `focus` list in every arc.
+  bool get hasWeeklyFocus => version >= 5;
 }
 
-/// Reads the NextRep backup file formats 1, 2, 3 and 4, and writes format 4.
+/// Reads the NextRep backup file formats 1 to 5, and writes format 5.
 ///
 /// A backup is a UTF-8 JSON object:
 ///
@@ -132,7 +152,7 @@ final class _Layout {
 ///     "feedback": {...} | null
 ///   },
 ///   "exportedAt": "2026-10-04T09:00:00.000Z",
-///   "formatVersion": 4,
+///   "formatVersion": 5,
 ///   "product": "NextRep"
 /// }
 /// ```
@@ -158,6 +178,14 @@ final class _Layout {
 /// "iceCrystal" | "summitSpark" | "warmEmber"}` or null. Formats 1 to 3
 /// can hold none of these (their fields and statuses are fixed), and are
 /// read with no freeze, no closing date and no feedback settings.
+///
+/// Format 5 keeps the format-4 layout and adds to every arc `focus`:
+/// `[{"week": 1..13, "habitId": "water" | null, "changedAt":
+/// timestamp}, ...]`, ordered by week (Weekly Focus; `null` is a cleared
+/// focus). The list is required, and empty when the arc has no focus.
+/// Formats 1 to 4 can't hold it and are read with no focus. Every file
+/// this app writes is format 5, even with no focus anywhere: NextRep 1.3
+/// and earlier refuse it as made by a newer version.
 ///
 /// **Version dispatch.** [decode] reads `formatVersion` first and refuses
 /// any version it doesn't know (a future format is never partially read).
@@ -481,6 +509,14 @@ abstract final class BackupCodec {
             'updatedAt': _timestamp(r.updatedAt),
           },
       ],
+      'focus': [
+        for (final f in [...arc.focus]..sort((a, b) => a.week - b.week))
+          {
+            'week': f.week,
+            'habitId': f.habitId,
+            'changedAt': _timestamp(f.changedAt),
+          },
+      ],
     };
   }
 
@@ -700,6 +736,20 @@ abstract final class BackupCodec {
             );
           }(),
       ],
+      // Uniqueness, habits and dates are checked by the validator.
+      focus: layout.hasWeeklyFocus
+          ? [
+              for (final f in o.objects('focus'))
+                () {
+                  f.only(const {'week', 'habitId', 'changedAt'});
+                  return WeeklyFocus(
+                    week: f.integer('week', min: 1, max: 13),
+                    habitId: f.optString('habitId', maxLength: _maxIdLength),
+                    changedAt: f.timestamp('changedAt'),
+                  );
+                }(),
+            ]
+          : const <WeeklyFocus>[],
       reflections: [
         for (final r in o.objects('reflections'))
           () {

@@ -7,6 +7,7 @@ import '../habit/habit.dart';
 import '../habit/habit_config.dart';
 import '../habit/habit_edit.dart';
 import '../habit/setup_habit_rules.dart';
+import '../journey/arc_weeks.dart';
 import '../progress/day_mode.dart';
 import '../reflection/daily_reflection.dart';
 import '../winter_arc/winter_arc_session.dart';
@@ -70,6 +71,15 @@ final class ValidatedBackup {
 /// * an arc still in setup has no history yet
 /// * Focus Guard (format 3): at most [FocusGuardRules.maxSelectedApps]
 ///   selected apps, each a well-formed package name, none twice
+/// * Weekly Focus (format 5, WEEKLY_FOCUS_SPEC § 6.4): a week `1..13`, at
+///   most one row per week, a habit of the arc or none (a cleared focus),
+///   never on an arc in setup, never before the week the user joined in,
+///   a week whose first date is known and not after the export, and for
+///   an ended arc a week that starts no later than the challenge day after
+///   its last counted day (a focus chosen on the day of a Restart). These
+///   are structural checks only: nothing can show, or is checked, that a
+///   choice was made while its week was current, and `changedAt` is never
+///   compared with the week's dates (WF-5)
 ///
 /// Error messages carry positions (`arcs[1].progress[4]`) and rule names
 /// only, never values from the file.
@@ -201,7 +211,8 @@ abstract final class BackupValidator {
         arc.progress.isNotEmpty ||
         arc.xp.isNotEmpty ||
         arc.achievements.isNotEmpty ||
-        arc.reflections.isNotEmpty;
+        arc.reflections.isNotEmpty ||
+        arc.focus.isNotEmpty;
     if (session.status == WinterArcStatus.setup && hasHistory) {
       _fail(at, 'an arc in setup has no history');
     }
@@ -297,6 +308,30 @@ abstract final class BackupValidator {
         _fail(where, 'duplicate reflection');
       }
       _checkReflection(reflection, where);
+    }
+
+    final focusWeeks = <int>{};
+    for (final (j, focus) in arc.focus.indexed) {
+      final where = '$at.focus[$j]';
+      if (!ArcWeeks.isWeek(focus.week)) _fail('$where.week', 'not a week');
+      if (!focusWeeks.add(focus.week)) _fail(where, 'duplicate week');
+      if (focus.habitId case final habitId?) habitFor(habitId, where);
+      // Only a started arc reaches here (a setup arc has no history).
+      if (focus.week < ArcWeeks.weekOf(session.joinDayNumber!)) {
+        _fail('$where.week', 'before the join week');
+      }
+      final firstDay = ArcWeeks.firstDayOf(focus.week);
+      final firstDate = session.dateOfDay(firstDay);
+      if (firstDate == null || firstDate.isAfter(latest)) {
+        _fail('$where.week', 'week starts after the export');
+      }
+      // An ended arc's week after the Restart week can't have been
+      // current. In challenge days, so a pause before the Restart week
+      // changes nothing.
+      if (session.closedOn case final closed?
+          when firstDay > session.dayNumberOf(closed)! + 1) {
+        _fail('$where.week', 'week after the arc ended');
+      }
     }
   }
 
