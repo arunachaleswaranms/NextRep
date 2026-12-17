@@ -239,6 +239,14 @@ jobs:
           test/data/backup_v5_test.dart
           test/data/focus_guard_persistence_test.dart
 
+      - name: Phase 13G tests (Weekly Focus UI - Today row and chip, picker draft and dismissal protections, Weekly Review row and tally, suggestion, stale requests, layouts and accessibility)
+        run: >-
+          flutter test
+          test/features/phase13g_suggestion_test.dart
+          test/features/phase13g_picker_sheet_test.dart
+          test/features/phase13g_weekly_focus_app_test.dart
+          test/integration/phase13g_layout_test.dart
+
       - name: All tests
         run: flutter test
 
