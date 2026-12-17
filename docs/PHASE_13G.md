@@ -252,6 +252,18 @@ restored; `git diff` showed only the intended changes afterwards.
 `lib/features/weekly_focus/*`). No file under `lib/core`, `lib/data`,
 `android/` or `ios/` changed; no 13F domain file changed.
 
+**CI job timeout raised (30 → 45 minutes).** The first PR run
+([50121049521](https://github.com/arunachaleswaranms/NextRep/actions/runs/50121049521),
+head `bb78e51`) was cancelled by the "Format, analyze and test" job's
+30-minute limit in the middle of "All tests", with every test reported
+until then passing and the Phase 13G step green. Before this phase the
+job already took 26–29 minutes of its 30 (runs 49068049140 26:23,
+49071039025 29:06, 49079194354 27:36, 49099110088 29:11); the required
+13G suites (run once in their own step and again in "All tests") took
+it over. Following Phase 12H's precedent (20 → 30, with a comment), the
+limit is now 45 with the measurements in a comment. No test, assertion
+or step was removed or weakened.
+
 CI on the PR head: the "Format, analyze and test" job (with the new
 Phase 13G step) and the "Android builds and permission audit" job; the
 run on the final head is recorded in the PR and in the delivery report.
