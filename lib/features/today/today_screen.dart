@@ -34,6 +34,7 @@ import '../arc_restart/restart_labels.dart';
 import '../celebration/celebration_queue.dart';
 import '../focus_guard/focus_guard_card.dart';
 import '../share/share_choice_sheet.dart';
+import '../weekly_focus/today_focus_line.dart';
 import '../settings/settings_hub_screen.dart';
 import '../share/share_preview_screen.dart';
 import '../sound/sound_origin_scope.dart';
@@ -352,6 +353,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final pauseOffered =
         ArcPauseRules.blockerOn(summary.session, summary.date) == null;
     final scheduled = summary.session.scheduledPauseOn(summary.date);
+    // The habit in focus this week gets a small Focus chip on its card;
+    // the cards keep their order, controls and feedback (Phase 13G).
+    final focusHabit = todayFocusHabitId(ref, summary);
     // At most a handful of habits, so build everything (no lazy list): tiles
     // keep their animation state while scrolled away.
     return _TodayScroll(
@@ -397,11 +401,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // This week, from the Weekly Review's own read model. Weekly
-              // Focus (Phase 13G) goes directly below it; nothing is reserved
-              // on screen until then.
-              if (summary.position is ArcInProgress)
+              // This week, from the Weekly Review's own read model, then
+              // Weekly Focus (Phase 13G) directly below it, in the place
+              // Phase 13C reserved.
+              if (summary.position is ArcInProgress) ...[
                 ThisWeekLine(today: summary.date),
+                TodayFocusLine(summary: summary),
+              ],
               if (scheduled != null)
                 Padding(
                   padding: const EdgeInsets.only(top: WinterSpacing.md),
@@ -451,6 +457,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                           key: ValueKey(entry.habit.id),
                           entry: entry,
                           enabled: summary.isTrackable,
+                          focus: entry.habit.id == focusHabit,
                           streak: summary.streakFor(entry.habit.id).current,
                           onSetTime: (time) => _perform(
                             entry.habit,
@@ -465,6 +472,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                           entry: entry,
                           enabled: summary.isTrackable,
                           minimum: summary.mode.isMinimum,
+                          focus: entry.habit.id == focusHabit,
                           streak: summary.streakFor(entry.habit.id).current,
                           onAction: (action) => _perform(entry.habit, action),
                         ),
@@ -515,6 +523,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 ? () => context.push(AppRoutes.restartArc(summary.session.id))
                 : null,
             restartLabel: RestartCopy.entry(summary.session),
+            // The paused week's focus, read-only (Phase 13G).
+            weeklyFocus: PausedFocusLine(summary: summary),
           ),
         ),
         const EntranceReveal(

@@ -24,6 +24,7 @@ class PausedArcCard extends StatelessWidget {
     required this.onResume,
     this.onRestart,
     this.restartLabel,
+    this.weeklyFocus,
   });
 
   final ArcPaused position;
@@ -34,6 +35,10 @@ class PausedArcCard extends StatelessWidget {
   /// open; null hides it.
   final VoidCallback? onRestart;
   final String? restartLabel;
+
+  /// The paused week's Weekly Focus line, read-only (Phase 13G); null or
+  /// an empty widget shows nothing.
+  final Widget? weeklyFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +106,7 @@ class PausedArcCard extends StatelessWidget {
               style: secondary,
             ),
           Text(PausedCopy.noCount, style: secondary),
+          ?weeklyFocus,
           if (resumesOn == null) ...[
             const SizedBox(height: WinterSpacing.lg),
             PrimaryButton(label: PausedCopy.resumeAction, onPressed: onResume),

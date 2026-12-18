@@ -36,6 +36,25 @@ instants, format 4 refusing a `focus` field) are recorded in
 § 7 (user flows), the suggestion and the copy remain for Phase 13G. The
 rules of this spec are unchanged.
 
+**Implementation status (17 Dec 2026).** Phase 13F is merged (PR #41,
+`dee43a2`). **Phase 13G** implements § 7 on top of it, through
+`WeeklyFocusService` only and with no new persistent state: Today's
+focus row and Focus chip, the paused card's read-only line, the picker
+sheet (a draft until Save focus or Clear focus; the suggestion from the
+last finished week's Room to grow, labelled and never selected), the
+Weekly Review row with the review's own tally (editable only in the
+current week), the § 8 accessibility rules and the copy for every
+blocker: [PHASE_13G.md](PHASE_13G.md). Its interpretations within this
+spec are recorded in
+[PHASE_13G.md § 3](PHASE_13G.md#3-interpretations-for-gate-13g) for Gate
+13G; the copy waits for the owner's approval. The rules of this spec are
+unchanged, S1 and S6 remain documented limitations, and no copy calls a
+past week locked or final. Independent review corrections (18 Dec
+2026): the Weekly Review row's spoken label now names the week, as
+§ 8 requires ("Week 2 focus: Water Intake. 3 of 4 days, today not
+counted yet."), and § 9's criteria WF-A1–WF-A21 are traced one by one in
+[PHASE_13G.md § 7](PHASE_13G.md#7-acceptance-criteria-wf-a1wf-a21-traceability).
+
 ---
 
 ## 1. What already exists (CONFIRMED)

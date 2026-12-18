@@ -22,7 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     # 30, not 20: by Phase 12G this job took 19 of its 20 minutes; Phase 12H
     # adds its integration suites (once below, again in "All tests").
-    timeout-minutes: 30
+    # 45, not 30: by Phase 13F this job took 26–29 of its 30 minutes (29:11
+    # on the 13F post-merge run); Phase 13G's suites (once below, again in
+    # "All tests") took the first 13G run past 30, cancelled mid-"All tests"
+    # with no test failed.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -238,6 +242,14 @@ jobs:
           test/data/migration_v8_test.dart
           test/data/backup_v5_test.dart
           test/data/focus_guard_persistence_test.dart
+
+      - name: Phase 13G tests (Weekly Focus UI - Today row and chip, picker draft and dismissal protections, Weekly Review row and tally, suggestion, stale requests, layouts and accessibility)
+        run: >-
+          flutter test
+          test/features/phase13g_suggestion_test.dart
+          test/features/phase13g_picker_sheet_test.dart
+          test/features/phase13g_weekly_focus_app_test.dart
+          test/integration/phase13g_layout_test.dart
 
       - name: All tests
         run: flutter test

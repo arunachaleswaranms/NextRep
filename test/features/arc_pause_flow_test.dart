@@ -195,6 +195,10 @@ void main() {
     expect(find.text('Having a rough day?'), findsOneWidget);
 
     // Cancel pause: back to exactly the starting rows.
+    // Phase 13G: the Weekly Focus line above the banner can move Cancel
+    // pause below the fold; scroll to it as a user would.
+    await tester.ensureVisible(find.text(PauseCopy.cancelAction));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(PauseCopy.cancelAction));
     await tester.pumpAndSettle();
     expect(find.text(PauseCopy.cancelled), findsOneWidget);
@@ -637,6 +641,10 @@ void main() {
     app.clock.current = DateTime(2027, 3, 10, 20);
     final before = await snapshotAll(app.db);
     await tester.pumpWidget(_app(app));
+    await tester.pumpAndSettle();
+    // Phase 13G: the Weekly Focus line above the banner can move Cancel
+    // pause below the fold; scroll to it as a user would.
+    await tester.ensureVisible(find.text(PauseCopy.cancelAction));
     await tester.pumpAndSettle();
     await tester.tap(find.text(PauseCopy.cancelAction));
     await tester.pumpAndSettle();
