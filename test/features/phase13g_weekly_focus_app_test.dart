@@ -125,6 +125,58 @@ String _text(WidgetTester tester, Finder row) => [
     t.data ?? t.textSpan?.toPlainText() ?? '',
 ].join(' | ');
 
+/// Every node of the semantics tree [from] belongs to whose label
+/// contains [pattern] (to prove a fact is announced once).
+List<SemanticsNode> _spoken(SemanticsNode from, Pattern pattern) {
+  var root = from;
+  while (root.parent != null) {
+    root = root.parent!;
+  }
+  final found = <SemanticsNode>[];
+  bool visit(SemanticsNode node) {
+    if (node.label.contains(pattern)) found.add(node);
+    node.visitChildren(visit);
+    return true;
+  }
+
+  visit(root);
+  return found;
+}
+
+/// The Review row's one node, its label and whether it offers a tap.
+({SemanticsNode node, String label, bool tap}) _reviewNode(
+  WidgetTester tester,
+) {
+  final node = tester.getSemantics(_reviewRow);
+  final data = node.getSemanticsData();
+  return (
+    node: node,
+    label: data.label,
+    tap: data.hasAction(SemanticsAction.tap),
+  );
+}
+
+/// Week 1 with water in focus, done on 5 of its 7 days, then the clock on
+/// [day] at 08:00 (reconciled, unlocks included, as on launch).
+Future<WinterArcSession> _week1Water(TestApp app, {required int day}) async {
+  final arc = await startRolling(app, _day1);
+  app.clock.current = DateTime(2026, 9, 7, 9, 30);
+  await app.weeklyFocus.choose(
+    sessionId: arc.id,
+    shownWeek: 1,
+    habitId: 'water',
+  );
+  for (var n = 1; n <= 7; n++) {
+    at(app, _d(n), hour: 10);
+    await app.lifecycle.reconcile();
+    if (n != 2 && n != 5) await completeHabit(app, 'water');
+  }
+  at(app, _d(day), hour: 8);
+  await app.lifecycle.reconcile();
+  await app.achievements.reconcile();
+  return arc;
+}
+
 void main() {
   group('Today (spec § 7.1)', () {
     testWidgets('no focus: the optional row below This week, no chip; '
@@ -660,7 +712,7 @@ void main() {
     });
 
     testWidgets('the current week mid-week: settled days only, today said '
-        'apart (WF-A12)', (tester) async {
+        'apart (WF-A16)', (tester) async {
       final app = _newApp();
       final arc = await startRolling(app, _day1);
       app.clock.current = DateTime(2026, 9, 7, 9, 30);
@@ -717,6 +769,188 @@ void main() {
       await reveal(tester, _reviewRow);
       expect(find.text('Focus this week: Water Intake'), findsOneWidget);
       expect(find.text('Change'), findsNothing);
+      await _done(tester);
+    });
+  });
+
+  group('the Weekly Review row for a screen reader (spec § 8; Gate 13G '
+      'review F1)', () {
+    testWidgets('the current week with a focus: the week, the habit, the '
+        'tally and that today is not counted, in one button that opens '
+        'the picker', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      final arc = await startRolling(app, _day1);
+      app.clock.current = DateTime(2026, 9, 7, 9, 30);
+      await app.weeklyFocus.choose(
+        sessionId: arc.id,
+        shownWeek: 1,
+        habitId: 'water',
+      );
+      await liveDays(app, _d(1), _d(3));
+      at(app, _d(4), hour: 10);
+      await completeHabit(app, 'water');
+      final before = await snapshotAll(app.db);
+      await _launch(tester, app, AppRoutes.activeReview(1));
+      await reveal(tester, _reviewRow);
+      expect(
+        tester.getSemantics(_reviewRow),
+        matchesSemantics(
+          label:
+              'Week 1 focus: Water Intake. 3 of 3 days, today not '
+              'counted yet.',
+          isButton: true,
+          hasTapAction: true,
+          onTapHint: "change this week's focus",
+        ),
+      );
+      // The screen reader's own tap opens the picker; closing it writes
+      // nothing.
+      final node = _reviewNode(tester).node;
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(find.byType(WeeklyFocusSheet), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(await snapshotAll(app.db), before);
+      semantics.dispose();
+      await _done(tester);
+    });
+
+    testWidgets('a past week with a focus: the week, the habit and its '
+        'final tally, read-only (no button, no tap)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      await _week1Water(app, day: 10);
+      await _launch(tester, app, AppRoutes.activeReview(1));
+      await reveal(tester, _reviewRow);
+      expect(
+        tester.getSemantics(_reviewRow),
+        matchesSemantics(label: 'Week 1 focus: Water Intake. 5 of 7 days.'),
+      );
+      expect(_reviewNode(tester).tap, isFalse);
+      semantics.dispose();
+      await _done(tester);
+    });
+
+    testWidgets('a paused week with a focus: the week, the habit and the '
+        'tally of its counted days, read-only', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      final arc = await startRolling(app, _day1);
+      at(app, _d(2), hour: 8);
+      await app.weeklyFocus.choose(
+        sessionId: arc.id,
+        shownWeek: 1,
+        habitId: 'water',
+      );
+      await completeHabit(app, 'water');
+      app.clock.advance(const Duration(minutes: 1));
+      await pauseServiceOf(app).pause(sessionId: arc.id, frozenFrom: _d(3));
+      at(app, LocalDate(2026, 9, 12), hour: 8);
+      await app.lifecycle.reconcile();
+      await _launch(tester, app, AppRoutes.activeReview(1));
+      await reveal(tester, _reviewRow);
+      expect(
+        tester.getSemantics(_reviewRow),
+        matchesSemantics(label: 'Week 1 focus: Water Intake. 1 of 2 days.'),
+      );
+      expect(_reviewNode(tester).tap, isFalse);
+      semantics.dispose();
+      await _done(tester);
+    });
+
+    testWidgets('the focus habit turned off: "turned off today" is said '
+        'with the week and the tally', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      final arc = await startRolling(app, _day1);
+      at(app, _d(2), hour: 8);
+      await app.weeklyFocus.choose(
+        sessionId: arc.id,
+        shownWeek: 1,
+        habitId: 'workout',
+      );
+      await app.tracking.editHabit(
+        habitId: 'workout',
+        edit: const HabitEdit(enabled: false),
+        date: _d(2),
+      );
+      // Off from Day 3; Days 1 and 2 count, Workout not done on either.
+      at(app, _d(3), hour: 8);
+      await app.lifecycle.reconcile();
+      await _launch(tester, app, AppRoutes.activeReview(1));
+      await reveal(tester, _reviewRow);
+      expect(find.text('Focus this week: Workout (off)'), findsOneWidget);
+      expect(
+        _reviewNode(tester).label,
+        'Week 1 focus: Workout, turned off today. 0 of 2 days, today not '
+        'counted yet.',
+      );
+      expect(_reviewNode(tester).tap, isTrue, reason: 'the current week');
+      semantics.dispose();
+      await _done(tester);
+    });
+
+    testWidgets('the tap is offered for the active Arc\'s current week only: '
+        'not a past week, not a paused week, not an ended Arc', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      final arc = await _week1Water(app, day: 10);
+      // Week 2 (current) with a focus too.
+      await app.weeklyFocus.choose(
+        sessionId: arc.id,
+        shownWeek: 2,
+        habitId: 'learning',
+      );
+      expect(await app.weeklyFocus.habitInFocus(arc.id, 2), 'learning');
+      final seen = <int, bool>{};
+      for (final week in [1, 2]) {
+        await _launch(tester, app, AppRoutes.activeReview(week));
+        await reveal(tester, _reviewRow);
+        final row = _reviewNode(tester);
+        expect(row.label, startsWith('Week $week focus: '));
+        seen[week] = row.tap;
+        expect(
+          tester.getSemantics(_reviewRow).flagsCollection.isButton,
+          row.tap,
+        );
+        await _done(tester);
+      }
+      expect(seen, {1: false, 2: true});
+
+      // The same Arc ended by Restart: no week of it offers a tap.
+      at(app, _d(10), hour: 12);
+      await restartNow(app, arc.id);
+      for (final week in [1, 2]) {
+        await _launch(tester, app, AppRoutes.arcReview(arc.id, week));
+        await reveal(tester, _reviewRow);
+        expect(_reviewNode(tester).label, startsWith('Week $week focus: '));
+        expect(_reviewNode(tester).tap, isFalse, reason: 'Week $week');
+        await _done(tester);
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('no duplicate announcements: the row is one node with no '
+        'children; its visible lines are not announced again', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final app = _newApp();
+      await _week1Water(app, day: 10);
+      await _launch(tester, app, AppRoutes.activeReview(1));
+      await reveal(tester, _reviewRow);
+      final row = _reviewNode(tester);
+      expect(row.node.childrenCount, 0);
+      expect(_spoken(row.node, 'Week 1 focus'), [row.node]);
+      expect(_spoken(row.node, 'Focus this week'), isEmpty);
+      // The tally is said once by the row; the other two are the review's
+      // own highlight and habit list, as before Phase 13G.
+      expect(_spoken(row.node, '5 of 7 days').map((n) => n.label), [
+        'Week 1 focus: Water Intake. 5 of 7 days.',
+        'Most consistent this week: Water Intake, 5 of 7 days.',
+        'Water Intake: 5 of 7 days.',
+      ]);
+      semantics.dispose();
       await _done(tester);
     });
   });

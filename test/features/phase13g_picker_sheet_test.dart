@@ -736,6 +736,12 @@ void main() {
           const DomainFailure(DomainRule.sessionNotFound, 'x'),
         ),
         WeeklyFocusCopy.reviewHeading('Reading', off: true),
+        WeeklyFocusCopy.reviewRowSpoken(
+          3,
+          'Reading',
+          off: true,
+          detail: '5 of 7 days, today not counted yet',
+        ),
         WeeklyFocusCopy.tally(5, 7),
         WeeklyFocusCopy.tally(1, 1),
         WeeklyFocusCopy.todayNotCounted,

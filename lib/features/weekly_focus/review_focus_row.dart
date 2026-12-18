@@ -37,13 +37,20 @@ class ReviewFocusRow extends StatelessWidget {
 
   /// The second line: the review's tally for [habitId]'s habit, and
   /// whether today is still open (spec § 7.3).
-  static String detail(WeeklyReview review, String habitId) {
+  static String detail(WeeklyReview review, String habitId) =>
+      _detail(review, habitId, ' · ');
+
+  /// [detail] as the screen reader says it: commas, not the "·".
+  static String spokenDetail(WeeklyReview review, String habitId) =>
+      _detail(review, habitId, ', ');
+
+  static String _detail(WeeklyReview review, String habitId, String joiner) {
     final open = review.today != null;
     HabitWeekTally? tally;
     for (final t in review.habits) {
       if (t.habit.id == habitId) tally = t;
     }
-    final suffix = open ? ' · ${WeeklyFocusCopy.todayNotCounted}' : '';
+    final suffix = open ? '$joiner${WeeklyFocusCopy.todayNotCounted}' : '';
     if (tally != null) {
       return '${WeeklyFocusCopy.tally(tally.completedDays, tally.applicableDays)}'
           '$suffix';
@@ -81,7 +88,14 @@ class ReviewFocusRow extends StatelessWidget {
       focusKey: habit.id,
       title: title,
       detail: line,
-      spoken: '$title. $line.',
+      // The week, the habit, off today, the tally and whether today is
+      // counted (spec § 8), as one node.
+      spoken: WeeklyFocusCopy.reviewRowSpoken(
+        week,
+        habit.title,
+        off: off,
+        detail: spokenDetail(review, habit.id),
+      ),
       actionLabel: onChange == null ? null : WeeklyFocusCopy.change,
       tapHint: WeeklyFocusCopy.changeHint,
       onTap: onChange,

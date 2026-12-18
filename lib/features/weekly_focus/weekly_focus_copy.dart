@@ -165,6 +165,17 @@ abstract final class WeeklyFocusCopy {
   static String reviewHeading(String habit, {required bool off}) =>
       'Focus this week: ${withOff(habit, off: off)}';
 
+  /// The Review row's accessibility label (spec § 8: the week and the
+  /// habit), then its visible second line: "Week 3 focus: Reading, turned
+  /// off today. 5 of 7 days, today not counted yet." [detail] is
+  /// [ReviewFocusRow.spokenDetail]'s, said with commas.
+  static String reviewRowSpoken(
+    int week,
+    String habit, {
+    required bool off,
+    required String detail,
+  }) => '${chosenRowSpoken(week, habit, off: off)}. $detail.';
+
   /// The review's own per-habit tally: "5 of 7 days".
   static String tally(int completed, int applicable) =>
       '$completed of $applicable ${applicable == 1 ? 'day' : 'days'}';
