@@ -49,7 +49,11 @@ spec are recorded in
 [PHASE_13G.md § 3](PHASE_13G.md#3-interpretations-for-gate-13g) for Gate
 13G; the copy waits for the owner's approval. The rules of this spec are
 unchanged, S1 and S6 remain documented limitations, and no copy calls a
-past week locked or final.
+past week locked or final. Independent review corrections (18 Dec
+2026): the Weekly Review row's spoken label now names the week, as
+§ 8 requires ("Week 2 focus: Water Intake. 3 of 4 days, today not
+counted yet."), and § 9's criteria WF-A1–WF-A21 are traced one by one in
+[PHASE_13G.md § 7](PHASE_13G.md#7-acceptance-criteria-wf-a1wf-a21-traceability).
 
 ---
 

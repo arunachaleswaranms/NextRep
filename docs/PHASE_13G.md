@@ -1,8 +1,9 @@
 # Phase 13G — Weekly Focus UI and user experience (v1.4.0)
 
 **Status: implemented and verified on the host and on a disposable
-emulator with synthetic data; PR open for independent technical
-verification and the owner's copy approval (Gate 13G). Not merged.**
+emulator with synthetic data; independent review corrections F1–F3
+applied (§ 9); PR open for independent re-verification and the owner's
+Gate 13G approval. Not merged.**
 Branch `phase/13g-v1.4-weekly-focus-ui`, worktree `~/labs/NextRep-13G`,
 from the merged `main` after PR #41 (Phase 13F). The governing contract
 is [WEEKLY_FOCUS_SPEC.md](WEEKLY_FOCUS_SPEC.md) § 7 (user flows) and § 8
@@ -86,7 +87,7 @@ a rule of WEEKLY_FOCUS_SPEC.
 | I1 | The suggestion uses only the **last complete week** before the current one; a week before joining or a week with no Room to grow suggests nothing (no carry-forward from older weeks). | Spec § 7.2: "Room to grow of the last complete week, if any". |
 | I2 | "(off)" means off on the date shown (today on Today and in the picker; the review's date in the Review), as the 13F rename rule shows the current title. | Spec § 5 / § 7.1. |
 | I3 | Save focus is enabled only when the draft differs from the stored focus; Clear focus only when a focus is stored (an off one included). | No request that would change nothing. |
-| I4 | The Review's **current** week shows a "Choose a focus for this week (optional)" row even without a focus; past, paused and completed weeks show a row only when they have a focus, read-only. | The brief: the Review row is editable only in the current week. Spec § 7.3 sketches the row "when the week has a focus"; showing the choose row in the current week is the owner's call (**G13G-1**). |
+| I4 | The Review's **current** week shows a "Choose a focus for this week (optional)" row even without a focus; past, paused and completed weeks show a row only when they have a focus, read-only. | The brief: the Review row is editable only in the current week. Spec § 7.3 sketches the row "when the week has a focus"; showing the choose row in the current week is the owner's call (**G13G-1**). The independent reviewer recommends Option A (keep the optional choose row); kept as implemented, **pending the owner's explicit approval** — not owner sign-off. |
 | I5 | The Today row is styled like the 13C This week line (one bordered 48 dp row, icon, text, Change and chevron), not a separate content card with a heading. | Spec § 7.1: "one line below the hero, never a separate card", in the place 13C reserved below This week. |
 | I6 | The chip reads "FOCUS" (the shared `StatusChip`, which sets its label in capitals), spoken "this week's focus". | Spec § 7.1 sketches "Focus"; the design system's chip style. Owner copy approval. |
 | I7 | The drag handle with its "Dismiss" action is a private copy of 13D's, not a shared refactor. | Avoids touching 13D's merged sheet. |
@@ -100,7 +101,7 @@ a rule of WEEKLY_FOCUS_SPEC.
 |---|---|---|
 | `test/features/phase13g_suggestion_test.dart` | 21 | Suggestion boundaries (Week 1, last day of a week, habit off, quiet and all-equal weeks, ≥ half done, no carry-forward, a closed pause inside a week, Week 13 from 12, a late seasonal join); the picker model (eligible order, stored and off focus, cleared rows, no picker when paused, ended or on another Arc's rows, Week 13 Day 92); the review is unchanged by a focus. |
 | `test/features/phase13g_picker_sheet_test.dart` | 57 | Content; the suggestion never selected; drafts; Save, replace, Clear; 7 dismissal routes after a draft write nothing; 11 routes held while a save is in flight and 5 while a clear is; a failure keeps the draft, no silent retry, deliberate retry; every blocker's message, live region and terminal state; 24-hour time and other-year dates; WF-A21 copy scan; semantics, keyboard order and activation, focus return, layouts, bold, high contrast, reduced motion. |
-| `test/features/phase13g_weekly_focus_app_test.dart` | 26 | The whole app over the real Drift database: Today states (none, chosen, replace and clear, renamed, off, a clock-time habit's chip, Week 13, suggestion), reduced motion (turned on mid-fade; on throughout), Arc states (paused with and without a focus, scheduled pause, resumed, completed, Restart, late seasonal join), the Review (past read-only tally, mid-week tally, change from the Review reconciled with Today, paused week), stale requests (midnight with Today open, the picker open across a week boundary, the clock set back behind activity, the Arc replaced by a restore under an open picker), restore of formats 5 (chosen, cleared) and 4. |
+| `test/features/phase13g_weekly_focus_app_test.dart` | 32 | The whole app over the real Drift database: Today states (none, chosen, replace and clear, renamed, off, a clock-time habit's chip, Week 13, suggestion), reduced motion (turned on mid-fade; on throughout), Arc states (paused with and without a focus, scheduled pause, resumed, completed, Restart, late seasonal join), the Review (past read-only tally, mid-week tally, change from the Review reconciled with Today, paused week), the Review row for a screen reader (review F1: current, past and paused weeks, a focus turned off, the tap only in the active Arc's current week, no duplicate announcements), stale requests (midnight with Today open, the picker open across a week boundary, the clock set back behind activity, the Arc replaced by a restore under an open picker), restore of formats 5 (chosen, cleared) and 4. |
 | `test/integration/phase13g_layout_test.dart` | 39 | Five scenes (Today chosen, Today off, paused card, Review, picker) with a 40-character name on the 7 layouts of the shared matrix, scrolled through; A11y guidelines at 1×, 2×, bold and high contrast. |
 
 Added to CI as the step "Phase 13G tests (…)" in
@@ -128,10 +129,16 @@ Added to CI as the step "Phase 13G tests (…)" in
 
 ### 4.3 Accessibility
 
-- One semantics node per row: a button with the week in its label
+- One semantics node per row, with the week in its label: Today's row
   ("Choose a focus habit for Week 2, optional"; "Week 2 focus: Water
-  Intake[, turned off today]") and a tap hint; the paused line and past
-  Review rows are not buttons.
+  Intake[, turned off today]"), the paused line ("Week 2 focus: Water
+  Intake") and, since review correction F1, the Review row ("Week 2
+  focus: Water Intake. 3 of 4 days, today not counted yet."; the week,
+  the habit, "turned off today" when it is, the review's own tally and
+  whether today is counted). Only the active Arc's current week is a
+  button with a tap hint; the paused line and past, paused and ended
+  Arcs' Review rows are not buttons. The row's visible lines are not
+  announced again (§ 9, F1).
 - The picker heading is a header and takes focus on open; the radios
   are a mutually exclusive group announced as checked; the suggestion
   is in the radio's label ("Reading / Suggested from Week 2"); refusals
@@ -178,6 +185,34 @@ Saved outside the repository in `~/nextrep-qualification/13g/shots/`:
 | `15_release_r8_first_launch` | The R8 release APK (debug-signed, this worktree) on the same AVD: first launch reaches onboarding; no `FATAL EXCEPTION` in logcat; uninstalled afterwards |
 
 
+**Review correction F3 (18 Dec 2026).** Taken again on the same AVD
+with a debug build of the corrected code (temporary, uncommitted
+`.qualification` suffix, reverted after the build), synthetic seeds from
+a temporary harness, device date Fri 18 Dec 2026. Saved, with the
+uiautomator dump of each emulator shot, in
+`~/nextrep-qualification/13g/f3/` (`README.md` and `index.html` there),
+and the whole evidence set as `~/nextrep-qualification/13g_visual_evidence.zip`.
+
+| Requested | Shot(s) | Source | What it shows |
+|---|---|---|---|
+| Picker without a suggestion | `f3_01_picker_no_suggestion` | emulator | Week 1 (Day 3 of an Arc started 16 Dec): four habits, nothing selected, no "Suggested from"; Save and Clear disabled (`enabled="false"` in the dump) |
+| Picker with a suggestion | `f3_12_hc_…`, `f3_12_std_…`, `f3_09_picker_landscape`, `f3_10_storage_failure`; `02_picker_suggestion` above | harness, emulator | "Suggested from Week 1" under Week 1's Room to grow, not preselected |
+| Current Review | `f3_03_review_current`, `f3_03b_review_current_habits` | emulator | "Focus this week: Water Intake / 3 of 4 days · today not counted yet · Change", equal to the habit list's "Water Intake: 3 of 4 days"; spoken "Week 2 focus: Water Intake. 3 of 4 days, today not counted yet."; clickable |
+| Historical Review | `f3_04_review_past`, `f3_04b_review_past_habits` | emulator | "Focus this week: Learning / Skills / 7 of 7 days", equal to the habit list, no Change; spoken "Week 1 focus: Learning / Skills. 7 of 7 days."; not clickable |
+| Long names at 2× text | `f3_05_today_long_2x_360`, `f3_06_chip_long_2x_360`, `f3_07_picker_long_2x_360` | emulator | `font_scale 2.0`, 360 dp (`wm density 480`), two 40-character names: the Today row, the card with its FOCUS chip and the picker wrap each name in full |
+| Landscape | `f3_08_today_landscape`, `f3_09_picker_landscape`, `f3_09b_picker_landscape_bottom` | emulator | 2340 × 1080: the Today row; the picker, scrolled to its end with Clear focus and Save focus fully visible |
+| High contrast | `f3_11`–`f3_15` (`_hc_`, with `_std_` beside each) | harness | Today without and with a focus (chip), the picker with a suggestion, the current and past Review rows in the high-contrast palette, the standard palette beside each for comparison |
+| Representative refusal | `f3_02_refusal_clock_behind` (before: `f3_02a_today_behind`) | emulator | Activity recorded on Sat 19 Dec, device on Fri 18 Dec: "Your phone's date is earlier than a day already recorded in this Arc (Sat 19 Dec). You can change the focus again from then. Nothing was changed."; on the device afterwards `weekly_focus` 1 row and `xp_transactions` 41, as seeded |
+| Representative storage failure | `f3_10_storage_failure`, `f3_10b_retry_saved` | emulator | A temporary trigger in the disposable device database (`BEFORE INSERT ON weekly_focus … RAISE(ABORT)`) made the real write fail: "Couldn't save the focus. Nothing was changed. Please try again.", the draft kept, nothing written (`weekly_focus` 1, `xp_transactions` 40). The trigger dropped, a deliberate retry saved one row `(1, 2, workout)`, XP still 40 |
+
+"Harness": a temporary, uncommitted widget test rendering the whole app
+over an in-memory database (synthetic data, 360 × 800 dp at 3×) to PNG
+with real Roboto and Material Icons fonts; the flame emoji shows as a
+box there because no emoji font is loaded (a harness artifact, not the
+app). High contrast is rendered this way because Android's
+high-contrast text setting does not reach Flutter's `highContrast` flag:
+**NOT RUN on the emulator**.
+
 Not run on the device: TalkBack, a hardware keyboard's focus rings and
 Escape (adb key events don't reach Flutter's focus highlight, and adb
 Escape doesn't close a Flutter sheet; see the 13C/13D notes), and the
@@ -209,8 +244,9 @@ should catch it, and restored the file (`git diff` clean afterwards).
 | M14 | The rows provider not re-read at midnight | **Survived — equivalent**: the stored rows don't depend on the date; Today derives the week from its own summary at each build, so the midnight test passes either way (the watch is kept as a harmless re-read) |
 | M15 | A terminal refusal leaves Save enabled | **Caught** (the Arc gone, not active, paused, …) |
 | M16 | No chip on a clock-time habit's card (Sleep Before Target) | **Caught** (the clock-time chip test, added after the first probe run showed the gap: M10 had been caught only through the counted habits' cards) |
+| M17 | The Review row's spoken label back to its visible lines (`'$title. $line.'`, the pre-F1 code) | **Caught** by all 6 review-F1 tests (§ 9) |
 
-17 probes: 14 caught, 1 survived as a redundant inner layer (covered by
+18 probes: 15 caught, 1 survived as a redundant inner layer (covered by
 M5b), 2 survived as equivalent mutants (explained above). Every file was
 restored; `git diff` showed only the intended changes afterwards.
 
@@ -222,17 +258,19 @@ restored; `git diff` showed only the intended changes afterwards.
 | `flutter pub get` | OK; no dependency change (`pubspec.yaml`, `pubspec.lock` identical to `dee43a2`) |
 | `dart format --set-exit-if-changed lib test` | clean |
 | `flutter analyze` | No issues found |
-| Full Flutter suite | **3,587 passed, 0 failed, 0 skipped** (JSON reporter) |
+| Full Flutter suite | **3,593 passed, 0 failed, 0 skipped** (JSON reporter; after the review corrections, § 9. Before them: 3,587 at `898aebc`) |
 | Baseline (`dee43a2`, same host) | 3,444 passed |
-| Reconciliation by test name | **+143 new, 0 removed, 0 retitled**: 21 suggestion, 57 picker sheet, 26 app, 39 layout. Every one of the 3,444 baseline names is present and passes |
-| Migration and backup suites (`test/data/migration_*`, `backup_*`, 13 files) | 205 passed |
+| Reconciliation by test name | Against the baseline: **+149 new, 0 removed**: 21 suggestion, 57 picker sheet, 32 app, 39 layout; every one of the 3,444 baseline names is present and passes. Against `898aebc` (3,587): **+6 new** (the review-F1 group), **1 retitled** (the app's mid-week tally test, which cited WF-A12, now cites WF-A16; no assertion changed), 0 removed |
+| Migration and backup suites (`test/data/migration_*`, `backup_*`, 13 files, unchanged from `dee43a2`) | **217** passed. (The first version of this record said 205: a recording error. The 13 files hold 217 tests at the baseline, at `898aebc` and now, counted from each full run's JSON.) |
 | F1 (13F) | `weekly_focus_clock_test.dart`: 7 tests, file identical to `dee43a2`, pass |
-| F1-R (13E3) | `achievement_restore_integrity_test.dart`, `achievement_epoch_celebration_test.dart`: identical to `dee43a2`; the 11 F1-R tests pass |
-| JVM (`:app:testDebugUnitTest --rerun-tasks`) | **300** passed, 0 failures (from the JUnit XML) |
+| F1-R (13E3) | `achievement_restore_integrity_test.dart`, `achievement_epoch_celebration_test.dart`: identical to `dee43a2`; the two files' 28 tests pass, the 11 F1-R tests among them |
+| JVM (`:app:testDebugUnitTest --rerun-tasks`) | **300** passed, 0 skipped, 0 failures, 0 errors (from the JUnit XML) |
+| Focus Guard schema parity (`focus_guard_persistence_test.dart`) | 14 passed |
+| Dedicated Phase 13G suites (the four CI-step files) | **149** passed |
 | Debug APK | built |
-| Release APK (R8, this worktree, no `key.properties`: debug-signed compile artifact) | built (69.1 MB); smoke-launched on the disposable AVD to onboarding, no crash; uninstalled |
+| Release APK (R8, this worktree, no `key.properties`: debug-signed compile artifact) | rebuilt after the review corrections (69,132,293 bytes); smoke-launched on the disposable AVD to onboarding, no `FATAL EXCEPTION` in logcat (`f3_16_release_r8_launch`); uninstalled |
 | Component audit (`tool/release/android_component_audit.dart`) | passed: **22** components, **4** exported, **7** permissions, both widgets (Arc Progress, Quick Hydration) unchanged |
-| Permission audit and uncompressed sounds (CI steps replayed outside the repo) | passed |
+| Permission audit, uncompressed sounds (6 `.wav`, 0 compressed) and sound reproduction (CI steps replayed outside the repo) | passed |
 | iOS simulator build (`flutter build ios --simulator --debug`) | built |
 | Version / schema / backup | `1.3.0+4` / v8 / writer 5, readers 1–5 — unchanged |
 
@@ -301,20 +339,48 @@ none promises a reward.
 | Arc gone | This Arc is no longer on this device. Nothing was changed. |
 | Storage error | Couldn't save the focus. Nothing was changed. Please try again. |
 | Review row | Focus this week: X · "c of a days" (· today not counted yet) · Today not counted yet · No finished days yet · Not on for any finished day this week |
+| Review row, spoken (review F1) | Week N focus: X[, turned off today]. c of a days[, today not counted yet]. (the second sentence is the row's visible second line, said with commas) |
 
-## 7. Acceptance criteria in 13G's scope
+## 7. Acceptance criteria WF-A1–WF-A21 (traceability)
 
-| # | Criterion (spec § 9) | Evidence |
-|---|---|---|
-| WF-A1 | Choose, replace, clear from the UI; a cleared row reads as "no focus" | app test "replace, then clear"; restore of a cleared row |
-| WF-A2 / WF-A3 | Only the current week is written; never paused, before joining, ended or completed | picker model tests (no picker when paused / ended / completed); Review past weeks read-only; app test "paused"; 13F guard unchanged |
-| WF-A4 | Only habits on today; an off focus stays and is said | picker content; app test "renamed … off" |
-| WF-A5 / WF-A11 | Configuration only: no XP, progress or achievement change | app tests' table snapshots |
-| WF-A6 | Reading writes nothing | Today / Review / picker open-and-close snapshots |
-| WF-A12 | The Review's tally equals the habit list; today not counted yet | app tests "past week" and "mid-week"; device screenshots 06, 07 |
-| WF-A16 / WF-A17 | Accessibility and layouts | § 4.3 |
-| WF-A18 | Midnight with Today open | app test "midnight … into a new week" |
-| WF-A21 | No locked / final / permanent / irreversible copy | copy test |
+Corrected at independent review (F2): the first version of this table
+listed only part of § 9 and gave WF-A12 the meaning of WF-A16. Every
+criterion of [WEEKLY_FOCUS_SPEC § 9](WEEKLY_FOCUS_SPEC.md#9-acceptance-criteria)
+is below, verbatim, with the phase that qualifies it. **Inherited (13F)**
+means the Phase 13F evidence ([PHASE_13F.md § 4, § 7](PHASE_13F.md)),
+whose test files are unchanged on this branch (`git diff origin/main --
+test/data test/domain android/app/src/test` is empty) and pass again on
+the 13G head (§ 5); 13G changed no 13F domain, data or native file.
+**13G** means new qualification in this phase. File shorthand:
+`app` = `test/features/phase13g_weekly_focus_app_test.dart`, `picker` =
+`test/features/phase13g_picker_sheet_test.dart`, `suggestion` =
+`test/features/phase13g_suggestion_test.dart`, `layout` =
+`test/integration/phase13g_layout_test.dart`, `13F` =
+`test/data/weekly_focus_test.dart`; shots are § 4.4.
+
+| # | Criterion (spec § 9) | Phase | Test or evidence | Result | Remaining limitations |
+|---|---|---|---|---|---|
+| WF-A1 | A focus can be chosen, replaced and cleared for the current week of an active Arc on a challenge date; a clear leaves a cleared row (no habit, a new `changed_at`) that every screen shows as "no focus" | 13F (storage) + 13G (UI) | 13F group "choose, replace and clear the current week (WF-A1, WF-8)"; app "choose from Today…", "replace, then clear, from Today…", "change from the Review…"; picker group "drafts, Save, replace, Clear"; suggestion "a cleared row reads as no focus"; app restore "format 5 restores a chosen focus and a cleared one…"; shots `04`, `f3_10b` | Pass | — |
+| WF-A2 | Only the week containing `T` can be written: never `upcoming`, `beforeJoining` or `notReached` weeks, never a week before `T`'s week, never any week of a completed or ended Arc (whatever the clock) | Inherited (13F guard) + 13G (UI offers nothing else) | 13F group "only the week containing today is written (WF-3, WF-A2)" and S9; suggestion "no picker on a paused date, a finished Arc, or before a seasonal join", "a completed Arc has no picker, whatever the clock"; app "completed Arc: no focus line on Today, nothing written", "the picker open across the week boundary: Save is refused…", review-F1 "the tap is offered for the active Arc's current week only…" (past week, ended Arc) | Pass | S1 and S6 (§ 5.1) remain documented limitations of the offline evidence guard |
+| WF-A3 | A paused Arc shows its focus and refuses changes; a scheduled pause allows them until it starts | Inherited (13F) + 13G (UI) | 13F group "pauses (F6, WF-A3, WF-A8)"; app "paused: the paused card shows "Week N focus: X", read-only…", "a scheduled pause (starts tomorrow): the focus can still be…", "a paused week shows its focus read-only", review-F1 "a paused week with a focus…"; picker refusal `paused`; shot `08` | Pass | — |
+| WF-A4 | Only habits on today are offered and accepted (the service refuses others) | Inherited (13F refusal) + 13G (offer) | 13F group "habits (WF-4, WF-A4, WF-A7)"; suggestion "only habits on today, in display order…", "a stored focus turned off stays…"; picker content group and the `habitOff` / `habitNotFound` refusals; shot `10` | Pass | — |
+| WF-A5 | Every table except `weekly_focus`, and the XP ledger, are byte-identical before and after choose / replace / clear | Inherited (13F) + 13G (UI writes) | 13F group "a focus is configuration only (WF-2, WF-6, WF-A5, WF-A11)"; app table snapshots (every table but `weekly_focus`) in "choose from Today…", "replace, then clear, from Today…", "change from the Review…"; device database diffs (shot `11`; F3 refusal and storage failure) | Pass | — |
+| WF-A6 | Opening Today or a Weekly Review writes nothing (the existing read-only tests extended) | Inherited (13F service) + 13G (screens) | 13F "reading writes nothing (WF-A6)"; app `snapshotAll` before and after opening the Review (past and current week), and opening and closing the picker (review-F1 current-week test); picker dismissal group; `test/features/weekly_review_read_only_test.dart` unchanged and passing | Pass | The 13G read-only assertions are in the new suites; the existing read-only test file was not edited (the spec's "existing tests extended" is met by new tests beside it) |
+| WF-A7 | A rename shows the new name; a habit turned off shows "(off)" | Inherited (13F, focus follows the id) + 13G (display) | 13F group "habits (WF-4, WF-A4, WF-A7)"; app "a renamed focus shows its new name; a focus turned off reads "(off)"…", review-F1 "the focus habit turned off…"; shot `09` | Pass | — |
+| WF-A8 | A pause and resume keep the focus on the same week number and its challenge days | Inherited (13F) + 13G (display) | 13F group "pauses (F6, WF-A3, WF-A8)"; app "paused: …", "resumed: the row is back, for the week containing today" | Pass | — |
+| WF-A9 | Restart doesn't copy a focus; the ended Arc keeps its rows; deletion removes them and the orphan check passes | Inherited (13F) + 13G (Restart display) | 13F "… ended Arc keeps its rows (S9, WF-9, WF-A9)", "deleting an Arc deletes its focus rows, chosen and cleared, and nothing else (WF-10, WF-A9)"; app "Restart: the new Arc starts with no focus; the ended Arc's Review still shows its own, read-only" | Pass | Deletion is 13F-qualified only; 13G changed no deletion path |
+| WF-A10 | Each evidence check refuses, writes nothing and names the date where one is known: `T` before the participation start, the latest activity or the latest resume; the clock before the latest recorded instant (including `changed_at` of chosen and cleared rows); a row for a later week | Inherited (13F checks) + 13G (copy and UI) | 13F group "clock rollback (§ 5.1, WF-A10, WF-A19, WF-A20)"; picker "refused (…)" for every blocker, with dates, 24-hour time and other-year dates; app "the clock set back behind recorded activity: the refusal names the date, nothing is written" (it names Tue 15 Sep); shot `f3_02` (device: names Sat 19 Dec, nothing written) | Pass | I8: the `clockBehindHistory` copy says "a day already recorded" (13F's refusal does not say which evidence set the date) |
+| WF-A11 | `lastActivityDate` is unchanged by any focus write; `queryLatestRecordedInstant` sees `changed_at` of chosen and cleared rows | Inherited (13F) | 13F group "a focus is configuration only (WF-2, WF-6, WF-A5, WF-A11)"; 13G adds no write path (writes go through `WeeklyFocusService` only), and its UI writes leave every activity table identical | Pass (13F tests re-run) | No new 13G test of `queryLatestRecordedInstant`; none needed without a new write path |
+| WF-A12 | Migration v7 → v8 and v1 → v8 leave every existing row identical; a fresh install has exactly the v8 schema | Inherited (13F) | `test/data/migration_v8_test.dart`, `migration_chain_test.dart`, `migration_v7_test.dart` (13F § 4.1, including a genuine v1.3.0 file); re-run in the migration and backup suites (§ 5) | Pass (13F tests re-run); 13G changed no schema (v8) | The device upgrade v7 → v8 with a focus is 13H: **NOT RUN** in 13G |
+| WF-A13 | Formats 1–4 restore with no focus; a format-5 round trip restores every focus row, cleared rows included; v1.3.0's reader refuses format 5 unchanged | Inherited (13F) + 13G (restore through the UI) | `test/data/backup_v5_test.dart` groups "restoring format 5 (WF-A13)", "older formats restore with no focus (WF-A13)"; app "format 5 restores a chosen focus and a cleared one; format 4 …" | Pass | The genuine v1.3.0 reader's refusal of format 5 was run in 13F (detached v1.3.0 worktree) and **not re-run** in 13G (no backup change); the release-notes line is 13I |
+| WF-A14 | The validator accepts `habitId: null` and rejects: week outside 1..13, duplicate week, unknown habit, a row on a setup Arc, before the join week, a week starting after the export, an ended Arc's week after the restart week, a missing or invalid `changedAt` | Inherited (13F) | `backup_v5_test.dart` group "format-5 validation (WF-A14)" | Pass (13F tests re-run) | — |
+| WF-A15 | Focus Guard's native store reads schema 8 and refuses 7 and 9 (JVM + Dart parity tests) | Inherited (13F) | `FocusGuardStoreTest.kt` (JVM), `test/data/focus_guard_persistence_test.dart` (parity) | Pass: JVM 300 / 300, parity test passes | — |
+| WF-A16 | The review's focus numbers equal its own per-habit tally for that habit | 13G | app "a past week with a focus: its tally, the same as the habit list…", "the current week mid-week: settled days only, today said apart (WF-A16)", review-F1 "no duplicate announcements…" (the row and the habit list both "5 of 7 days"); suggestion "the review read model is unchanged by focus…"; shots `f3_03`/`f3_03b` (3 of 4 both), `f3_04`/`f3_04b` (7 of 7 both) | Pass | — |
+| WF-A17 | Accessibility: labels, 48 dp, 2× / 360 dp, landscape, reduced motion, guidelines | 13G | § 4.3; picker group "accessibility"; review-F1 group (6 tests: week, habit, off, tally, today, tap, single node); layout (7 layouts incl. 568 × 320 and 800 × 360, 48 dp, no clipping, guidelines at 1×, 2×, bold, high contrast); app motion group; emulator 2× / 360 dp and landscape (`f3_05`–`f3_09`); harness high contrast (`f3_11`–`f3_15`) | Pass in widget tests and on the emulator | The Review label lacked the week until review F1 (corrected here). **NOT RUN:** TalkBack and a hardware keyboard on a device (13H); high contrast on the emulator (Android's setting does not reach Flutter) |
+| WF-A18 | Midnight with Today open moves to the new week's (empty) focus without a restart | 13G | app "midnight with Today open into a new week: the row follows…" | Pass | Not run on a device across a real midnight (13H if wanted) |
+| WF-A19 | Every scenario of § 5.1 has a test: S2, S3, S4, S5, S7, S8 and S9 are refused with nothing written; S1 and S6 are accepted as a change to the week the device reports, and their tests name the documented limitation; S10 is allowed | Inherited (13F) + 13G (UI) | 13F group "clock rollback (§ 5.1, WF-A10, WF-A19, WF-A20)"; `test/data/weekly_focus_clock_test.dart` (7, unchanged); 13G stale-request app group and every refusal's copy | Pass | S1 and S6 accepted by design (documented limitations); the UI claims nothing beyond them |
+| WF-A20 | A rollback to before a clear's `changed_at` is refused (S4), and so is any write to a week before a cleared row's week | Inherited (13F) | 13F "S4 and WF-A20: a cleared Week 2 focus still refuses" | Pass (13F tests re-run) | — |
+| WF-A21 | No copy says a past week's focus is locked, final or permanent (copy test over the strings of § 7) | 13G | picker group "copy (WF-A21)": every Weekly Focus string, including the review-F1 label, against locked / final / permanent / irreversible / forever / frozen and reward promises | Pass | Owner copy approval (§ 6) pending |
 
 ## 8. Carried forward
 
@@ -324,4 +390,68 @@ none promises a reward.
   keyboard, and the screenshots on the owner's phone (owner-authorized
   only). 13I: the release notes' line that v1.4.0 backups can't be
   restored into v1.3.0; R-W6.
-- Gate 13G decisions for the owner: the copy (§ 6) and G13G-1 (I4).
+- Gate 13G decisions for the owner: the copy (§ 6, including the
+  review-F1 spoken label), G13G-1 (I4; the reviewer recommends Option A,
+  not yet approved by the owner) and interpretations I1–I8.
+
+## 9. Independent review corrections (Gate 13G, F1–F3)
+
+The independent verification of PR #42 at `898aebc` accepted the
+architecture, the security boundaries, the 13F integration, the CI
+timeout change and CI run 50128984559, and held merge approval for
+three corrections.
+
+**F1 — the Weekly Review row's accessibility label.** The row with a
+focus was announced as its two visible lines (`'$title. $line.'`:
+"Focus this week: Water Intake. 3 of 4 days · today not counted yet."),
+without the reviewed week's number, contrary to spec § 8 ("labels with
+the week and the habit"). Corrected in `review_focus_row.dart` through
+the copy class: `WeeklyFocusCopy.reviewRowSpoken(week, habit, off:,
+detail:)` reuses Today's `chosenRowSpoken` ("Week 2 focus: Water
+Intake[, turned off today]") and adds the row's second line said with
+commas (`ReviewFocusRow.spokenDetail`): the review's own tally and, while
+today is open, "today not counted yet". The visible copy, the single
+semantics node (`excludeSemantics`) and the editable / read-only rule
+are unchanged; the choose row already said the week.
+
+Six regression tests in the app suite, group "the Weekly Review row for
+a screen reader (spec § 8; Gate 13G review F1)", over the real database:
+
+| Test | Asserts |
+|---|---|
+| current week with a focus | exact label "Week 1 focus: Water Intake. 3 of 3 days, today not counted yet."; a button with the tap and "change this week's focus" hint; the screen reader's own tap opens the picker; closing it writes nothing |
+| past week with a focus | exact label "Week 1 focus: Water Intake. 5 of 7 days."; no tap action, not a button |
+| paused week with a focus | exact label "Week 1 focus: Water Intake. 1 of 2 days."; no tap |
+| focus habit turned off | visible "Focus this week: Workout (off)"; label "Week 1 focus: Workout, turned off today. 0 of 2 days, today not counted yet."; tap offered (current week) |
+| tap only for the eligible week | Week 1 (past) no tap, Week 2 (current) tap and button flag; after Restart, Weeks 1 and 2 of the ended Arc no tap; every label starts "Week N focus:" |
+| no duplicate announcements | the row is one node with no children; "Week 1 focus" is said by that node only; "Focus this week" by no node; "5 of 7 days" by the row and, as before 13G, the review's own highlight ("Most consistent this week: …") and habit list ("Water Intake: 5 of 7 days.") |
+
+**Fail before, pass after.** With the two corrected files replaced by
+their `898aebc` versions (the new tests kept), all six tests fail, each
+on its label assertion (the label began "Focus this week: …"); with the
+correction, all six pass (M17, § 4.5). The tap-eligibility and
+single-node assertions in tests 5 and 6 describe behaviour that was
+already correct at `898aebc`: those tests fail before the correction
+because of their label assertions, not because the tap or node structure
+changed. The spoken label is also confirmed on the emulator (§ 4.4:
+`f3_03`, `f3_04` dumps).
+
+**F2 — acceptance traceability.** § 7 is now the full WF-A1–WF-A21
+matrix with the criterion verbatim, the phase, the evidence, the result
+and the remaining limitations, separating inherited 13F qualification
+from new 13G qualification; WF-A12 is migration integrity, WF-A16 the
+review tally, WF-A17 accessibility. The app test that had cited WF-A12
+for the tally is retitled to cite WF-A16 (the only retitled test; no
+assertion changed). The copy scan (WF-A21) now includes the new label.
+
+**F3 — visual evidence.** The nine requested items are in § 4.4 (review
+correction F3), on the disposable AVD with synthetic data except high
+contrast, rendered by a temporary harness and marked NOT RUN on the
+emulator. Nothing from the evidence run is committed: no synthetic
+database, harness, gradle suffix or signing material (`git status`
+clean apart from this phase's files).
+
+**Gate 13G product decision.** G13G-1 Option A (keep the current
+week's optional "Choose a focus" row in the Review) is the reviewer's
+recommendation; the implementation is unchanged and awaits the owner's
+explicit approval, with interpretations I1–I8 and the copy.

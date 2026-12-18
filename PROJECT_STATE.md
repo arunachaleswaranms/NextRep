@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-17 (Phase 13F merged: PR #41 squash-merged as `dee43a2` on 13 Dec 2026 after the owner's merge, final PR-head CI 49079194354 on `0ee06f5` and post-merge CI 49099110088 green, both jobs, merged tree identical to the PR head (`8ff84cb`); Phase 13G, the Weekly Focus UI, implemented and verified on `phase/13g-v1.4-weekly-focus-ui`, PR open for independent technical verification and owner copy approval. Before it: Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence (schema v8, backup format 5, no UI), implemented and verified on `phase/13f-v1.4-weekly-focus-persistence`; independent review corrections F1–F2 done; PR #41 open for re-verification and owner merge. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-18 (Phase 13G independent review corrections F1–F3 applied on PR #42: the Weekly Review row's spoken label names the week, the WF-A1–WF-A21 traceability matrix, the requested visual evidence; merge approval held for re-verification and the owner's Gate 13G approval. Before it: Phase 13F merged: PR #41 squash-merged as `dee43a2` on 13 Dec 2026 after the owner's merge, final PR-head CI 49079194354 on `0ee06f5` and post-merge CI 49099110088 green, both jobs, merged tree identical to the PR head (`8ff84cb`); Phase 13G, the Weekly Focus UI, implemented and verified on `phase/13g-v1.4-weekly-focus-ui`, PR open for independent technical verification and owner copy approval. Before it: Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence (schema v8, backup format 5, no UI), implemented and verified on `phase/13f-v1.4-weekly-focus-persistence`; independent review corrections F1–F2 done; PR #41 open for re-verification and owner merge. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
@@ -170,8 +170,11 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 
 Branch `phase/13g-v1.4-weekly-focus-ui` (worktree `~/labs/NextRep-13G`)
 from `dee43a2`. Full record: [docs/PHASE_13G.md](docs/PHASE_13G.md).
-**Not merged**: it waits for independent technical verification and the
-owner's copy approval (Gate 13G). Scope: the roadmap's 13G, strictly
+**Not merged**: PR #42. The independent verification at `898aebc`
+accepted the architecture, security boundaries, 13F integration, CI
+timeout and CI run 50128984559, and held merge approval for corrections
+F1–F3, now applied ([§ 9](docs/PHASE_13G.md#9-independent-review-corrections-gate-13g-f1f3));
+it waits for re-verification and the owner's Gate 13G approval. Scope: the roadmap's 13G, strictly
 within [WEEKLY_FOCUS_SPEC.md](docs/WEEKLY_FOCUS_SPEC.md) §§ 7–8 on the
 merged 13F persistence.
 
@@ -180,9 +183,10 @@ merged 13F persistence.
   - the picker sheet: a draft until Save focus / Clear focus, the suggestion from the last complete week's Room to grow (labelled, never selected), the 13D save-sheet protections, copy for every blocker;
   - the Weekly Review row with the review's own tally, editable only in the active Arc's current week.
 - **No change to:** version `1.3.0+4`, schema v8, backup format 5, the 13F service and evidence guard (F1 kept: the clock is read inside the transaction), dependencies, the 22 components, 4 exported, 7 permissions, both widgets, Focus Guard, hydration, notifications, sounds, R-W6, R-W11. No new persistent state; no focus-aware headline.
-- **Evidence:** 143 new tests (suggestion, picker sheet, whole-app Today/Review over Drift, 7-layout and accessibility sweep), added to CI; viewing writes nothing and a focus write touches only `weekly_focus` (table snapshots); stale requests across midnight, a clock change and a restore write nothing; 17 mutation probes (14 caught, 1 redundant inner layer, 2 equivalent); screenshots on a disposable API 36 AVD with synthetic data.
-- **Tests:** Flutter **3,587** (from 3,444: +143, 0 removed, 0 retitled), JVM **300**. Format, analyze, the debug and release (R8) builds, the component audit and the iOS simulator build are clean. Two existing tests scroll to a button the new row moved below the fold (no assertion changed).
-- **For Gate 13G:** the copy ([§ 6](docs/PHASE_13G.md#6-copy-for-owner-approval)) and the interpretations I1–I8 ([§ 3](docs/PHASE_13G.md#3-interpretations-for-gate-13g)), including G13G-1 (a choose row in the Review's current week).
+- **Review corrections (18 Dec 2026):** F1 — the Weekly Review row's spoken label now names the week, the habit, "turned off today", the tally and whether today is counted (6 regression tests, failing before and passing after); F2 — the full WF-A1–WF-A21 matrix, inherited 13F and new 13G evidence separated; F3 — the nine requested screenshots (emulator, synthetic data; high contrast by a rendering harness, NOT RUN on the emulator), outside the repository in `~/nextrep-qualification/13g/f3/`.
+- **Evidence:** 149 new tests (suggestion, picker sheet, whole-app Today/Review over Drift, 7-layout and accessibility sweep), added to CI; viewing writes nothing and a focus write touches only `weekly_focus` (table snapshots); stale requests across midnight, a clock change and a restore write nothing; 18 mutation probes (15 caught, 1 redundant inner layer, 2 equivalent); screenshots on a disposable API 36 AVD with synthetic data.
+- **Tests:** Flutter **3,593** (from 3,444: +149, 0 removed; from `898aebc`'s 3,587: +6, 1 retitled), JVM **300**. Format, analyze, the debug and release (R8) builds, the component audit and the iOS simulator build are clean. Two existing tests scroll to a button the new row moved below the fold (no assertion changed).
+- **For Gate 13G:** the copy ([§ 6](docs/PHASE_13G.md#6-copy-for-owner-approval)) and the interpretations I1–I8 ([§ 3](docs/PHASE_13G.md#3-interpretations-for-gate-13g)), including G13G-1 (a choose row in the Review's current week; the reviewer recommends Option A, not yet approved by the owner).
 - **Not run (out of scope):** physical devices, TalkBack and a hardware keyboard on a device (13H); the release candidate, version bump, signing and publication (13I).
 
 ## Phase 13F (v1.4.0 Weekly Focus persistence, merged)
@@ -1711,7 +1715,7 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     schema v8 and backup format 5 without UI,
     [docs/PHASE_13F.md](docs/PHASE_13F.md). The owner then authorized
     Phase 13G.
-13. Phase 13G (PR open, unmerged): the Weekly Focus UI,
-    [docs/PHASE_13G.md](docs/PHASE_13G.md). Independent technical
-    verification and the owner's copy approval (Gate 13G), then the
-    owner's merge. Phase 13H needs its own authorization.
+13. Phase 13G (PR #42 open, unmerged): the Weekly Focus UI,
+    [docs/PHASE_13G.md](docs/PHASE_13G.md). Independent review
+    corrections F1–F3 applied; re-verification and the owner's Gate 13G
+    approval (copy, I1–I8, G13G-1), then the owner's merge. Phase 13H needs its own authorization.
