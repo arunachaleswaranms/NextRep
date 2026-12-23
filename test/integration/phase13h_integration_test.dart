@@ -376,7 +376,14 @@ void main() {
       shownWeek: 2,
       habitId: 'workout',
     );
-    expect(focus, isNot(isA<WriteWeeklyFocus>()));
+    expect(
+      focus,
+      isA<WeeklyFocusRefused>().having(
+        (r) => r.blocker,
+        'blocker',
+        WeeklyFocusBlocker.paused,
+      ),
+    );
     expect(await snapshotAll(app.db), before, reason: 'nothing written');
 
     // Process reconstruction during the pause.
@@ -603,7 +610,14 @@ void main() {
       shownWeek: 1,
       habitId: builtInWaterHabitId,
     );
-    expect(focus, isNot(isA<WriteWeeklyFocus>()));
+    expect(
+      focus,
+      isA<WeeklyFocusRefused>().having(
+        (r) => r.blocker,
+        'blocker',
+        WeeklyFocusBlocker.weekChanged,
+      ),
+    );
     expect(await snapshotAll(app.db), before, reason: 'nothing written');
 
     await app.lifecycle.reconcile();
