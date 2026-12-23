@@ -11,6 +11,8 @@ import '../../../shared/widgets/press_feedback.dart';
 import '../../../shared/widgets/value_pulse.dart';
 import '../../../shared/widgets/winter_progress_bar.dart';
 import '../../../shared/widgets/winter_card.dart';
+import '../../weekly_focus/weekly_focus_copy.dart';
+import '../../weekly_focus/weekly_focus_tile.dart';
 
 /// One habit on the Today screen: icon, name, progress against today's
 /// effective target, completion, Minimum Day marker and streak.
@@ -25,6 +27,7 @@ class HabitProgressTile extends StatelessWidget {
     this.streak = 0,
     this.minimum = false,
     this.enabled = true,
+    this.focus = false,
   });
 
   final HabitDayEntry entry;
@@ -38,6 +41,10 @@ class HabitProgressTile extends StatelessWidget {
 
   /// False when the arc is not running today; the row is read-only.
   final bool enabled;
+
+  /// This week's Weekly Focus habit: a small "Focus" chip by the name,
+  /// said in the card's label (Phase 13G). Changes nothing else.
+  final bool focus;
 
   Habit get _habit => entry.habit;
 
@@ -57,20 +64,24 @@ class HabitProgressTile extends StatelessWidget {
 
     // The facts, read as one node that starts with the habit's name
     // ("Water, 3 of 8 glasses"; C-4 / C5). The flame is decoration.
+    final spoken = spokenProgressLabel(
+      _habit,
+      progress.currentValue,
+      target: entry.target,
+      completed: completed,
+      minimum: minimum,
+      streak: streak,
+    );
     final details = Semantics(
-      label: spokenProgressLabel(
-        _habit,
-        progress.currentValue,
-        target: entry.target,
-        completed: completed,
-        minimum: minimum,
-        streak: streak,
-      ),
+      label: focus ? '$spoken, ${WeeklyFocusCopy.chipSpoken}' : spoken,
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_habit.title, style: text.titleMedium),
+          if (focus)
+            _TitleWithFocus(title: _habit.title, style: text.titleMedium)
+          else
+            Text(_habit.title, style: text.titleMedium),
           const SizedBox(height: WinterSpacing.xxs),
           // Switching between Normal and Minimum changes the target (8
           // glasses → 3): the label eases over to the new target instead
@@ -286,4 +297,24 @@ class _MinimumChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A habit's name and, after it, the Weekly Focus chip; the chip moves to
+/// the next line rather than squeezing a long name (Phase 13G).
+class _TitleWithFocus extends StatelessWidget {
+  const _TitleWithFocus({required this.title, required this.style});
+
+  final String title;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: WinterSpacing.sm,
+    runSpacing: WinterSpacing.xxs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(title, style: style),
+      const WeeklyFocusChip(),
+    ],
+  );
 }

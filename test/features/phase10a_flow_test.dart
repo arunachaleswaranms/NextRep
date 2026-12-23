@@ -177,6 +177,10 @@ void main() {
       await clearCelebrations(tester);
 
       expect(_returnAction, findsOneWidget);
+      // Phase 13G: the Weekly Focus line above the banner can move its
+      // action below the fold; scroll to it as a user would.
+      await tester.ensureVisible(_returnAction);
+      await tester.pumpAndSettle();
       await _tap(tester, _returnAction);
       expect(find.text('Return to full targets?'), findsOneWidget);
       expect(find.textContaining('Your progress stays'), findsOneWidget);
@@ -207,6 +211,10 @@ void main() {
       await tester.pumpWidget(_app(db, clock));
       await tester.pumpAndSettle();
       await clearCelebrations(tester);
+      // Phase 13G: the Weekly Focus line above the banner can move its
+      // action below the fold; scroll to it as a user would.
+      await tester.ensureVisible(_returnAction);
+      await tester.pumpAndSettle();
 
       await tester.tap(_returnAction);
       await tester.tap(_returnAction, warnIfMissed: false);

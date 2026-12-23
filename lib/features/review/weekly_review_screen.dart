@@ -25,6 +25,9 @@ import '../../shared/widgets/winter_card.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
 import '../journey/widgets/day_detail_sheet.dart';
 import '../journey/widgets/journey_marker.dart';
+import '../weekly_focus/review_focus_row.dart';
+import '../weekly_focus/weekly_focus_sheet.dart';
+import '../weekly_focus/weekly_focus_state.dart';
 import 'review_labels.dart';
 import 'weekly_review_controller.dart';
 import 'weekly_summary_text.dart';
@@ -110,6 +113,10 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
     };
     final week = value?.weeks.resolve(_shown ?? widget.requestedWeek);
     if (value != null) _shown = week;
+    final review = value == null || week == null ? null : value.review(week);
+    final focus = value == null || review == null
+        ? null
+        : _focusRow(value, review);
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
@@ -124,7 +131,8 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
             title: 'Your first week review appears once your Arc has started.',
           ),
           _ when value != null => _ReviewBody(
-            review: value.review(week!),
+            review: review!,
+            focus: focus,
             onShowWeek: _showWeek,
           ),
           AsyncError(:final error, :final stackTrace) => FailureView(
@@ -136,13 +144,41 @@ class _WeeklyReviewScreenState extends ConsumerState<WeeklyReviewScreen> {
       ),
     );
   }
+
+  /// The week's Weekly Focus row (Phase 13G), from the stored focus of
+  /// the Arc on screen (never another Arc's). Read-only except for the
+  /// active Arc's current week, whose row opens the picker. Reading it
+  /// writes nothing.
+  Widget? _focusRow(WeeklyReviewSource source, WeeklyReview review) {
+    final session = source.history.session;
+    if (session.participationStartDate == null) return null;
+    final focus = ref.watch(weeklyFocusRowsProvider(session.id)).value;
+    if (focus == null || focus.sessionId != session.id) return null;
+    final model = WeeklyFocusPickerModel.of(source, focus);
+    final editable = model != null && model.weekNumber == review.number;
+    return ReviewFocusRow(
+      review: review,
+      habits: source.history.records.habits,
+      habitId: focus.habitIn(review.number),
+      onChange: editable
+          ? () => openWeeklyFocusPicker(context, ref, model)
+          : null,
+    );
+  }
 }
 
 class _ReviewBody extends StatelessWidget {
-  const _ReviewBody({required this.review, required this.onShowWeek});
+  const _ReviewBody({
+    required this.review,
+    required this.onShowWeek,
+    this.focus,
+  });
 
   final WeeklyReview review;
   final ValueChanged<int> onShowWeek;
+
+  /// The Weekly Focus row, under the statistics (Phase 13G).
+  final Widget? focus;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +211,8 @@ class _ReviewBody extends StatelessWidget {
           ),
           children: [
             // Focus and reading order (spec § 8.1): header, summary, week
-            // strip, stats, Today, highlights, habits.
+            // strip, stats, Weekly Focus (Phase 13G), Today, highlights,
+            // habits.
             card(_Header(review: review, onShowWeek: onShowWeek)),
             card(_Summary(summary: summary)),
             Padding(
@@ -199,6 +236,7 @@ class _ReviewBody extends StatelessWidget {
                   'Stats appear after your first full day this week.',
                 ),
               ),
+            if (focus case final focus?) card(focus),
             if (review.today case final today?) card(_TodayBlock(today)),
             if (review.mostConsistent case final best?)
               card(

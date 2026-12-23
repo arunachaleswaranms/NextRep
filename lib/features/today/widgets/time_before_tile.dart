@@ -8,6 +8,8 @@ import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_card.dart';
 import '../../../shared/widgets/winter_snack.dart';
+import '../../weekly_focus/weekly_focus_copy.dart';
+import '../../weekly_focus/weekly_focus_tile.dart';
 
 /// A clock-time habit on Today, e.g. Sleep Before Target: the time
 /// recorded for today against the goal.
@@ -27,6 +29,7 @@ class TimeBeforeHabitTile extends StatelessWidget {
     required this.onClear,
     this.streak = 0,
     this.enabled = true,
+    this.focus = false,
   });
 
   final HabitDayEntry entry;
@@ -34,6 +37,10 @@ class TimeBeforeHabitTile extends StatelessWidget {
   final VoidCallback onClear;
   final int streak;
   final bool enabled;
+
+  /// This week's Weekly Focus habit: a small "Focus" chip under the name,
+  /// said in the card's label (Phase 13G). Changes nothing else.
+  final bool focus;
 
   Habit get _habit => entry.habit;
 
@@ -89,6 +96,7 @@ class TimeBeforeHabitTile extends StatelessWidget {
         if (logged != null) status,
         if (bedtime) "counts toward today's check-in",
         if (streak > 0) '$streak day streak',
+        if (focus) WeeklyFocusCopy.chipSpoken,
       ].join(', '),
       hint: enabled
           ? (logged == null
@@ -141,6 +149,10 @@ class TimeBeforeHabitTile extends StatelessWidget {
                     )
                   else
                     Text(_habit.title, style: text.titleMedium),
+                  if (focus) ...[
+                    const SizedBox(height: WinterSpacing.xxs),
+                    const WeeklyFocusChip(),
+                  ],
                   const SizedBox(height: WinterSpacing.xxs),
                   if (logged != null)
                     Text(
