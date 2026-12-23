@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:nextrep/app/app.dart';
 import 'package:nextrep/app/dependencies.dart';
 import 'package:nextrep/core/database/app_database.dart';
+import 'package:nextrep/domain/achievement/achievement_catalog.dart';
 import 'package:nextrep/features/achievements/widgets/trophy_button.dart';
 import 'package:nextrep/features/celebration/celebration_cards.dart';
 
@@ -16,6 +17,11 @@ import '../test/support/ui.dart';
 /// Phase 3 on a real device with the system clock and a real SQLite file:
 /// achievements unlock once and persist, Journey v2 renders the whole arc,
 /// and everything survives a relaunch.
+///
+/// Refreshed in Phase 13H to the v1.4 UI (labels, navigation, 32
+/// achievements): the Arc starts through Review → Continue → Confirm
+/// (Phase 13C's labels), and every count is out of the catalog's size
+/// (`AchievementCatalog.all`, 32 in v1.4; 15 when this was written).
 ///
 /// `flutter test integration_test -d <device>`
 void main() {
@@ -52,6 +58,7 @@ void main() {
   testWidgets('achievements unlock once, persist, and Journey v2 renders', (
     tester,
   ) async {
+    final total = AchievementCatalog.all.length;
     final dir = Directory.systemTemp.createTempSync('nextrep_it3_');
     final file = File('${dir.path}/nextrep.sqlite');
 
@@ -62,8 +69,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rolling 92-Day Arc'));
     await tester.pumpAndSettle();
-    await _confirmStart(tester);
-    expect(find.text('0/15'), findsOneWidget);
+    await startFromSetup(tester);
+    expect(find.text('0/$total'), findsOneWidget);
 
     // First Rep.
     await tapTimes(tester, find.byTooltip('Complete No Junk Food'), 1);
@@ -79,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Clean Sweep'), findsOneWidget);
     await clearCelebrations(tester);
-    expect(find.text('2/15'), findsOneWidget);
+    expect(find.text('2/$total'), findsOneWidget);
     expect(find.text('90 XP'), findsOneWidget);
 
     // Journey v2: today is perfect, every day is on the path.
@@ -101,7 +108,7 @@ void main() {
     // Achievements screen.
     await tester.tap(find.byType(TrophyButton));
     await tester.pumpAndSettle();
-    expect(find.text('2 of 15 unlocked'), findsOneWidget);
+    expect(find.text('2 of $total unlocked'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -114,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Day 1 of 92'), findsOneWidget);
     expect(find.text('90 XP'), findsOneWidget);
-    expect(find.text('2/15'), findsOneWidget);
+    expect(find.text('2/$total'), findsOneWidget);
     expect(find.byType(CelebrationCard), findsNothing);
     expect(await db.select(db.achievementUnlocks).get(), hasLength(2));
 
@@ -123,26 +130,4 @@ void main() {
     await db.close();
     dir.deleteSync(recursive: true);
   });
-}
-
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
-Future<void> _confirmStart(
-  WidgetTester tester, {
-  String confirm = 'Confirm & Start Challenge',
-}) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
-    final finder = find.text(label);
-    if (finder.hitTestable().evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-    }
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
 }

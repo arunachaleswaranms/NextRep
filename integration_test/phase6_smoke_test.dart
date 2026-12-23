@@ -31,6 +31,15 @@ import '../test/support/ui.dart';
 /// (in-memory file adapter), change the data, restore, and check the arc
 /// kind, the join date, the habits and Insights.
 ///
+/// Refreshed in Phase 13H to the v1.4 UI (labels, navigation, 32
+/// achievements): removing a setup habit now asks first (Phase 13C), the
+/// Arc is joined through Review → Continue → Confirm & Join Season (Phase
+/// 13C's labels), the bedtime card reads "Last night's bedtime · 23:10"
+/// (was "Last night · 23:10"), Data & Backup is reached from History's
+/// Settings button and the Settings hub (Phase 13D), and the backup is in
+/// the current format (`BackupFormat.formatVersion`, 5 in v1.4; it was 2
+/// when this was written; the checks don't depend on the number).
+///
 /// `flutter test integration_test -d <device> --no-uninstall`
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -115,6 +124,19 @@ void main() {
     await scrollTo(tester, find.byTooltip('Options for Sleep Before Target'));
     await tap(tester, find.byTooltip('Options for Sleep Before Target'));
     await tap(tester, find.text('Remove'));
+    // Phase 13H: removing a setup habit asks first (Phase 13C).
+    expect(find.text('Remove Sleep Before Target?'), findsOneWidget);
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Remove'),
+      ),
+    );
+    expect(find.text('Sleep Before Target removed'), findsOneWidget);
+    // The snack bar is let go before the next tap.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await scrollTo(tester, find.text('Add Habit'));
     await tap(tester, find.text('Add Habit'));
     final template = find.bySemanticsLabel(
@@ -144,9 +166,13 @@ void main() {
     // let go first; it sits over the button.)
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await _confirmStart(tester, confirm: 'Confirm & Join Season');
+    await tapShown(tester, find.text('Review'));
+    await tapShown(tester, find.text('Continue'));
+    expect(find.text('You join today on Day 20 of 92.'), findsOneWidget);
+    await tapShown(tester, find.text('Confirm & Join Season'));
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.text('Day 20 of 92'), findsOneWidget);
+    expect(find.text('Seasonal Winter Arc · joined Day 20'), findsOneWidget);
 
     // 6. The Journey: days before joining are neutral.
     await openTab(tester, 'Journey');
@@ -158,6 +184,10 @@ void main() {
       -150,
       scrollable: find.byType(Scrollable).last,
     );
+    // The drag's fling can carry the marker past the edge of the path
+    // (shorter since the Phase 12C Path | Calendar switch); bring it back.
+    await tester.ensureVisible(day19);
+    await tester.pumpAndSettle();
     expect(day19, findsOneWidget);
     await openTab(tester, 'Today');
 
@@ -165,7 +195,7 @@ void main() {
     await scrollTo(tester, find.byType(TimeBeforeHabitTile));
     await tap(tester, find.byType(TimeBeforeHabitTile));
     await pickTime(tester, 23, 10);
-    expect(find.text('Last night · 23:10'), findsOneWidget);
+    expect(find.text("Last night's bedtime · 23:10"), findsOneWidget);
     final services = TestApp(db, clock);
     expect((await services.tracking.today()).totalXp, 15);
 
@@ -179,11 +209,12 @@ void main() {
     await clearCelebrations(tester);
     expect(find.text('Day 20 of 92'), findsOneWidget);
     await scrollTo(tester, find.byType(TimeBeforeHabitTile));
-    expect(find.text('Last night · 23:10'), findsOneWidget);
+    expect(find.text("Last night's bedtime · 23:10"), findsOneWidget);
 
-    // 11. Export a format-2 backup.
+    // 11. Export a backup (format 2 when written; the current format now).
+    // Phase 13H: History's Settings button → the hub's Data & Backup row.
     await openTab(tester, 'History');
-    await tap(tester, find.byTooltip('Data & Backup'));
+    await openFromSettings(tester, 'Data & Backup');
     await tap(tester, find.text('Export Backup'));
     await tap(tester, button('Choose Location'));
     final Uint8List bytes = files.saved.single.$2;
@@ -237,26 +268,4 @@ void main() {
     await db.close();
     dir.deleteSync(recursive: true);
   });
-}
-
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
-Future<void> _confirmStart(
-  WidgetTester tester, {
-  String confirm = 'Confirm & Start Challenge',
-}) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
-    final finder = find.text(label);
-    if (finder.hitTestable().evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-    }
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
 }
