@@ -867,13 +867,14 @@ void main() {
     });
   }
 
-  // FINDING 13H-A11Y-1 (candidate, test font): in landscape (800 × 360 at
-  // 1.3× text) the time picker's question, three lines in the square test
-  // font, runs into the hour and minute below it: the centre of the
-  // question is under the ":" between them. Material lays the landscape
-  // header out as a Stack; the app passes the long helpText. Kept skipped
-  // until checked on the emulator with the device font (it may fit in two
-  // lines there) and the lead decides.
+  // FINDING 13H-A11Y-1 (confirmed in Phase 13H with the real Roboto font,
+  // ~/nextrep-qualification/13h/a11y/): in landscape (800 × 360 at 1.3×
+  // text) the time picker's question wraps to two lines and Material's
+  // landscape header draws the hour and minute over its second line
+  // ("last night?"). Pre-existing: the question is the app's `helpText`
+  // since Phase 6 (v1.0.0). Every correction changes copy (a shorter
+  // question) or interaction (keyboard entry in landscape), so it is an
+  // owner decision at Gate 13H; skipped until then, not waived.
   testWidgets(
     'FINDING 13H-A11Y-1: landscape 800 × 360 at 1.3×, the time picker\'s '
     'question does not run into the hour and minute',
@@ -891,7 +892,7 @@ void main() {
       );
       await _close(tester);
     },
-    skip: true, // FINDING 13H-A11Y-1: picker question overlaps the time
+    skip: true, // FINDING 13H-A11Y-1: owner decision at Gate 13H
   );
 
   // 13H-A11Y-2 (found and corrected in Phase 13H): the titles of the four
@@ -900,23 +901,22 @@ void main() {
   // Pause, Resume, Active hours and Weekly Focus sheets
   // (`Semantics(header: true)`), so TalkBack's headings navigation found no
   // heading in them.
-  testWidgets(
-    '13H-A11Y-2: each Phase 13H sheet\'s title is a heading',
-    (tester) async {
-      applyLayout(tester, phone1x);
-      final handle = tester.ensureSemantics();
-      for (final scene in overlays) {
-        if (_kindOf(scene) != _Kind.sheet) continue;
-        await _open(tester, scene);
-        final title = _titleOf(scene);
-        expect(
-          tester.getSemantics(_in(_sheet, find.text(title)).first),
-          isSemantics(label: title, isHeader: true),
-          reason: '${scene.name}: "$title" is a heading',
-        );
-        await _close(tester);
-      }
-      handle.dispose();
-    },
-  );
+  testWidgets('13H-A11Y-2: each Phase 13H sheet\'s title is a heading', (
+    tester,
+  ) async {
+    applyLayout(tester, phone1x);
+    final handle = tester.ensureSemantics();
+    for (final scene in overlays) {
+      if (_kindOf(scene) != _Kind.sheet) continue;
+      await _open(tester, scene);
+      final title = _titleOf(scene);
+      expect(
+        tester.getSemantics(_in(_sheet, find.text(title)).first),
+        isSemantics(label: title, isHeader: true),
+        reason: '${scene.name}: "$title" is a heading',
+      );
+      await _close(tester);
+    }
+    handle.dispose();
+  });
 }
