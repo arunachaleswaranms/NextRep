@@ -251,6 +251,13 @@ jobs:
           test/features/phase13g_weekly_focus_app_test.dart
           test/integration/phase13g_layout_test.dart
 
+      - name: Phase 13H tests (v1.4 features together on a real database file - widget and Today parity, pause, restore, races, Restart, week boundary, Minimum Day, late join; midnight on every screen; landscape Journey layout)
+        run: >-
+          flutter test
+          test/integration/phase13h_integration_test.dart
+          test/features/phase13h_midnight_test.dart
+          test/features/phase13h_journey_landscape_test.dart
+
       - name: All tests
         run: flutter test
 
