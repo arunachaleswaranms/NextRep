@@ -356,6 +356,11 @@ not production qualification:
 - README, CHANGELOG "Unreleased", PRIVACY (widgets: what they show and
   where the snapshot and the command marker live).
 - No new features. Defects fixed with tests.
+- **Status (24 Dec 2026):** done except the physical items, which the
+  owner deferred out of 13H (U-1 also needs physical audio, not
+  authorized); recorded NOT RUN in [PHASE_13H.md](PHASE_13H.md). One
+  layout change, the owner's landscape Journey decision (Option C), and
+  one accessibility correction (13H-A11Y-2).
 
 ### 13I: v1.4.0 release qualification
 

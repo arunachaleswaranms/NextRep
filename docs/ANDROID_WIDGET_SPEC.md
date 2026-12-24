@@ -123,6 +123,21 @@ a narrow, debug-only re-probe on disposable emulators; marked
 | Arc Progress | 13E2 | **GO, conditional on 13E1's launcher and component findings** (no headless code needed) |
 | Quick Hydration | 13E3 | **CONDITIONAL** on Gate 13E1 (criteria Q1–Q15, § 9.4) and on a replay mechanism that meets the required guarantee (G7a, § 6.5). If NO-GO: a labelled fallback (§ 6.10) or v1.5 |
 
+**(Phase 13H, 24 December 2026)** Stage R on the minified (R8),
+debug-signed build: the emulator matrix (API 24, 26, 31, 34, 36), the
+fault points of § 6.6 and § 11.1 on API 36 and 34, and the component
+audit (22 components, 4 exported, 7 permissions) were run
+([PHASE_13H.md § 10–§ 12](PHASE_13H.md#10-widget-release-stage-results)).
+R-W11 is now measured on API 34: it behaves like API 24, 26 and 31 (a
+force-stopped current render's "+1" is delivered and counts once); API
+36 cancels it. A valid cold "+1" was refused (nothing written) 7 times
+under heavy emulator host load (finding 13H-W-1, owner decision). The
+physical OxygenOS checks, Q13 included, were **not run** in 13H (owner
+deferral), so the Quick Hydration widget does not yet meet § 9.4's
+shipping rule; the owner-chosen fallback (§ 6.10) applies unless Q13 is
+run before release. The signed-candidate rows (Q10 signed audit, Q11,
+RR11, W54) belong to 13I.
+
 **(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
 13E2; Quick Hydration **GO** for 13E3 on this spec's revision 5. Building
 needs each phase's own authorization; shipping needs every stage I and R
