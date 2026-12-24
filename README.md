@@ -88,6 +88,15 @@ and the [v1.3.0 release notes](docs/releases/v1.3.0.md).
 
 **In development for v1.4.0 (not in any release yet):**
 
+- **Weekly Focus**: pick one habit to give extra attention for the current
+  Arc week, from Today or the week's review; Today marks it and the Weekly
+  Review shows how the week went for it. A suggestion is offered, never
+  chosen for you. Backups made by v1.4.0 can't be restored into v1.3.0.
+- **A refreshed Winter design**, a **Settings hub** (Reminders, Hydration
+  Coach, Sound & Feedback, Focus Guard, Data & Backup, About) and **"About
+  …" help sheets** on the screens that need explaining. In landscape, the
+  Journey's header sits beside the path so the path keeps the full height.
+
 - **Arc Progress widget** (Android): your Arc on the home screen: the day
   ("Day 18 of 92"), the Arc's progress, today's habit count ("4 of 6
   habits today") and the date it was updated. It is read-only: tapping it
@@ -366,14 +375,19 @@ flutter test                     # unit + data + migration + widget tests
 flutter test test/data/migration_test.dart test/data/migration_v3_test.dart \
   test/data/migration_v4_test.dart test/data/migration_v5_test.dart \
   test/data/migration_v6_test.dart test/data/migration_v7_test.dart \
-  test/data/migration_chain_test.dart                                # → v7
+  test/data/migration_v8_test.dart test/data/migration_chain_test.dart  # → v8
 flutter test test/integration/phase12h_combined_flow_test.dart \
   test/integration/phase12h_metric_reconciliation_test.dart \
   test/integration/phase12h_backup_test.dart \
   test/integration/phase12h_layout_test.dart                         # v1.3 together
+flutter test test/integration/phase13h_integration_test.dart \
+  test/features/phase13h_midnight_test.dart \
+  test/features/phase13h_journey_landscape_test.dart \
+  test/integration/phase13h_layout_test.dart                         # v1.4 together
 flutter test test/domain/backup_format_test.dart test/domain/backup_v2_test.dart \
   test/data/backup_restore_test.dart test/data/backup_v2_restore_test.dart \
-  test/data/phase10c_backup_test.dart \
+  test/data/backup_v3_test.dart test/data/backup_v4_test.dart \
+  test/data/backup_v5_test.dart test/data/phase10c_backup_test.dart \
   test/domain/arc_deletion_test.dart test/domain/insight_rules_test.dart
 flutter test test/domain/seasonal_arc_test.dart test/domain/participation_test.dart \
   test/domain/time_before_test.dart test/domain/setup_habits_test.dart  # Phase 6
@@ -407,13 +421,16 @@ e.g. `JAVA_HOME=$(/usr/libexec/java_home -v 21) flutter build apk --debug`.
 every pull request and push to `main`:
 
 - format check and analyze
-- migration tests (v1 → v7), backup format tests (writes 4; reads 1, 2, 3
-  and 4), Focus Guard tests and manual update check tests
+- migration tests (v1 → v8), backup format tests (writes 5; reads 1, 2, 3,
+  4 and 5), Focus Guard tests and manual update check tests
 - the v1.3 suites of Phases 12B–12G (Weekly Review, Calendar, setup, Pause
   and Resume, Restart and deletion, completion sounds, with a check that
   the bundled sounds reproduce from source) and Phase 12H's integration
   suites (the features together, cross-screen reconciliation, the
   migration chain, backups, layouts and accessibility)
+- the v1.4 suites of Phases 13B–13G and Phase 13H's (the v1.4 features
+  together on a real database file, midnight on every screen, the
+  landscape Journey, the remaining layout and accessibility scenes)
 - the release qualification tests, then all tests
 - Android debug and release builds. The CI release APK is debug-signed (CI
   holds no signing secrets). It is a compile and permission check only and
