@@ -167,7 +167,7 @@ String _titleOf(_Scene scene) => switch (scene) {
   _Scene.achievementDetail => 'First Rep',
   _Scene.shareChoice => 'Share your Arc',
   _Scene.timeBeforeTile => 'Sleep Before Target',
-  _Scene.timePicker => 'When did you go to bed last night?',
+  _Scene.timePicker => "Last night's bedtime",
   _Scene.bedtimeDialog => _bedtimeQuestion,
   _Scene.failureTryAgain =>
     "Couldn't save or load your progress. Please try again.",
@@ -823,7 +823,7 @@ void main() {
       final title = _titleOf(scene);
       if (scene == _Scene.timePicker) {
         // Material's own picker names no route and reads its help text
-        // with the time ("11:10 PM, When did you go to bed last night?"),
+        // with the time ("11:10 PM, Last night's bedtime"),
         // which is what TalkBack announces on opening it.
         expect(
           find.bySemanticsLabel(RegExp(RegExp.escape(title))),
@@ -867,33 +867,10 @@ void main() {
     });
   }
 
-  // FINDING 13H-A11Y-1 (confirmed in Phase 13H with the real Roboto font,
-  // ~/nextrep-qualification/13h/a11y/): in landscape (800 × 360 at 1.3×
-  // text) the time picker's question wraps to two lines and Material's
-  // landscape header draws the hour and minute over its second line
-  // ("last night?"). Pre-existing: the question is the app's `helpText`
-  // since Phase 6 (v1.0.0). Every correction changes copy (a shorter
-  // question) or interaction (keyboard entry in landscape), so it is an
-  // owner decision at Gate 13H; skipped until then, not waived.
-  testWidgets(
-    'FINDING 13H-A11Y-1: landscape 800 × 360 at 1.3×, the time picker\'s '
-    'question does not run into the hour and minute',
-    (tester) async {
-      applyLayout(tester, phoneLandscape13x);
-      await _open(tester, _Scene.timePicker);
-      final question = tester.getRect(find.text(_titleOf(_Scene.timePicker)));
-      final separator = tester.getRect(
-        _in(find.byType(TimePickerDialog), find.text(':')).first,
-      );
-      expect(
-        question.bottom,
-        lessThanOrEqualTo(separator.top),
-        reason: 'question $question, time row from $separator',
-      );
-      await _close(tester);
-    },
-    skip: true, // FINDING 13H-A11Y-1: owner decision at Gate 13H
-  );
+  // 13H-A11Y-1's geometry check (the time picker's question against the
+  // hour and minute) moved to phase13h_bedtime_picker_test.dart in the F1
+  // correction: it needs the real Roboto font, and a loaded font would
+  // change every later test in this file.
 
   // 13H-A11Y-2 (found and corrected in Phase 13H): the titles of the four
   // older sheets (Minimum Day, the custom habit form, an achievement's
