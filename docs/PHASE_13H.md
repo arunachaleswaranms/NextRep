@@ -51,6 +51,9 @@ inspection by the owner is claimed.
 | 23 Dec 2026 | TalkBack U-1 (speech vs the completion sound: needs physical audio) | **NOT RUN** in 13H (physical audio not authorized) |
 | 23 Dec 2026 | When to run the physical OnePlus session | Later |
 | 24 Dec 2026 | Physical OnePlus session, once it was the only open qualification work | **Not in 13H**: every physical row is NOT RUN (owner deferred) |
+| 24 Dec 2026, after PR #43 was opened | The owner connected the phone over USB debugging and asked to continue with the physical tests | session held 18:57–19:42 IST (§ 6, § 7) |
+| 24 Dec 2026 ~19:00 | Temporary settings and actions for the session | **Yes:** screen timeout 10 min; one reboot near the end; force-stop, kill and battery modes of the QA package. **No:** TalkBack; font, bold and display size; Do Not Disturb for the lock-screen check. **Skip:** Focus Guard (no Usage Access for the QA app) |
+| 24 Dec 2026 ~19:38 | Brief landscape rotation for the Journey | **Yes, briefly** |
 
 No other owner decision is recorded; nothing else is claimed as approved.
 
@@ -98,13 +101,13 @@ INCONCLUSIVE, never PASS.
 
 | actual | all | BLOCKING (release) | BLOCKING (interactive logging) | BLOCKING (13I) | OWNER DECISION | NON-BLOCKING |
 |---|---|---|---|---|---|---|
-| PASS | 114 | 43 | 48 | 2 | 0 | 21 |
+| PASS | 122 | 43 | 49 | 2 | 5 | 23 |
 | FAIL | 1 | 0 | 1 | 0 | 0 | 0 |
-| NOT RUN (physical, owner deferred) | 42 | 3 | 1 | 0 | 14 | 24 |
+| NOT RUN (owner declined in the physical session) | 8 | 1 | 0 | 0 | 1 | 6 |
 | NOT RUN (not authorized) | 13 | 0 | 0 | 0 | 3 | 10 |
 | NOT RUN (Phase 13I) | 20 | 0 | 0 | 20 | 0 | 0 |
-| NOT RUN (not performed in 13H) | 28 | 9 | 10 | 0 | 1 | 8 |
-| INCONCLUSIVE | 14 | 7 | 5 | 0 | 0 | 2 |
+| NOT RUN (not performed in 13H) | 38 | 9 | 10 | 0 | 3 | 16 |
+| INCONCLUSIVE | 30 | 9 | 5 | 0 | 6 | 10 |
 | N/A | 3 | 0 | 0 | 0 | 0 | 3 |
 | OWNER DECISION | 17 | 1 | 0 | 0 | 11 | 5 |
 | **total** | **252** | **63** | **65** | **22** | **29** | **73** |
@@ -116,10 +119,9 @@ interactive logging):
 | Row | Blocks | Actual |
 |---|---|---|
 | 13H-RM-03 | (release) | OWNER DECISION — 13H-A11Y-1 (time picker help text overlapped at 800×360 1.3×, pre-existing since v1.0.0; copy or input-mode change); every other scene PASS |
-| 13H-RC-31 | (release) | NOT RUN — owner deferred the physical session (not in 13H) |
-| 13H-RC-36 | (release) | NOT RUN — owner deferred the physical session (not in 13H) |
-| Q13 | (interactive logging) | NOT RUN — owner deferred the physical session (not in 13H) |
-| 13H-RC-37 | (release) | NOT RUN — owner deferred the physical session (not in 13H) |
+| 13H-RC-31 | (release) | INCONCLUSIVE — partial: on the QA package: onboarding, Today, Settings hub, Sound & Feedback, Reminders, Hydration Coach, Journey (both views), widgets; Weekly Focus pic… |
+| 13H-RC-36 | (release) | INCONCLUSIVE — partial: landscape Journey PASS; large text and reduced motion not run (owner declined font/display changes; animator scales not asked) |
+| 13H-RC-37 | (release) | NOT RUN — owner chose to skip Focus Guard (Usage Access not granted to the QA app) |
 | 13H-AWS-01 | (interactive logging) | NOT RUN — launcher screenshots of the lifecycle states not taken (widgets bound only in the holder host) |
 | 13H-AWS-02 | (interactive logging) | NOT RUN — rename of built-in Water and a custom "Water" not driven on the R8 build |
 | 13H-E1-01 | (release) | NOT RUN — no API 24/26 launcher screenshots (widgets bound in the holder only) |
@@ -214,25 +216,62 @@ restored; not counted as tests):
 | A11Y-2: the four sheets without the heading | killed by the sweep's heading test |
 
 ## 6. Physical-device safety protocol
+Written before any device contact
+(`~/nextrep-qualification/13h/device/PHYSICAL_DEVICE_PLAN.md`) and
+followed:
 
-Prepared before any device work
-(`~/nextrep-qualification/13h/device/PHYSICAL_DEVICE_PLAN.md`):
-read-only identification first; the owner's installed NextRep and its
-data never uninstalled, cleared, overwritten, downgraded, migrated,
-inspected or extracted; an isolated qualification app
-(`com.nextrep.nextrep.qualification`, label "NextRep QA", debug-signed,
-suffix and label uncommitted) with synthetic data only; every temporary
-setting agreed with the owner, its original recorded and restored;
-reboot and force-stop only of the qualification app and only with the
-owner's agreement; no fault injection or database corruption on the
-phone; no audio; screenshots free of private notifications, accounts
-and other apps.
+- Read-only identification first. The owner's installed NextRep
+  (`com.nextrep.nextrep` 1.3.0 (4), installed 8 Oct 2026, updated 29 Nov
+  2026, holding real data) was never opened, installed over, cleared,
+  stopped, read or extracted; the only commands that named it were
+  `pm list packages` and `dumpsys package … versionName / lastUpdateTime`,
+  identical before and after.
+- An isolated qualification app: `com.nextrep.nextrep.qualification`,
+  label "NextRep QA", widgets "NextRep QA · Arc progress" / "NextRep QA ·
+  Water"; built from the PR head with four **uncommitted** lines in a
+  throwaway worktree (since reverted and removed); minified (R8),
+  debug-signed (`5317210b…`, not the production certificate); its
+  identity was checked with `aapt2` and `apksigner` before install.
+  Synthetic data only (the template habits, a Rolling Arc from 24 Dec).
+- Every temporary setting was agreed with the owner first and its
+  original recorded (`device/original_settings.txt`,
+  `device/settings_changes.log`); the owner unlocked the phone each time
+  (no PIN requested, no lock-screen change).
+- No fault injection, database corruption or audio check on the phone.
+  The QA app's completion sounds were switched off; the app has no
+  in-app haptics switch (system touch feedback, unchanged), and
+  vibration was not assessed.
+- Screenshots: status bar cropped off, home-screen shots cropped to the
+  QA widgets; no screenshot of a screen listing other apps. UI was read
+  through dumps filtered to the QA package (or, on launcher and system
+  screens, to NextRep entries and generic controls). One early
+  screenshot was saved uncropped (status-bar icons); it was deleted at
+  once and the cropping fixed before any other capture. A
+  `dumpsys notification` read spilled into other apps' notification
+  records; nothing of it was kept, and later reads matched the QA key
+  line only.
+- Cleanup: both QA widgets removed, the QA app uninstalled (its alarms,
+  widget records and notification permission with it), device dumps
+  deleted, every setting restored to the recorded original (§ 7).
 
 ## 7. Physical-device environment
+| Item | Value |
+|---|---|
+| Device | OnePlus CPH2707, Android 16 (SDK 36), OxygenOS V16.0.0, build CPH2707_16.0.5.1302(EX01), security patch 2026-11-01 |
+| Display | 1272 × 2800, 560 dpi, up to 120 Hz; SurfaceFlinger ran the app at 60 Hz throughout (OxygenOS choice, not forced) |
+| Launcher / widget picker | `com.android.launcher`; picker and widget host service `com.coloros.assistantscreen` 17.16.21 |
+| Connection | USB debugging; serial not recorded |
+| Session | 24 Dec 2026, 18:57–19:42 IST, one owner-approved reboot at 19:32 |
+| QA build | `qa_r8_ad3a008.apk`, SHA-256 `5fa774fc…932e` (evidence `device/builds/`) |
 
-**Not used.** The owner deferred the physical session out of Phase 13H
-(§ 1.3). No adb connection to the phone was made, nothing was installed
-on it, and no setting was changed.
+Settings restored at the end: screen timeout 15 000 ms (raised to 10 min
+for the session); auto-rotate off and rotation 0. Auto-rotate read 0 at
+18:57 but 1 at 19:39, before the landscape check: the change happened
+between the reboot and the rotation request, origin not determined (the
+settings history keeps only the last write); it was restored to the
+18:57 value. Font scale, density, accessibility, navigation, Do Not
+Disturb, lock-screen notification and automatic time settings were never
+changed and read identical at the end.
 
 ## 8. Accessibility results
 
@@ -283,20 +322,41 @@ the result depends on glyph widths):
   offset rather than returning to Today (observation, no error). A draft
   that overflowed by 5 px at 568 × 320 on past Arcs was caught by the
   existing calendar layout test before commit.
-- **Physical TalkBack (U-2, widget labels RO9) and U-1:** NOT RUN (§ 20).
+- **On the OnePlus (§ 6, § 7):** the owner's landscape Journey decision
+  works on the real phone (2800 × 1272 px ≈ 800 × 363 dp): header column
+  on the left with the Path / Calendar switch pinned below it, path and
+  week rows on the right, the header column scrolling to reveal the stats
+  card (`device/shots/p07–p09`). Widget content descriptions are present
+  (Arc "NextRep. Thu 24 Dec. Day 1 of 92. 0 of 4 habits today."; Water
+  "NextRep Water. Thu 24 Dec. 0 of 8 glasses today."; "+1 glass" "Log one
+  glass of water, 0 of 8 today") and "+1" measures about 75 × 48 dp.
+- **Not run on the phone:** TalkBack (U-2, RO9 speech, the help-topic and
+  Weekly Focus announcements) and the large-text, bold and display-size
+  checks: the owner declined those settings. U-1: physical audio not
+  authorized.
 
 ## 9. Performance measurements
+Measured on the OnePlus with the minified QA build (`device/`):
 
-**Physical performance was not measured** (owner deferral). No frame,
-startup, memory or jank figure is claimed for the OnePlus. The motion
-budgets of Phase 13C § 27.2 are covered only by the existing automated
-motion and reduced-motion tests (13C, 12H, 13H sweeps), which pass.
+| Measure | Result |
+|---|---|
+| Cold launch (`am start -W` after `am kill`, 5 runs, both widgets placed) | 308, 278, 284, 265, 269 ms (median **278 ms**) |
+| Hot launch (5 runs) | 67, 64, 78, 65, 65 ms (median **65 ms**) |
+| Frames (SurfaceFlinger frame timeline on the app's Flutter surface; last 63–64 frames per sample) | Journey scroll (three samples), tab switches, Today scroll: every frame presented, **0 janky** |
+| Memory, cached after use | PSS 91 MB, RSS 229 MB (Java heap 2 MB, native heap 14 MB, graphics 5 MB) |
+| Widget tap to visible render (cold, warm, cached, Restrict, after reboot; poll includes 1–2 s of UI-dump cost) | ≤ 2.48–2.80 s |
 
-For information only, and not performance evidence: on a heavily
-loaded host (load average up to ~99), cold / second-cold launch
-`TotalTime` of the minified build on emulators was 969 / 611 ms (API 24),
-2592 / 1228 (26), 810 / 695 (31), 2808 / 1087 (34) and 2677 / 2251 (36);
-widget tap to render 0.34–0.67 s in the fault runs (API 36).
+`am start -W` times Android's first frame (the splash), not Flutter's
+first content frame. Android's `gfxinfo` does not see Flutter frames
+(0 rendered), so the frame timeline was used; its per-frame present
+times are relative and were not turned into intervals. Not run: profile
+builds and FrameTiming (M9), 30 + 30 launches (RR12), fresh-install
+first reveal (13H-UI-09), ambient-animation GC (13H-UI-10), battery
+drain.
+
+The emulator timings recorded earlier on a heavily loaded host (cold /
+second-cold 969 / 611 ms on API 24 … 2677 / 2251 ms on API 36) are not
+performance evidence.
 
 ## 10. Widget release-stage results
 
@@ -341,12 +401,31 @@ buckets and batterystats (Q15); the D2D transfer simulation (A7); a
 natural midnight with the app closed (RO8); W5 Water off / ended /
 completed / absent (covered by 13E3 JVM and Dart tests). The first
 launch after an update is covered by the dev-key upgrade's Q11
-stand-in (§ 15). Physical rows (placement, resize, launcher, lock
-screen, hub, TalkBack): NOT RUN.
+stand-in (§ 15). Physical rows: § 10.1.
 
 Upgrade stand-in (Q11, § 15): installed over v1.3.0 and never launched,
 the Quick Hydration widget shows "Water · Open NextRep" with no "+1",
 the database stays byte-identical and no widget file is written.
+
+### 10.1 On the OnePlus (OxygenOS 16), QA package
+
+| Check | Result |
+|---|---|
+| Widget picker | lists exactly "NextRep QA · Arc progress" ("Your Arc day and today's habits done. Tap to open NextRep.") and "NextRep QA · Water", 2 × 1 |
+| Placement (RO1 part) | both added to the home screen, bound to `com.android.launcher` (ids 398, 399); the system records `widgetCategory=1` (home screen) and no keyguard layout; Arc "Day 1 of 92 · 0 of 4 habits today · Thu 24 Dec", Water "Water 0 / 8 · 24 Dec" with "+1 glass" |
+| **Q13 / RO5 lock screen and hub** | OxygenOS's lock screen does take widgets: its editor's "Add widget" picker, scrolled to the end, **does not offer NextRep QA**. On the locked keyguard after the reboot, 46 SystemUI nodes, **none from NextRep and no "+1"**. The QA widgets were hosted only by the launcher; the picker service has no reachable shelf or hub surface. **PASS** (Always-On Display not examined separately; no AOD widget host exists) |
+| Warm "+1" | 0 → 1, rendered ≤ 2.48 s |
+| Cold "+1" after `am kill` (Q8, Q15) | process started for the broadcast; 1 → 2 ≤ 2.80 s |
+| Rapid taps (Q5) | 10 taps in 2.29 s from 2 / 8: 6 commits to 8 / 8; stored value = widget "8 / 8 · Goal reached" = Today; the completed widget's body tap then opened the app; nothing shown as logged without a commit |
+| Force stop (W58 / RR16 / R-W11) | the current render's "+1" committed **0**; the OxygenOS launcher then opened NextRep QA (`MAIN/LAUNCHER`), the app re-published, and the next tap committed exactly once (5 → 6) |
+| Battery: "Restrict background activity" (OxygenOS; AOSP `RUN_ANY_IN_BACKGROUND` unchanged) | cold "+1" committed 6 → 7 ≤ 2.43 s; mode restored to "Smart mode (Recommended)" |
+| Cached process (pending freeze) | tap committed 7 → 8 on the same process ≤ 2.50 s; frozen flag at the tap not confirmed |
+| Reminders (QA app) | 39 alarms: one inexact non-wakeup RTC widget midnight alarm (00:00:01, 1 h window; RO8) and 38 notification alarms; no jobs or services. The 19:20 daily reminder was delivered at about 19:21:10 with the app backgrounded |
+| Reboot (J15) | QA process started for the widget broadcast 27 s after boot; 38 alarms back within 36 s, identical (type, tag, time, window); widgets showed 7 / 8 with "+1"; one tap 7 → 8 |
+| Network (RO7 / Q14) | the QA UID absent from `netstats detail`; App info "Data usage 0 B" |
+| Parity | after the burst and after the reboot, Today matched both widgets |
+
+Every valid tap on the phone committed (8 of 8); none was refused.
 
 ## 11. Fault-injection results
 
@@ -403,6 +482,7 @@ per API):
 | Consumed, superseded, cancelled, cancelled by re-render, removed instance | refused, 0 | same |
 | Consumed with the marker outstanding | 0; recovery publish rotates the token | same |
 | `pm clear` with held tokens | 0; no database created | same |
+| **OnePlus, OxygenOS 16 (physical, QA package)** | — | current token after a shell force-stop: **0 commits**; the launcher falls back to opening the app; the next render commits once (§ 10.1) |
 
 API 34, never measured before, behaves like 24/26/31. The current token
 never committed more than once on any API. R-W11 stays API-dependent;
@@ -477,7 +557,7 @@ clock tests and the eleven 13E3 F1-R restore tests (§ 17).
 | Landscape Journey viewport | usability, pre-existing since v1.3 | 13C § 24, § 29 | **Corrected** (owner's Option C), 11 tests |
 | 13H-A11Y-2 sheet titles not headings | accessibility, minor | 13H sweep | **Corrected**, regression test |
 | 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Owner decision** (copy or interaction) |
-| 13H-W-1 valid cold "+1" refused under heavy host load | reliability, safe (nothing written, never twice) | 13H widget matrix (2 of 92 valid cold sends at load 55–99) and fault runs (5 at load 20–90); 0 of ~80 at load 7–9 | **Owner decision**: accept as a residual or tune the engine/host timeouts (3 s / 6 s, inside the 10 s broadcast budget); a physical check was planned but not run |
+| 13H-W-1 valid cold "+1" refused under heavy host load | reliability, safe (nothing written, never twice) | 13H widget matrix (2 of 92 valid cold sends at load 55–99) and fault runs (5 at load 20–90); 0 of ~80 at load 7–9 | **Owner decision**: accept as a residual or tune the engine/host timeouts (3 s / 6 s, inside the 10 s broadcast budget); on the phone 0 of 8 valid taps refused (§ 10.1) |
 | RELEASE_CHECKLIST "exactly 20 components" | documentation | 13H brief | **Corrected** to 22 |
 | README quality gates at v7 / format 4 | documentation | 13H | **Corrected** to v8 / format 5 |
 | Four stale iOS smokes | test maintenance | 12H / 13C | **Refreshed** |
@@ -488,7 +568,10 @@ day before a pause fire late if the clock then jumps into the paused
 day, and delivered notifications are not withdrawn on launch (a
 clock-jump artifact on the emulator); a font-size change on the Journey
 keeps the pixel offset rather than returning to Today; the 13H build and
-its exports still say 1.3.0 (no version bump authorized).
+its exports still say 1.3.0 (no version bump authorized). On the phone:
+after a force-stop the OxygenOS launcher opens the app when the widget's
+cancelled "+1" can't be delivered (no write; a reasonable fallback, not
+NextRep's code); the app has no in-app haptics switch.
 
 ## 17. Test-count reconciliation
 
@@ -541,14 +624,16 @@ dumps).
 | `ios/` | baseline, refreshed and final smoke logs |
 | `security/` | component audits, badging, manifest |
 | `builds/` | APK identities |
-| `device/` | the physical-device plan (not executed) |
+| `device/` | the physical-device plan; the session's results (`RESULTS.md`), recorded original settings and change log, QA alarm sets before and after the reboot, startup and frame measurements, cropped screenshots (picker, widgets, landscape Journey), the QA APK |
 
 ## 19. Remaining limitations
 
 - Debug-signed builds throughout: none stands in for the production
   signed candidate (13I).
-- Emulators are not the OnePlus: no OEM battery management, freezer,
-  launcher or lock-screen behaviour was observed.
+- The physical session lasted about an hour on one OxygenOS build with
+  a freshly installed QA package (ACTIVE standby bucket, label "NextRep
+  QA"); it can't stand in for the long-installed production app, for
+  days of OEM battery management, or for the production signer.
 - The release build's widget trace is silent; event order is inferred
   from durable state.
 - Emulator timings come from a heavily loaded host.
@@ -559,67 +644,69 @@ dumps).
   or extra persistent high-water mark was added.
 
 ## 20. Explicit NOT RUN items
-
 | Item | Reason |
 |---|---|
-| Every physical OnePlus row: TalkBack U-2 and widget labels (RO9), launcher placement and resize, **Q13 lock screen and hub**, force-stop and reboot behaviour on OxygenOS, battery modes, R-W6 observation on the phone, landscape Journey on the phone, physical performance and motion, a physical check of 13H-W-1 | owner deferred the physical session (not in 13H) |
+| TalkBack U-2, widget speech (RO9), help-topic and Weekly Focus announcements (UI-02, UI-06, UI-07, WF-A17); large text, bold, display size (RC-36 part, UI-08, E3-G2, E2-G2 part) | owner declined those settings in the physical session |
+| Focus Guard on the phone (RC-37) | owner chose to skip (no Usage Access for the QA app) |
+| Widget resize and several instances (RO1 part, R-W7); shell broadcasts on the phone (W17); 3-button navigation (X8 part); keyboard (X7); colour contrast (X9); update check on the phone (RC-38); fresh-install timing, profile builds, 30 + 30 launches; natural midnight; days-long kill observation (R-W6 on the phone); closed 1–3 h reminder runs | not done in the one-hour session |
 | U-1, the Perfect Day sound, wired headphones, the 1 s cutoff, vibration | physical audio not authorized |
 | Q10 signed-APK audit, Q11/RR11/W54 signed rehearsal, signed upgrade, version bump, publication | Phase 13I / not authorized |
-| On API 34: F2, F5, X1–X3, W55, W56; on API 24: A16, RR2, RR3 | outside the planned subset (run on API 36, or 26/31/34/36) |
+| On API 34: F2, F5, X1–X3, W55, W56; on API 24: A16, RR2, RR3 | outside the planned emulator subset (run on API 36, or 26/31/34/36) |
 | W5 Water off / ended / completed / absent on a device; W14 after restore or deletion | not driven on the emulators (covered by 13E3 automated tests) |
 | Unbounded R-W6 window without a reconcile | the harness always triggered one |
 
 ## 21. Release blockers
-
 For a v1.4.0 release (none of which 13H may resolve):
 
 1. Version bump, production signing, the signed upgrade rehearsal and
    the signed-candidate rows (Q10, Q11, RR11, W54): Phase 13I.
-2. **Q13** has no physical evidence, so the interactive Quick Hydration
-   widget can't ship under § 9.4; without it, the owner-chosen "Open
-   Water" fallback applies.
-3. Physical rows other than Q13 (TalkBack U-2, launcher, RO9,
-   performance): run, or explicitly accepted by the owner as NOT RUN
+2. The release-stage widget rows still NOT RUN or INCONCLUSIVE (§ 3,
+   § 10), and RR16's two refused valid taps on the emulators (13H-W-1);
+   the full minified smoke checklist (RC-23), the playback events
+   (RC-25) and the recorded update-check request (RC-26).
+3. Physical rows not run or only partly run (TalkBack U-2, RO9 speech,
+   large text, Focus Guard on the phone, widget resize, the 13D § 26.3
+   table): run, or explicitly accepted by the owner as NOT RUN
    (contradiction 5, § 2).
-4. The release-stage widget rows still NOT RUN or INCONCLUSIVE on the
-   minified build (§ 3, § 10), and RR16's two refused valid taps
-   (13H-W-1); the full minified smoke checklist (RC-23), the playback
-   events (RC-25) and the recorded update-check request (RC-26).
-5. U-1 and the physical audio rows: authorization or a new waiver.
-6. Owner decisions: 13H-A11Y-1, 13H-W-1, R-W6 and R-W11 (Gate 13I), the
+4. U-1 and the physical audio rows: authorization or a new waiver.
+5. Owner decisions: 13H-A11Y-1, 13H-W-1, R-W6 and R-W11 (Gate 13I), the
    pending Gate 13G copy, I1–I8 and G13G-1, and Gate 13C C13/M10 and 13D
    D12 as recorded.
 
-No security, privacy or data-integrity defect is open.
+**Q13 is no longer a blocker:** it passed on the OxygenOS phone
+(§ 10.1). No security, privacy or data-integrity defect is open.
 
 ## 22. Gate 13H verdicts and owner decisions
-
 | Area | Verdict | Basis |
 |---|---|---|
 | Integrated application reliability | **PASS** | § 4, § 15; all suites green |
 | Data integrity | **PASS** | § 15; migration and backup suites; no schema/format change |
-| Accessibility | **PASS (automated)**, physical **NOT RUN** | § 8; one owner decision (13H-A11Y-1) |
-| Visual quality | **PASS for app screens** (automated renders and emulator), owner visual acceptance of Option C pending; widget screenshot matrix **NOT RUN** | § 8, § 10, § 18 |
-| Physical performance | **NOT RUN** | § 9 |
-| Arc Progress widget | **INCONCLUSIVE for release**: every criterion run on the minified build passed on all five APIs; RO1, RO3, RO4, RO8 only partly run, RO9 and physical rows **NOT RUN** | § 3, § 10, § 14 |
-| Interactive Quick Hydration widget | **INCONCLUSIVE for release**: never more than one glass and never an unauthorized write on any API or fault point; RR16 **FAIL** on availability (13H-W-1, 2 valid taps refused under host load); Q4, Q9, Q12, Q15 partial; Q5, Q6, RR1, RR4–RR7, RR10 and Q13 **NOT RUN** | § 3, § 10–§ 12 |
-| OxygenOS privacy (Q13) | **NOT RUN** | § 20 |
+| Accessibility | **PASS (automated)**; physical **INCONCLUSIVE**: labels, target size and landscape checked on the phone, TalkBack and large text declined | § 8; one owner decision (13H-A11Y-1) |
+| Visual quality | **PASS for app screens** (automated renders, emulator, and the landscape Journey on the phone); owner visual acceptance of Option C pending; widget screenshot matrix **NOT RUN** | § 8, § 10, § 18 |
+| Physical performance | **INCONCLUSIVE**: measured on the phone (cold 278 ms, hot 65 ms medians; 0 janky frames in every sample; widget render ≤ 2.8 s), but the M9 / RR12 / U-8 protocols only partly run | § 9 |
+| Arc Progress widget | **INCONCLUSIVE for release**: every criterion run passed on the five emulator APIs and on the phone (placement, content, labels, reboot, never on the lock screen); RO1, RO3, RO4, RO8 partly run; RO9 speech **NOT RUN** | § 3, § 10 |
+| Interactive Quick Hydration widget | **INCONCLUSIVE for release**: never more than one glass and never an unauthorized write on any API, fault point or on the phone; **Q13 PASS** on OxygenOS; on the phone every valid tap committed (8 of 8) and Q5, Q8, RR16 passed; on the emulators RR16 **FAIL** on availability (13H-W-1); Q4, Q9, Q12, Q15 partial; Q6, RR1, RR4–RR7, RR10 **NOT RUN** | § 3, § 10–§ 12 |
+| OxygenOS privacy (Q13) | **PASS** | § 10.1 |
 | Minified fault-injection qualification | **PASS** for every fault point run (K1–K7, F1–F5, X1–X3, W55–W57, W59 on API 36; a subset on API 34): never a double count or a write outside the authorized path; 13H-W-1 availability noted; the § 11.1 RR rows not in the subset are counted under the widget verdict | § 11 |
-| Focus Guard and reminder reliability | **PASS** on emulators (natural worker run, reminder re-arm after K7/W59, pause cut, reboot); R-W6 open as documented; physical **NOT RUN** | § 12, § 15 |
+| Focus Guard and reminder reliability | **PASS** for reminders (emulators, and on the phone: delivered on time in Smart mode, alarms restored identically after a reboot); Focus Guard **PASS** on emulators, physical **NOT RUN** (owner skipped); R-W6 open as documented | § 10.1, § 12, § 15 |
 | iOS simulator qualification | **PASS** | § 13 |
-| Security audit | **PASS** | § 14 |
+| Security audit | **PASS** | § 14; zero network for the QA app on the phone |
 | Development merge readiness | **Recommended**, with the release-stage obligations of § 21 documented | |
 | Production release readiness | **NOT READY**: production GO is not inferred | § 21 |
 
-**Recommendation on interactive widget inclusion:** on the release-stage
-evidence available, ship v1.4.0 with the owner-chosen **"Open Water"
-fallback** for Quick Hydration unless Q13 is run on the OxygenOS phone
-and passes before 13I; the interactive "+1" met every safety criterion
-on the emulators, and 13H-W-1 needs the owner's acceptance or a timeout
-change either way.
+**Recommendation on interactive widget inclusion:** Q13, the one
+mandatory physical criterion, passed on the OxygenOS phone, so the "+1"
+no longer has to fall back to "Open Water" on that ground. Recommend
+**including the interactive Quick Hydration widget** in v1.4.0 **if**
+the owner accepts 13H-W-1 as a residual (a valid cold tap refused, with
+nothing written, only under heavy emulator host load; 0 refusals in 8
+taps on the phone) or approves a timeout change, and the remaining
+INCONCLUSIVE / NOT RUN interactive rows (§ 3) are completed in 13I or
+explicitly accepted. Otherwise ship the owner-chosen "Open Water"
+fallback.
 
 **Decisions requested from the owner at Gate 13H:** visual acceptance of
-the landscape Journey (Option C as implemented); 13H-A11Y-1;
-13H-W-1; whether physical rows other than Q13 may be accepted as NOT RUN
-(§ 2, item 5); and the inclusion recommendation above. R-W6 and R-W11
-stay for Gate 13I.
+the landscape Journey (Option C, now also seen on the phone);
+13H-A11Y-1; 13H-W-1; whether the physical rows declined or not run
+(§ 20) may be accepted as NOT RUN for v1.4.0 (§ 2, item 5); and the
+inclusion recommendation above. R-W6 and R-W11 stay for Gate 13I.

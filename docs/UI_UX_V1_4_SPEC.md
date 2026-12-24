@@ -15,8 +15,9 @@ contrast, reduced motion, keyboard and semantics; made four sheet titles
 headings (13H-A11Y-2); implemented the owner's landscape Journey decision
 (Option C, side-by-side header on short wide screens); and left one
 pre-existing finding for the owner (13H-A11Y-1, the bedtime picker's
-question in landscape at 1.3×). Physical TalkBack and performance were
-not run in 13H (owner deferral): [PHASE_13H.md](PHASE_13H.md).
+question in landscape at 1.3×). On the OnePlus, the landscape Journey
+and performance were checked; physical TalkBack and large text were not
+run (owner declined those settings): [PHASE_13H.md](PHASE_13H.md).
 
 ## 1. Scope, method and evidence labels
 

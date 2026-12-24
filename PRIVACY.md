@@ -340,11 +340,12 @@ both widgets declare the home screen only; their files stay out of
 Android's device backup; NextRep's network traffic was zero; taps from
 the shell or another app were never delivered; and a tap never logged
 more than one glass, including after Force stop, data clearing and
-injected crashes. **Not yet checked on a real phone:** whether the
-OxygenOS lock screen or any other phone surface offers the widgets.
-Until that is checked on a physical device, the "+1 glass" button is not
-recommended for release (a version that only opens NextRep is the
-fallback).
+injected crashes. **On a OnePlus phone (OxygenOS 16), with a separate
+test copy of the app:** the lock screen's widget picker does not offer
+NextRep's widgets, nothing from NextRep appeared on the locked screen,
+the widgets lived only on the home screen, and the test copy used no
+network. Whether the "+1 glass" button ships in v1.4.0 is still the
+owner's decision (a version that only opens NextRep is the fallback).
 
 ## Permissions (Android release build)
 

@@ -131,11 +131,15 @@ audit (22 components, 4 exported, 7 permissions) were run
 R-W11 is now measured on API 34: it behaves like API 24, 26 and 31 (a
 force-stopped current render's "+1" is delivered and counts once); API
 36 cancels it. A valid cold "+1" was refused (nothing written) 7 times
-under heavy emulator host load (finding 13H-W-1, owner decision). The
-physical OxygenOS checks, Q13 included, were **not run** in 13H (owner
-deferral), so the Quick Hydration widget does not yet meet § 9.4's
-shipping rule; the owner-chosen fallback (§ 6.10) applies unless Q13 is
-run before release. The signed-candidate rows (Q10 signed audit, Q11,
+under heavy emulator host load (finding 13H-W-1, owner decision). On the
+OnePlus (OxygenOS 16, isolated QA package, 24 Dec), **Q13 passed**: the
+OxygenOS lock-screen widget picker doesn't offer either widget and
+nothing appears on the locked keyguard; placement, Q5, Q8, RR16 (force
+stop commits 0; the launcher then opens the app), reboot recovery and
+zero network passed, and all 8 valid taps committed. TalkBack (RO9
+speech), resize and several instances were not run. Shipping the "+1"
+still needs every other stage R row of § 9.4 or the owner's acceptance
+([PHASE_13H.md § 10.1, § 22](PHASE_13H.md#101-on-the-oneplus-oxygenos-16-qa-package)). The signed-candidate rows (Q10 signed audit, Q11,
 RR11, W54) belong to 13I.
 
 **(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
