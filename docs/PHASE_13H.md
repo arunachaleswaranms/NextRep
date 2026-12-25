@@ -302,15 +302,19 @@ the result depends on glyph widths):
   Resume, Active hours and Weekly Focus sheets. Now
   `Semantics(header: true)`; regression test added (fails on the old
   code).
-- **13H-A11Y-1 (owner decision):** at 800 × 360 with 1.3× text the
-  bedtime time picker's question "When did you go to bed last night?"
-  wraps to two lines and Material's landscape header draws the hour and
-  minute over the second line. Confirmed with the real Roboto font
-  (`a11y/a11y1_timepicker_800x360_1.3x_roboto.png`). Pre-existing: the
-  question has been the picker's `helpText` since Phase 6 (v1.0.0).
-  Every correction changes copy (a shorter question) or interaction
-  (keyboard entry in landscape), so it waits for the owner; its test is
-  skipped, not removed.
+- **13H-A11Y-1 (partly corrected in F1, § 23.3):** at 800 × 360 with
+  1.3× text the bedtime time picker's question "When did you go to bed
+  last night?" wrapped to two lines and Material's landscape header drew
+  the hour and minute over the second line. Confirmed with the real
+  Roboto font (`a11y/a11y1_timepicker_800x360_1.3x_roboto.png`).
+  Pre-existing: the question had been the picker's `helpText` since
+  Phase 6 (v1.0.0).
+  - The owner approved shorter copy. The heading is now "Last night's
+    bedtime", which clears the time at 1×, 1.3× and 568 × 320.
+  - It still overlaps at 800 × 360 with 2× text.
+  - A separate pre-existing finding, 13H-A11Y-3: the 568 × 320 action
+    row is clipped.
+  - Both are reported to the owner; their tests are skipped, not removed.
 - **Landscape Journey (owner's Option C):** on a body under 480 dp tall
   with room for two 320 dp columns, the header scrolls in a left column
   with the Path / Calendar switch pinned below it, and the path takes the
@@ -420,7 +424,7 @@ the database stays byte-identical and no widget file is written.
 | Force stop (W58 / RR16 / R-W11) | the current render's "+1" committed **0**; the OxygenOS launcher then opened NextRep QA (`MAIN/LAUNCHER`), the app re-published, and the next tap committed exactly once (5 → 6) |
 | Battery: "Restrict background activity" (OxygenOS; AOSP `RUN_ANY_IN_BACKGROUND` unchanged) | cold "+1" committed 6 → 7 ≤ 2.43 s; mode restored to "Smart mode (Recommended)" |
 | Cached process (pending freeze) | tap committed 7 → 8 on the same process ≤ 2.50 s; frozen flag at the tap not confirmed |
-| Reminders (QA app) | 39 alarms: one inexact non-wakeup RTC widget midnight alarm (00:00:01, 1 h window; RO8) and 38 notification alarms; no jobs or services. The 19:20 daily reminder was delivered at about 19:21:10 with the app backgrounded |
+| Reminders (QA app) | 39 alarms: one inexact non-wakeup RTC widget midnight alarm (00:00:01, 1 h window; RO8) and 38 notification alarms; no jobs or services. The 19:20 daily reminder was delivered at about 19:21:10 with the app backgrounded: about 70 s after its slot, inside the alarm's inexact window (`window=+3m7s`, to 19:23:07). That is within the platform's tolerance, not "on time" (corrected in F4, § 23.6) |
 | Reboot (J15) | QA process started for the widget broadcast 27 s after boot; 38 alarms back within 36 s, identical (type, tag, time, window); widgets showed 7 / 8 with "+1"; one tap 7 → 8 |
 | Network (RO7 / Q14) | the QA UID absent from `netstats detail`; App info "Data usage 0 B" |
 | Parity | after the burst and after the reboot, Today matched both widgets |
@@ -556,7 +560,8 @@ clock tests and the eleven 13E3 F1-R restore tests (§ 17).
 |---|---|---|---|
 | Landscape Journey viewport | usability, pre-existing since v1.3 | 13C § 24, § 29 | **Corrected** (owner's Option C), 11 tests |
 | 13H-A11Y-2 sheet titles not headings | accessibility, minor | 13H sweep | **Corrected**, regression test |
-| 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Owner decision** (copy or interaction) |
+| 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Partly corrected** (F1: owner-approved heading "Last night's bedtime"); still overlaps at 800 × 360 2×: owner decision |
+| 13H-A11Y-3 bedtime picker action row clipped at 568 × 320 | accessibility, pre-existing | F1 real-font sweep | **Owner decision**; finding test skipped |
 | 13H-W-1 valid cold "+1" refused under heavy host load | reliability, safe (nothing written, never twice) | 13H widget matrix (2 of 92 valid cold sends at load 55–99) and fault runs (5 at load 20–90); 0 of ~80 at load 7–9 | **Owner decision**: accept as a residual or tune the engine/host timeouts (3 s / 6 s, inside the 10 s broadcast budget); on the phone 0 of 8 valid taps refused (§ 10.1) |
 | RELEASE_CHECKLIST "exactly 20 components" | documentation | 13H brief | **Corrected** to 22 |
 | README quality gates at v7 / format 4 | documentation | 13H | **Corrected** to v8 / format 5 |
@@ -651,62 +656,490 @@ dumps).
 | Widget resize and several instances (RO1 part, R-W7); shell broadcasts on the phone (W17); 3-button navigation (X8 part); keyboard (X7); colour contrast (X9); update check on the phone (RC-38); fresh-install timing, profile builds, 30 + 30 launches; natural midnight; days-long kill observation (R-W6 on the phone); closed 1–3 h reminder runs | not done in the one-hour session |
 | U-1, the Perfect Day sound, wired headphones, the 1 s cutoff, vibration | physical audio not authorized |
 | Q10 signed-APK audit, Q11/RR11/W54 signed rehearsal, signed upgrade, version bump, publication | Phase 13I / not authorized |
-| On API 34: F2, F5, X1–X3, W55, W56; on API 24: A16, RR2, RR3 | outside the planned emulator subset (run on API 36, or 26/31/34/36) |
-| W5 Water off / ended / completed / absent on a device; W14 after restore or deletion | not driven on the emulators (covered by 13E3 automated tests) |
-| Unbounded R-W6 window without a reconcile | the harness always triggered one |
+| ~~On API 34: F2, F5, X1–X3, W55, W56; on API 24: A16, RR2, RR3~~ | run in F1–F5 (§ 23.5) |
+| ~~W5 Water off / ended / completed / absent on a device; W14 after restore or deletion~~ | run in F1–F5 on the emulators (§ 23.5); "ended" as a home state is N/A |
+| Unbounded R-W6 window without a reconcile | a 60-minute bounded observation ran in F1–F5 (§ 23.5.4); longer windows not run |
 
 ## 21. Release blockers
 For a v1.4.0 release (none of which 13H may resolve):
 
 1. Version bump, production signing, the signed upgrade rehearsal and
    the signed-candidate rows (Q10, Q11, RR11, W54): Phase 13I.
-2. The release-stage widget rows still NOT RUN or INCONCLUSIVE (§ 3,
-   § 10), and RR16's two refused valid taps on the emulators (13H-W-1);
-   the full minified smoke checklist (RC-23), the playback events
-   (RC-25) and the recorded update-check request (RC-26).
+2. Interactive Quick Hydration availability and recovery: RR16, F3 and
+   F5 are FAIL (13H-W-1; seven refused valid taps, nothing written).
+   RC-23, RC-25, RC-26 and the emulator widget rows ran in F1–F5 (§ 23).
 3. Physical rows not run or only partly run (TalkBack U-2, RO9 speech,
    large text, Focus Guard on the phone, widget resize, the 13D § 26.3
    table): run, or explicitly accepted by the owner as NOT RUN
    (contradiction 5, § 2).
 4. U-1 and the physical audio rows: authorization or a new waiver.
-5. Owner decisions: 13H-A11Y-1, 13H-W-1, R-W6 and R-W11 (Gate 13I), the
+5. Owner decisions: the 13H-A11Y-1 remainder (800 × 360 at 2×), 13H-A11Y-3,
+   13H-TZ-1, 13H-W-1, R-W6 and R-W11 (Gate 13I), the
    pending Gate 13G copy, I1–I8 and G13G-1, and Gate 13C C13/M10 and 13D
    D12 as recorded.
 
-**Q13 is no longer a blocker:** it passed on the OxygenOS phone
-(§ 10.1). No security, privacy or data-integrity defect is open.
+Q13 passed on the OxygenOS phone as QA-package evidence only (§ 10.1,
+§ 23.6); it is not release readiness. No security or privacy defect is
+open. 13H-TZ-1 (on API 24, an in-app log after a time-zone change is
+dated by the old zone until the process restarts) is open as an owner
+decision.
 
 ## 22. Gate 13H verdicts and owner decisions
-| Area | Verdict | Basis |
+| Area | Verdict (corrected in F1–F5, § 23.6) |
+|---|---|
+| Integrated application reliability | **PASS** (suites re-run at the F1–F5 head, § 23.8) |
+| Data integrity | **PASS**; 13H-TZ-1 (an in-app log dated by the old zone on API 24 after a zone change, until the process restarts) is recorded as a separate finding |
+| Accessibility | **FAIL**: 13H-A11Y-1 only partly corrected (800 × 360 at 2× still overlaps) and 13H-A11Y-3 open; every other automated scene PASS; physical TalkBack and large text NOT RUN (deferred by the owner) |
+| Visual quality | **INCONCLUSIVE**: app screens, RCW-10 and E1-01 PASS on emulators; Option C accepted by the owner (decision 1); physical large-text and display-size visuals NOT RUN; OBS-13H-C3 |
+| Physical performance | **INCONCLUSIVE**: observations on the QA package's R8 build only (cold 278 ms and hot 65 ms medians by `am start -W` after `am kill`; 0 janky frames in the SurfaceFlinger samples); M9 profile protocol NOT RUN; RR12 / U-8 partial |
+| Arc Progress widget | **INCONCLUSIVE**: RO1, RO3, RO4, RO8, RO9 contrast PASS on emulators (API 24–36); the phone rows RO1 [phone] and RO9 [phone] partial; RO9 speech NOT RUN |
+| Interactive Quick Hydration widget | **FAIL** on availability and recovery (axes above); integrity PASS; Q13 PASS as QA-package evidence |
+| OxygenOS privacy (Q13) | **PASS, QA-package evidence only**: one OxygenOS 16 build, the QA package (`com.nextrep.nextrep.qualification`, debug-signed); Always-On Display not examined separately; not production readiness |
+| Minified fault-injection qualification | **FAIL**: integrity held at every fault point, but the F3 and F5 rows each carry one recovery refusal (13H-W-1); coverage now complete on API 34 and 36 |
+| Focus Guard and reminder reliability | **INCONCLUSIVE**: emulators PASS; on the phone one reminder delivered about 70 s after its slot, within the inexact window, and alarms restored identically after a reboot; closed 1–3 h, force-stop and battery-mode rows NOT RUN; Focus Guard on the phone NOT RUN; R-W6 owner decision |
+| iOS simulator qualification | **PASS** (§ 23.8) |
+| Security audit | **PASS** for the PR head (component and permission audit, clean-build hook audit with a positive control); "zero network on the phone" is QA-package evidence; the production signed-APK audit (Q10) is Phase 13I |
+| Development merge readiness | **OWNER DECISION**: independent review and Gate 13H; never self-merged |
+| Production release readiness | **NOT READY** |
+
+**Interactive widget inclusion:** All mandatory interactive release
+criteria must be satisfied. Only requirements explicitly eligible for
+owner acceptance as NOT RUN may be deferred through that documented
+mechanism. Remaining mandatory failures or incomplete qualification
+prevent interactive production inclusion. Q13 is QA-package evidence
+only. No fallback has been selected or implemented.
+
+**Decisions requested from the owner at Gate 13H:** the 13H-A11Y-1
+remainder (800 × 360 at 2×) and 13H-A11Y-3; 13H-W-1 (availability,
+carried to Gate 13I); 13H-TZ-1; whether the physical rows deferred by
+the owner (§ 20) may be accepted as NOT RUN where the documented
+mechanism allows it (§ 2, item 5); the pending Gate 13G copy, I1–I8 and
+G13G-1. R-W6 and R-W11 stay for Gate 13I. The landscape Journey Option C
+was accepted by the owner in the F1–F5 authorization (§ 23.1).
+
+
+## 23. Independent review corrections F1–F5 (24–25 December 2026)
+
+### 23.1 Authorization, owner decisions and preflight
+The owner authorized "Phase 13H — Independent Review Corrections F1–F5"
+on this branch and PR. Owner decisions approved in it:
+
+1. Accept the landscape Journey Option C.
+2. Correct the bedtime picker overlap with shorter heading copy, keeping
+   the interaction.
+3. Keep the existing Quick Hydration fail-closed timeouts.
+4. Defer every further physical-device check.
+5. Complete the remaining authorized emulator qualification.
+6. Correct the evidence classifications.
+7. Keep every mandatory release gate.
+
+These decisions authorize F1–F5 only. They are not risk acceptance, a
+waiver or a release approval.
+
+Preflight matched the brief: main `732c8fd94d76b81f1e33fc3e5c27879558e1611e`,
+reviewed head `37cca20f6a40ea6be0ca538f652c542a78046d55`, reviewed CI
+51602871668 (both jobs green), Flutter 3,789 (3,788 pass, 1 skipped),
+dedicated 13H 196 (195 pass, 1 skip), 13G 149, JVM 300, iOS smokes 9.
+
+Not done, as instructed: no contact with the owner's phone (no
+reconnection, inspection, install or change), no physical testing of any
+kind, no production signing or signing-key access, no signed upgrade, no
+version bump, no publication, no Phase 13I work, no self-merge, no
+upload of the evidence package. Temporary fault instrumentation stayed
+in a throwaway worktree (§ 23.5.3). Synthetic data only.
+
+### 23.2 Verdict definitions (F4)
+| Verdict | Meaning here |
+|---|---|
+| PASS | every mandatory subcriterion of the row was run in its required environment and met |
+| FAIL | at least one mandatory subcriterion was run and not met (a FAIL record is never averaged away) |
+| NOT RUN | not executed; the reason is stated (not authorized, owner deferred, Phase 13I, not performed) |
+| INCONCLUSIVE | executed only in part, or the oracle could not decide; the missing part is named |
+| INVALID | a trial that did not test the product (harness or precondition failure); kept, explained, never counted as PASS, and a replacement is labelled as one |
+| N/A | the requirement cannot apply to this architecture or build, with the reason |
+| OWNER DECISION | a decision the owner has not yet given |
+
+A row whose parts have different verdicts takes the weakest one; an
+aggregate PASS never hides a FAIL, NOT RUN or INCONCLUSIVE part.
+
+
+### 23.3 F1 — 13H-A11Y-1, the bedtime picker heading: PARTIALLY CLOSED
+Change (`b8bf3b0`): the bedtime check-in's time picker heading is now
+exactly "Last night's bedtime"
+(`TimeBeforeTile.bedtimePickerQuestion`). Nothing else changed: the same
+Material time picker, the same dial and keyboard modes, the same
+validation, Save / Cancel, persistence and date semantics. No forced
+keyboard entry, no reduced font, no text-scale clamp, no clipping or
+ellipsis. Other time-before habits keep "What time was it?".
+
+Evidence (real Roboto fonts, `test/integration/phase13h_bedtime_picker_test.dart`):
+
+| Configuration | Question bottom vs hour top, before | After |
 |---|---|---|
-| Integrated application reliability | **PASS** | § 4, § 15; all suites green |
-| Data integrity | **PASS** | § 15; migration and backup suites; no schema/format change |
-| Accessibility | **PASS (automated)**; physical **INCONCLUSIVE**: labels, target size and landscape checked on the phone, TalkBack and large text declined | § 8; one owner decision (13H-A11Y-1) |
-| Visual quality | **PASS for app screens** (automated renders, emulator, and the landscape Journey on the phone); owner visual acceptance of Option C pending; widget screenshot matrix **NOT RUN** | § 8, § 10, § 18 |
-| Physical performance | **INCONCLUSIVE**: measured on the phone (cold 278 ms, hot 65 ms medians; 0 janky frames in every sample; widget render ≤ 2.8 s), but the M9 / RR12 / U-8 protocols only partly run | § 9 |
-| Arc Progress widget | **INCONCLUSIVE for release**: every criterion run passed on the five emulator APIs and on the phone (placement, content, labels, reboot, never on the lock screen); RO1, RO3, RO4, RO8 partly run; RO9 speech **NOT RUN** | § 3, § 10 |
-| Interactive Quick Hydration widget | **INCONCLUSIVE for release**: never more than one glass and never an unauthorized write on any API, fault point or on the phone; **Q13 PASS** on OxygenOS; on the phone every valid tap committed (8 of 8) and Q5, Q8, RR16 passed; on the emulators RR16 **FAIL** on availability (13H-W-1); Q4, Q9, Q12, Q15 partial; Q6, RR1, RR4–RR7, RR10 **NOT RUN** | § 3, § 10–§ 12 |
-| OxygenOS privacy (Q13) | **PASS** | § 10.1 |
-| Minified fault-injection qualification | **PASS** for every fault point run (K1–K7, F1–F5, X1–X3, W55–W57, W59 on API 36; a subset on API 34): never a double count or a write outside the authorized path; 13H-W-1 availability noted; the § 11.1 RR rows not in the subset are counted under the widget verdict | § 11 |
-| Focus Guard and reminder reliability | **PASS** for reminders (emulators, and on the phone: delivered on time in Smart mode, alarms restored identically after a reboot); Focus Guard **PASS** on emulators, physical **NOT RUN** (owner skipped); R-W6 open as documented | § 10.1, § 12, § 15 |
-| iOS simulator qualification | **PASS** | § 13 |
-| Security audit | **PASS** | § 14; zero network for the QA app on the phone |
-| Development merge readiness | **Recommended**, with the release-stage obligations of § 21 documented | |
-| Production release readiness | **NOT READY**: production GO is not inferred | § 21 |
+| 800 × 360, 1.3× (the reported case) | 100 vs 86.5: **overlaps** | 74: clear |
+| 800 × 360, 1× | 88: overlaps | 68: clear |
+| 568 × 320, 1× | 88 vs 78.5: overlaps | 68: clear |
+| 800 × 360, 2× | 168: overlaps | **128: still overlaps** |
+| portrait 360 × 800 at 1× and 2× | clear | clear |
 
-**Recommendation on interactive widget inclusion:** Q13, the one
-mandatory physical criterion, passed on the OxygenOS phone, so the "+1"
-no longer has to fall back to "Open Water" on that ground. Recommend
-**including the interactive Quick Hydration widget** in v1.4.0 **if**
-the owner accepts 13H-W-1 as a residual (a valid cold tap refused, with
-nothing written, only under heavy emulator host load; 0 refusals in 8
-taps on the phone) or approves a timeout change, and the remaining
-INCONCLUSIVE / NOT RUN interactive rows (§ 3) are completed in 13I or
-explicitly accepted. Otherwise ship the owner-chosen "Open Water"
-fallback.
+- The failing test ran before the fix (`f1/before_unskipped_test.log`).
+  The old skip was removed: the finding test now runs and passes for
+  every configuration except the 2× landscape dial, which stays a
+  skipped residual test.
+- Mutation: putting the old question back fails 8 tests
+  (`f1/mutation_old_heading.log`).
+- Interaction tests pass: Cancel and Esc, keyboard entry 22:40,
+  semantics, dial OK, and 14:00 refused as a bedtime.
+- Before/after renders are in `f1/renders/`.
+- **Remaining defects, reported and not worked around (the brief's stop
+  condition):**
+  - At 800 × 360 with 2× text the heading still runs under the hour and
+    minute in dial mode.
+  - **13H-A11Y-3** (pre-existing, separate): at 568 × 320 the keyboard
+    toggle, Cancel and OK are clipped off the bottom of the dialog. Its
+    finding test is skipped, not removed.
+  - Both need an owner decision. No other copy or interaction was chosen.
+- Suites: dedicated 13H 227 (225 pass, 2 skipped: the 2× landscape
+  residual and 13H-A11Y-3); format and analyze clean. The old skipped
+  13H-A11Y-1 test in `phase13h_layout_test.dart` was moved, not removed:
+  its assertion now runs in the picker file with the real Roboto font, for
+  every layout and text scale (a loaded font would change every later test
+  in the layout file).
 
-**Decisions requested from the owner at Gate 13H:** visual acceptance of
-the landscape Journey (Option C, now also seen on the phone);
-13H-A11Y-1; 13H-W-1; whether the physical rows declined or not run
-(§ 20) may be accepted as NOT RUN for v1.4.0 (§ 2, item 5); and the
-inclusion recommendation above. R-W6 and R-W11 stay for Gate 13I.
+### 23.4 F2 — 13H-W-1, cold-command availability: integrity PASS, availability FAIL (not requalified)
+Nothing in the command path changed. The engine readiness timeout (3 s),
+host response timeout (6 s), 10 s broadcast budget, marker ordering,
+BEGIN boundary, token validation, canonical path, quarantine, replay
+protection, stale validation and worker guards are all as before. No
+retry was added.
+
+The trials followed a plan fixed before the first one ran
+(`f3/PLAN.md`), on the R8 build `r8_b8bf3b0.apk`. Every trial is kept:
+
+| Set | Environment and load | Trials | Outcome |
+|---|---|---|---|
+| N36 | API 36 alone, dead process, load 2.9–5.8 | 30 | 30 committed once |
+| N34 | API 34 alone, dead process, load 2.5–7.6 | 30 | 30 committed once |
+| E36 | API 36, second AVD and 8 host CPU burners, load 10–32 | 15 | 15 committed once |
+| E34 | API 34, the same elevated load | 15 | 15 committed once |
+| C36 | API 36, cached process | 10 | 10 committed once |
+| S36 | API 36, consumed and superseded tokens (5 each) | 10 | 10 refused, nothing written |
+
+For every valid trial the process was dead before the tap (except C36),
+ActivityManager started it for the broadcast, the token was current, and
+there was no ANR or crash.
+
+- **Integrity: PASS.** Never more than one glass per valid command;
+  stale commands wrote nothing.
+- **Availability: FAIL, not requalified.**
+  - 0 refusals in 100 valid commands up to host load 32.
+  - The seven historical refusals stay recorded: 2 in the widget matrix
+    at load 55–99 and 5 in the fault runs at load 20–90.
+  - This plan didn't reach those loads, so it can't show that refusals
+    don't happen there.
+  - RR16 stays FAIL.
+- The residual risk (a valid cold "+1" refused, visibly and with nothing
+  written, when the device is heavily loaded) is carried to Gate 13I.
+
+
+### 23.5 F3 — the remaining emulator qualification
+#### 23.5.1 Categories
+Every row that wasn't PASS at `37cca20` was put in one category before
+any trial ran (`f3/PLAN.md`):
+
+| Category | Meaning | Rows |
+|---|---|---|
+| A | executable now on disposable emulators, automated tests or the iOS simulator | the rows listed in the brief's § 7 and § 8 (run, below) |
+| B | physical, deferred by the owner (decision 4) | every `[phone]` / `[device]` row, TalkBack U-2, RC-31, RC-36, RC-37, 13A-01, 13A-03, 13E3-01 and the physical audio rows |
+| C | Phase 13I (signed candidate, version bump, publication) | the 20 13I rows, Q10/Q11/RR11/W54 and the signed rows |
+| D | owner decisions | Gate 13G copy, I1–I8, G13G-1, C13, D12, M10, E11, J6/J7, R-W6, R-W11, 13H-A11Y-1's remainder, 13H-A11Y-3, 13H-W-1 |
+| E | blocked | 13H-13D-01 (nine AVD system images not installed, non-blocking), U-5 and E3-02 / E3-04 (optional) |
+
+#### 23.5.2 Results on the R8 build
+Build `r8_b8bf3b0.apk`: R8, debug-signed `5317210b…`, SHA-256 `142348f9…f6ad661`,
+version 1.3.0 (4), package `com.nextrep.nextrep`. It ran on disposable
+AVDs: API 36 and API 34 with the Pixel Launcher, API 31 with the Pixel Launcher, and API 24 and API 26 with the image launcher (Launcher3, driven by `sendevent`).
+Synthetic data only. The full log is `f3/RESULTS_LOG.md`, with one record
+per step in `f3/api3x/records.jsonl` and screenshots in `f3/shots/`.
+
+| Row(s) | Result | Where |
+|---|---|---|
+| RC-23 full minified smoke (non-signing items) | **PASS**, run in parts: install, setup ordering, saved setup across process death, Confirm & Start, Minimum / Perfect Day, Weekly Focus, Weekly Review, Calendar, Journey, Journal, Insights, pause / cancel pause / resume, Restart, ended history, typed DELETE, Sound & Feedback, reminders, Hydration Coach, Focus Guard, Data & Backup, widgets, update check | API 36, API 34 |
+| RC-25 playback events / RC-26 update-check request | **PASS** (SoundPool `event:started` at completions and the preview, none at Undo; one request on the manual check, 0 B otherwise) | API 36 |
+| A8 / T12 snapshot content; AWS-02 renamed and custom "Water"; W5 invalid identity; W10 | **PASS** | API 36 |
+| AWS-01 launcher lifecycle states | **PASS** (not started, active, Minimum Day, pause scheduled, paused, cancel pause, resume, Water off, setup saved, Seasonal before participation, completed, after Cancel Setup); "ended" as a home state **N/A**: no path leaves an ended Arc with nothing open | API 36, API 34 |
+| RO1 placement, resize, instances, removal, reboot | **PASS**; reboot on API 24, 26, 31, 34 and 36 re-rendered every instance without opening NextRep and re-armed the midnight alarm; the next real tap committed once (24, 26, 31, 34) | API 24–36 |
+| 13H-E1-01 API 24 / 26 launcher screenshots | **PASS** (default 2 × 1, then Arc 4 × 1 and Water 4 × 2; real tap one glass) | API 24, 26 |
+| 13H-RCW-10 widget matrix | **PASS**: both widgets, 4 cells × text 1.0 / 1.3 / 2.0 plus display size Larger; "+1" 76–121 × 48 dp, withheld only at 2.0 in 2 × 1 | API 34 |
+| RO3 / T9 / RR5 / RR6 / RR7 snapshot tampering | **PASS** (malformed, oversized, future, mixed, past, null stamp, missing; positive control) | API 36 |
+| RO4 / Q9 restore (formats 1–5), Restart, deletion, Cancel Setup with widgets placed | **PASS**: every held token wrote nothing; the new render's "+1" one glass | API 36, API 34 |
+| RO8 / A17 natural midnight, app closed | **PASS** (dead and cached process; no "+1" while the snapshot was yesterday's) | API 36 |
+| RO9 contrast and target size on the launcher | **PASS** on the emulator (lowest 8.15:1; "+1" ≥ 48 dp) | API 34, 36 |
+| Q4, Q5, Q7, Q12, Q15 (reachable part) | **PASS** | API 36 |
+| Q6 Today interleaving incl. the W41 delayed builder | **PASS** (W41 on the fault build, below) | API 36 |
+| RR10 removal race | **PASS**: 0 / 100 ms refused before the marker with the token kept; 250–2000 ms completed once; never two glasses | API 34, 36 |
+| A7 device transfer | **PASS** | API 34, 36 |
+| A16 / RR15 / RR2 / RR3 on API 24 | **PASS** | API 24 |
+| 13H-UI-01, UI-03, UI-04 | **PASS** (new day-detail guideline scene; app bar classified; Weekly Review captures) | tests, API 36 |
+| 13H-UI-05 accepted limitations | **PASS**: all eight unchanged in code and still disclosed (`f3/ui05_limitations.md`) | source and docs |
+| 13H-13A-02 stock-Pixel OEM rows (closed 65 min, battery modes, reboot, force-stop) | **PASS** (observations): with Optimized or Unrestricted battery the daily reminder came within its inexact window (+1 to +5 min) and Focus Guard within ~16 min of the budget; with Restricted nothing ran while NextRep was closed (on API 36 the missed reminder appeared at the next boot, ~33 min late); reboot restored alarms without a launch; force-stop cleared them until the next launch. 1-hour windows only; emulators, not Pixels | API 34, 36 |
+| **13H-TZ-1 (new finding)** | **FAIL**: on API 24 a live NextRep process keeps the time zone it started with until it restarts (Today and the published snapshot stayed on the old date); API 26 follows at once. Cold widget paths unaffected. API 25 not run; no fix authorized: owner decision | API 24, 26 |
+
+Observations (recorded, not changed in F1–F5):
+
+| ID | Observation | Severity |
+|---|---|---|
+| OBS-13H-C1 | Edit habits left open across a day change keeps yesterday's labels until reopened; seen only after `cmd alarm set-time` jumps | low, possibly a clock-jump artefact |
+| OBS-13H-C2 | taps ≤ 100 ms apart open NextRep after the first glass: the second tap lands on the widget body while the in-flight render hides "+1" | low, UX |
+| OBS-13H-C3 | at 2× text in the 2 × 2 cell the Arc widget's last line sits on the decorative ridge; legible, not clipped | low, visual |
+
+#### 23.5.3 Minified fault injection
+Fault build `fault_b8bf3b0.apk` (SHA-256 `88af7aaf…52f186`): `b8bf3b0` with
+the 13H fault patch (`fault13h-732c8fd.patch`, applied cleanly) and one
+temporary hook, PB, which holds a launch publication right after its
+snapshot build (for W41's delayed builder). It was built in a throwaway
+worktree; the full diff is `f3/faults/fault13h-b8bf3b0-pb.patch` (SHA-256
+`c14538e9…9d07e`). Nothing from it is committed. Each trial follows the
+13H method (§ 11) with the same recorded fields: fault, environment,
+build SHA, precondition, trigger, expected outcome, database effect,
+marker and token, view, recovery and verdict.
+
+| Case | API 34 | API 36 (F1–F5) |
+|---|---|---|
+| F2 reconcile throws | PASS 3 (101–103); INVALID 3 (reminders off on the AVD) | 13H run PASS 3 |
+| F5 lost / late reply | PASS 3 / 3 | PASS 1 / 1 |
+| X1 hold at K2 / K4 / K6 | PASS 3 / 3 / 3 | 13H run |
+| X2 Restart during a held command | X after C 2, "Couldn't restart. Nothing was changed." 4; INVALID 3 (hold ended before the press) | X after C 2; INVALID 4 (Seasonal labels unknown to the harness) |
+| X3 superseded token, marker present | PASS 3 | 13H run |
+| W55 engine stall / main-thread stall; W55-R first cold tap after an update | PASS 3 / 3; PASS 3 | 13H run |
+| W56 guard then kill / then wait | PASS 3 / 3 ("wait" judged by the total only) | 13H run |
+| K5 | PASS 3 | 13H run |
+| RR1 K4 kill then midnight, no launch | — | PASS 3; INVALID 1 (HOME pressed) |
+| RR4 K2 latch before BEGIN across midnight | — | PASS 3 |
+| W41 delayed builder (PB) with Today and the widget | — | snapshot-file oracle PASS 3 (104–106); INVALID 3 (sampler ended early); render-order 1–3 INCONCLUSIVE |
+
+Totals of the F1–F5 fault records: 80 (API 34 51, API 36 29): PASS 58,
+INVALID 16, INCONCLUSIVE 3, R-W6 observations 3, FAIL 0. Five judge
+corrections (X1 K2 ×2, W55 main-thread ×3) and the X2 trial 2 and 3
+corrections each cite their values.
+
+INVALID trials are kept with their reason, and each replacement is
+labelled (101+). A judge correction is a separate record citing the
+values that prove it (`verdict-corrections.jsonl`); the original verdict
+stays in the record.
+
+- The W57 event-order check over every new record found 0 issues.
+- No environmental cold-start refusal occurred in these runs.
+- Clean-build hook audit, with a positive control:
+
+  - Searched for `fault13e3`, `NextRepFault`, `injected F1` and `mainstall`.
+  - The clean `r8_b8bf3b0.apk` has 0 hits in its manifest, both dex
+    files and all three `libapp.so`.
+  - The fault APK, as the positive control, hits in `classes.dex` (each
+    string once) and in every `libapp.so` (`fault13e3` 4, `NextRepFault` 1).
+  - `git grep` on the committed tree finds no code hit
+    (`f3/hook-audit/audit.txt`).
+
+#### 23.5.4 R-W6 and R-W11
+R-W6 bounded observation, on the fault build (API 36). The 60-minute
+duration was fixed in advance, with no launch, tap, clock change or other
+trigger:
+
+- After the K7 kill, NextRep's real reminder alarms stayed **0 in all 13
+  samples** (device clock +3602 s), while the plugin's pending list kept 27.
+- No NextRep process started and **nothing recovered on its own**.
+- About 45 minutes after the window the alarms were still 0 (observed
+  outside the window).
+- The next launch restored 26 alarms (= 26 pending) in 6.9 s.
+- Trial 1 is INVALID: the host slept, so only about 11 device-minutes
+  passed. A device-elapsed guard now enforces the window.
+- The first post-window launch record is INVALID: the screen was asleep.
+- Sixty minutes doesn't bound the gap. Whether to accept R-W6 stays an
+  owner decision for Gate 13I.
+
+R-W11 is preserved as documented. A force-stopped current render's "+1"
+is delivered and counts once on API 24, 26, 31 and 34; API 36 cancels it.
+On the phone, a force-stop committed 0. Both risks stay for Gate 13I and
+no approval is implied.
+
+
+### 23.6 F4 — corrected verdicts
+**Quick Hydration widget, reported on separate axes** (no single verdict
+hides another):
+
+| Axis | Verdict | Basis |
+|---|---|---|
+| Integrity (no write without a valid command, never more than one glass, no write outside the canonical path) | **PASS** | every valid fault, RR, Q and F2 trial on API 24–36 (13H run 121 fault records; F1–F5 fault build 80 records, 58 PASS and 0 FAIL; RR10 13; F2 110 trials): no double count, nothing written by a stale, forged or refused command; 8 of 8 valid taps on the phone (QA package) |
+| Availability (a valid cold "+1" commits) | **FAIL** | 7 refusals at host load 20–99 (13H-W-1) stand; F2 committed 100 of 100 valid commands up to load 32, below those loads (§ 23.4) |
+| Recovery (marker cleared with a token rotation; the next valid tap commits once) | **FAIL** | the marker cleared and the token rotated in every valid trial (RR1 / RR4 across midnight, restore, Restart included), but in two 13H-run records the next valid tap was refused with nothing written (F3 API 34 trial 1, F5 lost reply API 36 trial 3: two of the seven availability refusals). Reminders recover only on the next reconcile, which has no bound without a trigger (R-W6, § 23.5.4) |
+| Protocol coverage (fault points K1–K7, F1–F5, X1–X3, W55–W57, W59, PB; RR1–RR16) | **PASS** for the specified fault points: every point in the brief's § 8 list (F2, F5 lost / late, X1–X3, W55, W56, the inconclusive X2, and the API 34 combinations of the 13H subset) now has valid minified trials on API 34 as well as API 36; the other § 11 points (K1–K7, W57, W59) ran on API 36 in the 13H run; RR1 / RR4 / W41 on API 36. The F3 and F5 rows themselves are FAIL on recovery | § 23.5.3 |
+| Environment coverage | **INCONCLUSIVE** | emulators API 24, 26, 31, 34, 36 (Pixel Launcher on 34 / 36, the image launcher on 24 / 26); one OxygenOS phone with the QA package; physical TalkBack, large text, resize, Focus Guard and battery modes deferred by the owner |
+| Evidence completeness | **INCONCLUSIVE** | owner-deferred physical rows; Phase 13I signed-candidate rows NOT RUN |
+
+**Gate 13H areas, corrected** (the § 22 table as it now reads):
+
+| Area | At `37cca20` | Now |
+|---|---|---|
+| Integrated application reliability | PASS | **PASS** (suites re-run at the F1–F5 head, § 23.8) |
+| Data integrity | PASS | **PASS**; 13H-TZ-1 (an in-app log dated by the old zone on API 24 after a zone change, until the process restarts) is recorded as a separate finding |
+| Accessibility | PASS (automated); physical INCONCLUSIVE | **FAIL**: 13H-A11Y-1 only partly corrected (800 × 360 at 2× still overlaps) and 13H-A11Y-3 open; every other automated scene PASS; physical TalkBack and large text NOT RUN (deferred by the owner) |
+| Visual quality | PASS for app screens; widget matrix NOT RUN | **INCONCLUSIVE**: app screens, RCW-10 and E1-01 PASS on emulators; Option C accepted by the owner (decision 1); physical large-text and display-size visuals NOT RUN; OBS-13H-C3 |
+| Physical performance | INCONCLUSIVE | **INCONCLUSIVE**: observations on the QA package's R8 build only (cold 278 ms and hot 65 ms medians by `am start -W` after `am kill`; 0 janky frames in the SurfaceFlinger samples); M9 profile protocol NOT RUN; RR12 / U-8 partial |
+| Arc Progress widget | INCONCLUSIVE | **INCONCLUSIVE**: RO1, RO3, RO4, RO8, RO9 contrast PASS on emulators (API 24–36); the phone rows RO1 [phone] and RO9 [phone] partial; RO9 speech NOT RUN |
+| Interactive Quick Hydration widget | INCONCLUSIVE | **FAIL** on availability and recovery (axes above); integrity PASS; Q13 PASS as QA-package evidence |
+| OxygenOS privacy (Q13) | PASS | **PASS, QA-package evidence only**: one OxygenOS 16 build, the QA package (`com.nextrep.nextrep.qualification`, debug-signed); Always-On Display not examined separately; not production readiness |
+| Minified fault-injection qualification | PASS | **FAIL**: integrity held at every fault point, but the F3 and F5 rows each carry one recovery refusal (13H-W-1); coverage now complete on API 34 and 36 |
+| Focus Guard and reminder reliability | PASS ("delivered on time") | **INCONCLUSIVE**: emulators PASS; on the phone one reminder delivered about 70 s after its slot, within the inexact window, and alarms restored identically after a reboot; closed 1–3 h, force-stop and battery-mode rows NOT RUN; Focus Guard on the phone NOT RUN; R-W6 owner decision |
+| iOS simulator qualification | PASS | **PASS** (§ 23.8) |
+| Security audit | PASS | **PASS** for the PR head (component and permission audit, clean-build hook audit with a positive control); "zero network on the phone" is QA-package evidence; the production signed-APK audit (Q10) is Phase 13I |
+| Development merge readiness | Recommended | **OWNER DECISION**: independent review and Gate 13H; never self-merged |
+| Production release readiness | NOT READY | **NOT READY** |
+
+**"Delivered on time" corrected.** On the phone the 19:20 daily reminder
+was delivered at about 19:21:10, about 70 s after its slot. That is
+inside the alarm's inexact window (`window=+3m7s`, so by 19:23:07;
+`device/qa_alarms_1916.txt`). It wasn't on time: it was late by about
+70 s, within the platform's tolerance for an inexact alarm. § 10.1,
+§ 22 and the 13H-13A-01 row now say this.
+
+**Physical QA artifact identity**, reconciled from the existing evidence
+only (the stored APK, `device/RESULTS.md` and
+`device/PHYSICAL_DEVICE_PLAN.md`; nothing new was built or installed):
+
+| Property | Value |
+|---|---|
+| File | `device/builds/qa_r8_ad3a008.apk` |
+| SHA-256 | `5fa774fce95fc717d0fa27fdf5bc0455279d5a71a585ae249ba60073ba1f932e` |
+| Build mode | release, R8 minified (classes renamed: `StrictJson`, `SerialRenderer`, `AtomicSnapshotStore`, `WidgetCommandCoordinator` absent from the dex by name; the manifest-referenced receiver and providers keep theirs) |
+| Signing | debug key, `CN=Android Debug`, certificate SHA-256 `5317210b…167d`; not the production certificate |
+| Application ID | `com.nextrep.nextrep.qualification` (label "NextRep QA"); version 1.3.0 (4), compile SDK 36 |
+| Source | PR head `ad3a008` plus a 4-line uncommitted patch (`applicationIdSuffix ".qualification"` and the "NextRep QA" app and widget labels), in a throwaway worktree since removed |
+| Permissions | the production 7, with the dynamic-receiver permission renamed for the suffix |
+
+The phone's startup and frame numbers come from this R8 build, not from
+a profile build: M9 [phone] stays NOT RUN.
+
+### 23.7 F5 — interactive inclusion wording
+Every status statement now reads:
+
+> All mandatory interactive release criteria must be satisfied. Only
+> requirements explicitly eligible for owner acceptance as NOT RUN may
+> be deferred through that documented mechanism. Remaining mandatory
+> failures or incomplete qualification prevent interactive production
+> inclusion.
+
+It replaces the earlier "include … if the owner accepts 13H-W-1"
+recommendation in § 22, PROJECT_STATE, ANDROID_WIDGET_SPEC, V1_4_ROADMAP
+and the PR description.
+
+- Q13 is QA-package evidence only, not readiness.
+- No fallback ("Open Water") has been selected or implemented.
+- Today the criterion isn't met: RR16 (availability) is FAIL, and rows
+  remain INCONCLUSIVE or NOT RUN (§ 23.8).
+
+### 23.8 Matrix reconciliation, evidence and qualification
+The F4 matrix is reconciled by a script, not by hand
+(`matrix/reconcile.py`, with the rows in `matrix/changes_spec.py`). Fault
+rows are counted from the raw records with the corrections applied. Each
+changed row lists its previous verdict, new verdict, source,
+environment, build, evidence, reason, limitation and blocking class
+(`matrix/changes.md`, `changes.tsv`).
+
+Before (reviewed head `37cca20`, 252 rows):
+
+| Verdict | all | BLOCKING (release) | BLOCKING (interactive logging) | BLOCKING (13I) | OWNER DECISION | NON-BLOCKING |
+|---|---|---|---|---|---|---|
+| PASS | 122 | 43 | 49 | 2 | 5 | 23 |
+| FAIL | 1 | 0 | 1 | 0 | 0 | 0 |
+| NOT RUN | 79 | 10 | 10 | 20 | 7 | 32 |
+| INCONCLUSIVE | 30 | 9 | 5 | 0 | 6 | 10 |
+| INVALID | 0 | 0 | 0 | 0 | 0 | 0 |
+| N/A | 3 | 0 | 0 | 0 | 0 | 3 |
+| OWNER DECISION | 17 | 1 | 0 | 0 | 11 | 5 |
+| **total** | **252** | **63** | **65** | **22** | **29** | **73** |
+
+After F1–F5 (254 rows: two new findings, 13H-A11Y-3 and 13H-TZ-1):
+
+| Verdict | all | BLOCKING (release) | BLOCKING (interactive logging) | BLOCKING (13I) | OWNER DECISION | NON-BLOCKING |
+|---|---|---|---|---|---|---|
+| PASS | 157 | 58 | 62 | 2 | 6 | 29 |
+| FAIL | 6 | 1 | 3 | 0 | 2 | 0 |
+| NOT RUN | 57 | 2 | 0 | 20 | 7 | 28 |
+| INCONCLUSIVE | 16 | 2 | 0 | 0 | 6 | 8 |
+| INVALID | 0 | 0 | 0 | 0 | 0 | 0 |
+| N/A | 3 | 0 | 0 | 0 | 0 | 3 |
+| OWNER DECISION | 15 | 0 | 0 | 0 | 10 | 5 |
+| **total** | **254** | **63** | **65** | **22** | **31** | **73** |
+
+70 rows changed; the transitions are in `matrix/counts.md` and every row is in `matrix/changes.md`. 13H-RC-42 stays NOT RUN in this matrix only because exact-head CI runs on the commit that carries it; the run is recorded in the PR description.
+
+Remaining, outside Phase 13I:
+
+- **FAIL:** 13H-RM-03 (13H-A11Y-1 remainder) and 13H-A11Y-3; RR16, F3 and
+  F5 (13H-W-1 availability and recovery); 13H-TZ-1.
+- **Release-blocking INCONCLUSIVE or NOT RUN:** RC-31, RC-36 and RC-37
+  (physical, deferred by the owner).
+- **Owner-decision INCONCLUSIVE:** the phone rows RO1, RO8, RO9, RR12,
+  RR13 and Q15.
+- **Owner decisions:** R-W6, R-W11, Gate 13G § 6 copy, G13G-1, I1–I8, C13,
+  D12, M10, E11, RC-43 (Gate 13H), and the non-blocking ones listed in
+  `matrix/counts.md`.
+
+Phase 13I keeps its 20 NOT RUN rows.
+
+**Evidence package:** `~/nextrep-qualification/13h/corrections-f1-f5/`,
+with an HTML index (`index.html`) and a sanitized ZIP. It contains no APK,
+keystore, serial, user name, host name or private database, and was not
+uploaded.
+
+**Invariants (unchanged):**
+
+- 1.3.0+4, `com.nextrep.nextrep`, schema v8, backup writer 5 / readers 1–5.
+- 32 achievements, 92 days, 13 weeks.
+- 22 components, 4 exported (MainActivity, SystemJobService,
+  DiagnosticsReceiver, ProfileInstallReceiver).
+- The same 7 permissions.
+
+Nothing new was added: no dependency, permission, exported component,
+service, exact alarm, battery exemption, polling, telemetry, endpoint,
+persistent state or migration.
+
+**Final qualification** (working tree = `b8bf3b0` plus the docs, test and
+CI changes, then committed; `suites/` in the evidence):
+
+| Suite | Reviewed head `37cca20` | F1–F5 head | Change |
+|---|---|---|---|
+| Flutter (`flutter test`) | 3,789 (3,788 pass, 1 skipped) | **3,827** (3,825 pass, 0 failed, 2 skipped) | +32 bedtime picker file, +7 day-detail guideline scenes, −1 A11Y-1 finding test moved into the picker file |
+| Dedicated Phase 13H (CI step) | 196 (195 pass, 1 skipped) | **227** (225 pass, 2 skipped) | the picker file added to the step |
+| Dedicated Phase 13G | 149 | **149** | none |
+| JVM (`:app:testDebugUnitTest`) | 300 | **300** | none |
+| iOS simulator smokes | 9 | **9 PASS** | none |
+
+Every other CI suite step passes with its 13H count (migration 97, backup
+157, lifecycle 72, Weekly Review 169, Calendar 103 (+7), 12D 166, 12E2
+146, 12F 220, 12G 127, 12H 125, Focus Guard 104, manual update check 198,
+release qualification 71, design system 249, 13D 323, 13E2 79, 13E3 90,
+13F 103). The two skips are the 2× landscape residual and 13H-A11Y-3.
+No test was removed or weakened.
+
+- `dart format` clean; `flutter analyze` reports no issues.
+- Builds: debug APK, minified release APK (debug-signed, SHA-256
+  identical to `r8_b8bf3b0.apk`), `flutter build ios --simulator` and
+  `--release --no-codesign`.
+- Component audit of the release APK: 22 / 4 / 7, version 1.3.0 (4).
+
+**Exact-head CI:** runs on the commit that carries this section, both jobs; the run id and result are in the PR
+description (recording them here would change the head).
+
+**Backups made by v1.4.0 can't be restored into v1.3.0. Keep a backup
+made before updating if you might go back.**
+
+**Closure:**
+
+| Item | Status |
+|---|---|
+| F1 13H-A11Y-1 | **PARTIALLY CLOSED**: corrected for every required configuration but 800 × 360 at 2×; 13H-A11Y-3 recorded |
+| F2 13H-W-1 | **PARTIALLY CLOSED**: integrity PASS; availability FAIL, not requalified; residual risk carried to Gate 13I |
+| F3 emulator qualification | **CLOSED**: every category A row run; the remaining rows are categories B–E |
+| F4 verdict corrections | **CLOSED** |
+| F5 inclusion wording | **CLOSED** |

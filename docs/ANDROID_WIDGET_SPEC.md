@@ -136,11 +136,33 @@ OnePlus (OxygenOS 16, isolated QA package, 24 Dec), **Q13 passed**: the
 OxygenOS lock-screen widget picker doesn't offer either widget and
 nothing appears on the locked keyguard; placement, Q5, Q8, RR16 (force
 stop commits 0; the launcher then opens the app), reboot recovery and
-zero network passed, and all 8 valid taps committed. TalkBack (RO9
-speech), resize and several instances were not run. Shipping the "+1"
-still needs every other stage R row of § 9.4 or the owner's acceptance
-([PHASE_13H.md § 10.1, § 22](PHASE_13H.md#101-on-the-oneplus-oxygenos-16-qa-package)). The signed-candidate rows (Q10 signed audit, Q11,
-RR11, W54) belong to 13I.
+zero network passed, and all 8 valid taps committed; that is evidence
+from the QA package, not release readiness. Physical TalkBack (RO9
+speech), resize and several instances were not run there and are
+deferred by the owner.
+
+**(Phase 13H corrections F1–F5, 25 December 2026)** The remaining
+emulator rows were run on the R8 build: Pixel Launcher placement,
+resize, three instances, removal and reboot; contrast, target size,
+descriptions and TalkBack explore-by-touch (RO9 on the emulator);
+snapshot tampering (RO3, RR5–RR7); in-app restore of formats 1–5 with
+held tokens (RO4, Q9); natural midnight with the app closed (RO8, A17);
+rapid taps, bursts and ABA (Q4, Q5, Q7); the delayed builder (W41) and
+RR1, RR4, RR10 on the fault build; and on API 34 the fault points F2,
+F5, X1–X3, W55, W56 and K5 (integrity held throughout; the F3 and F5
+rows each keep one refused recovery tap from the 13H run, so both are
+FAIL). API 24 and 26 launcher screenshots, API 31 placement and reboot
+recovery on API 24–36 passed; on API 24 a live process keeps the time
+zone it started with (13H-TZ-1, owner decision). The 3 s / 6 s / 10 s fail-closed timeouts were
+kept. 100 valid commands up to host load 32 committed once each, but the
+seven refusals at load 20–99 stand, so availability (RR16) stays FAIL
+([PHASE_13H.md § 23](PHASE_13H.md#23-independent-review-corrections-f1f5-2425-december-2026)).
+All mandatory interactive release criteria must be satisfied. Only
+requirements explicitly eligible for owner acceptance as NOT RUN may be
+deferred through that documented mechanism. Remaining mandatory
+failures or incomplete qualification prevent interactive production
+inclusion. No fallback has been selected or implemented. The
+signed-candidate rows (Q10 signed audit, Q11, RR11, W54) belong to 13I.
 
 **(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
 13E2; Quick Hydration **GO** for 13E3 on this spec's revision 5. Building

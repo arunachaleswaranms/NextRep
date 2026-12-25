@@ -364,6 +364,16 @@ not production qualification:
   [PHASE_13H.md](PHASE_13H.md). One layout change, the owner's landscape
   Journey decision (Option C), and one accessibility correction
   (13H-A11Y-2).
+- **Independent review corrections F1–F5 (25 Dec 2026, same PR):** the
+  bedtime picker heading shortened to "Last night's bedtime" (13H-A11Y-1
+  partly closed: 2× landscape and 13H-A11Y-3 remain for the owner); the
+  emulator qualification completed and the verdicts corrected
+  ([PHASE_13H.md § 23](PHASE_13H.md#23-independent-review-corrections-f1f5-2425-december-2026)).
+  All mandatory interactive release criteria must be satisfied. Only
+  requirements explicitly eligible for owner acceptance as NOT RUN may
+  be deferred through that documented mechanism. Remaining mandatory
+  failures or incomplete qualification prevent interactive production
+  inclusion. Further physical checks are deferred by the owner.
 
 ### 13I: v1.4.0 release qualification
 
