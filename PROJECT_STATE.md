@@ -1,12 +1,12 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-18 (Phase 13G independent review corrections F1–F3 applied on PR #42: the Weekly Review row's spoken label names the week, the WF-A1–WF-A21 traceability matrix, the requested visual evidence; merge approval held for re-verification and the owner's Gate 13G approval. Before it: Phase 13F merged: PR #41 squash-merged as `dee43a2` on 13 Dec 2026 after the owner's merge, final PR-head CI 49079194354 on `0ee06f5` and post-merge CI 49099110088 green, both jobs, merged tree identical to the PR head (`8ff84cb`); Phase 13G, the Weekly Focus UI, implemented and verified on `phase/13g-v1.4-weekly-focus-ui`, PR open for independent technical verification and owner copy approval. Before it: Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence (schema v8, backup format 5, no UI), implemented and verified on `phase/13f-v1.4-weekly-focus-persistence`; independent review corrections F1–F2 done; PR #41 open for re-verification and owner merge. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
+_Last updated: 2026-12-25 (Phase 13H independent review corrections F1–F5 applied on PR #43, PR open and unmerged: F1 and F2 partly closed, F3–F5 closed; interactive inclusion requires every mandatory interactive criterion; production release not ready). Before that, 2026-12-24 (Phase 13H qualified for Gate 13H, PR open and unmerged: see the Phase 13H section; physical OnePlus session on an isolated QA package on 24 Dec: Q13 PASS). Before that, 2026-12-23 (Phase 13G merged: PR #42 squash-merged as `732c8fd` on 23 Dec 2026 14:34:59 UTC after the owner's merge following independent technical verification; final PR-head CI 50205266559 on `84fc720` and post-merge CI 51357584092 green, both jobs; merged tree `36a2b2a` identical to the PR head; Phase 13H, integration, accessibility, reliability and regression hardening, authorized by the owner and in progress on `phase/13h-v1.4-integration-hardening`. Before it: Phase 13G independent review corrections F1–F3 applied on PR #42: the Weekly Review row's spoken label names the week, the WF-A1–WF-A21 traceability matrix, the requested visual evidence; merge approval held for re-verification and the owner's Gate 13G approval. Before it: Phase 13F merged: PR #41 squash-merged as `dee43a2` on 13 Dec 2026 after the owner's merge, final PR-head CI 49079194354 on `0ee06f5` and post-merge CI 49099110088 green, both jobs, merged tree identical to the PR head (`8ff84cb`); Phase 13G, the Weekly Focus UI, implemented and verified on `phase/13g-v1.4-weekly-focus-ui`, PR open for independent technical verification and owner copy approval. Before it: Phase 13E3 merged: PR #40 squash-merged as `643f9cc` on 13 Dec 2026 after the owner's approval for merge, final PR-head CI 49068049140 on `68f52ea` and post-merge CI 49071039025 green, both jobs, merged tree identical to the PR head; Phase 13F, Weekly Focus persistence (schema v8, backup format 5, no UI), implemented and verified on `phase/13f-v1.4-weekly-focus-persistence`; independent review corrections F1–F2 done; PR #41 open for re-verification and owner merge. Before it: Phase 13E3, the interactive Quick Hydration widget, implemented and qualified on emulators; the independent review's corrections F1–F5 and R-W6 done on the same PR; the final review's F1-R concern disproven by tests with no production change; Gate 13E3 approved by the owner for development on 12 Dec 2026 after the final independent technical review of head `78523ea`, with Weekly Focus included in v1.4.0 (E3-G11). Before it: Phase 13E2 merged: PR #39 squash-merged as `576a3eb` on 11 Dec 2026 after its final independent review, final PR-head CI 48254469719 and post-merge CI 48790750310 green, both jobs; Gate 13E2 approved with Option A for E2-G2; Phase 13E3, the interactive Quick Hydration widget, authorized by the owner and in progress on `phase/13e3-v1.4-quick-hydration-widget`). **Latest published release: v1.3.0** (tag
 `v1.3.0` on `bba684b`, PR #32), published 30 November 2026 as
 [NextRep v1.3.0](https://github.com/arunachaleswaranms/NextRep/releases/tag/v1.3.0);
 v1.2.0, v1.1.0 and v1.0.0 before it. The v1.2 roadmap (Phases 11A–11F,
 PRs #15–#20), the v1.2.0 publication record (PR #21), the v1.3 roadmap
 (Phases 12A–12I, PRs #22–#32) and the v1.3.0 post-publication records
-(PR #33) are merged. `main` is `643f9cc`, version `1.3.0+4`. Phase 12I
+(PR #33) are merged. `main` is `732c8fd`, version `1.3.0+4`. Phase 12I
 qualified the release (Gate I **approved with documented deferrals**, 30
 Nov 2026; TalkBack U-1 / U-2 waived for v1.3.0, not passed). After the
 merge, the owner separately authorized Gate P, which was executed and
@@ -50,7 +50,21 @@ final PR-head CI 49079194354 on `0ee06f5` and post-merge CI 49099110088
 green, both jobs; merged tree `8ff84cb` identical to the PR head) after
 its independent review corrections F1–F2, and the owner authorized
 **Phase 13G** (Weekly Focus UI) strictly within the approved v1.4.0
-specifications. v1.4.0 is not published._
+specifications. **Phase 13G is merged** (PR #42, `732c8fd`, 23 Dec 2026;
+final PR-head CI 50205266559 on `84fc720` and post-merge CI 51357584092
+green, both jobs; merged tree `36a2b2a` identical to the PR head): the
+owner merged it after independent technical verification. The owner's
+merge is recorded; the individual Gate 13G decisions (the copy, I1–I8,
+G13G-1) were not separately stated and are not recorded as approved.
+The owner authorized **Phase 13H** (v1.4.0 integration, accessibility,
+reliability and regression hardening) for automated tests, disposable
+emulators and iOS simulators, and for physical OnePlus accessibility and
+UI testing, physical widget launcher, lock-screen and privacy testing,
+and physical performance, battery-management and reliability testing.
+Physical audio, headphone and vibration testing, production signing, the
+signed upgrade rehearsal, a physical signed in-place upgrade, a version
+bump, destructive testing on personal data, publication and Phase 13I
+are **not** authorized. v1.4.0 is not published._
 
 | | |
 |---|---|
@@ -73,7 +87,13 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
 ## Repo
 
 - Remote: https://github.com/arunachaleswaranms/NextRep (public, MIT)
-- `main`: `dee43a2` (squash merge of PR #41, Phase 13F, 13 December 2026
+- `main`: `732c8fd` (squash merge of PR #42, Phase 13G, 23 December 2026
+  14:34:59 UTC, final head `84fc720`, merged tree `36a2b2a` identical to
+  it; final PR-head CI run
+  [50205266559](https://github.com/arunachaleswaranms/NextRep/actions/runs/50205266559)
+  and post-merge CI run
+  [51357584092](https://github.com/arunachaleswaranms/NextRep/actions/runs/51357584092)
+  green, both jobs), on top of `dee43a2` (squash merge of PR #41, Phase 13F, 13 December 2026
   10:36 UTC, final head `0ee06f5`, merged tree `8ff84cb` identical to it;
   final PR-head CI run
   [49079194354](https://github.com/arunachaleswaranms/NextRep/actions/runs/49079194354)
@@ -164,13 +184,88 @@ planned. TalkBack was deliberately deferred and doesn't block this model.
   [48254469719](https://github.com/arunachaleswaranms/NextRep/actions/runs/48254469719)
   and post-merge CI
   [48790750310](https://github.com/arunachaleswaranms/NextRep/actions/runs/48790750310)
-  green, both jobs). **`main` is now `dee43a2`.**
+  green, both jobs). **`main` is now `732c8fd`.**
 
-## Phase 13G (v1.4.0 Weekly Focus UI, PR open)
+## Phase 13H (v1.4.0 integration, accessibility, reliability and regression hardening, PR open)
+
+Branch `phase/13h-v1.4-integration-hardening` (worktree
+`~/labs/NextRep-13H`) from `732c8fd`. Full record:
+[docs/PHASE_13H.md](docs/PHASE_13H.md). **Not merged.** Authorized
+scope: automated tests, disposable emulators, iOS simulators, and
+physical OnePlus accessibility / UI, widget launcher / lock-screen /
+privacy and performance / battery / reliability testing on an isolated
+qualification package with synthetic data. Not authorized: physical
+audio, headphones and vibration, production signing, the signed upgrade
+rehearsal, a physical signed upgrade, a version bump, destructive testing
+on personal data, publication, Phase 13I.
+
+**Result (24 Dec 2026), for Gate 13H:** the v1.4 features qualified
+together on a real database file and at midnight on every screen; every
+screen and sheet swept for layout and accessibility; the owner's
+landscape Journey decision (Option C) implemented; four sheet titles made
+headings (13H-A11Y-2); the minified widgets qualified on emulators API
+24, 26, 31, 34 and 36 (R-W11 measured on API 34) and under injected
+faults on API 36 and 34; a dev-key v1.3.0 → v1.4 upgrade on an emulator;
+the four stale iOS smokes refreshed (nine pass); component audit 22 / 4 /
+7. Final counts: Flutter 3,789 (3,788 pass, 1 skipped finding test),
+JVM 300. **Physical session (24 Dec, after the PR was opened, at the
+owner's request)** on an isolated "NextRep QA" package on the OnePlus
+(OxygenOS 16), the owner's own installation untouched: **Q13 PASS** (the
+OxygenOS lock-screen widget picker doesn't offer NextRep; nothing on the
+locked keyguard); widgets placed, every valid tap committed once (warm,
+cold, burst, Restrict mode, cached, after a reboot), force-stop commits
+0; reminders delivered and restored identically after a reboot; zero
+network; cold launch 278 ms / hot 65 ms medians, 0 janky frames;
+landscape Journey (Option C) confirmed on the phone. The owner declined
+TalkBack and the large-text settings and skipped Focus Guard; those rows
+stay NOT RUN.
+
+**Independent review corrections F1–F5 (24–25 Dec 2026, same PR):**
+authorized with the owner's decisions to accept the landscape Journey
+Option C, shorten the bedtime picker heading, keep the Quick Hydration
+fail-closed timeouts, defer every further physical check, finish the
+emulator qualification and correct the evidence classifications
+([PHASE_13H.md § 23](docs/PHASE_13H.md#23-independent-review-corrections-f1f5-2425-december-2026)).
+F1 is partly closed: the heading is now "Last night's bedtime" and the
+overlap is gone in every required configuration except 800 × 360 at
+2×; 13H-A11Y-3 (568 × 320 action row clipped) is a new, pre-existing
+finding. F2 is partly closed: 100 valid cold commands committed once up
+to host load 32 with the timeouts unchanged, but the seven historical
+refusals stand, so integrity is PASS and availability FAIL (carried to
+Gate 13I). F3 ran the remaining emulator rows on the R8 and fault
+builds (API 24–36) and found 13H-TZ-1 (API 24: a live process keeps its
+start-up time zone). F4 corrected the verdicts (matrix 252 → 254 rows, 70 changed: PASS 122 → 157, FAIL 1 → 6, NOT RUN 79 → 57, INCONCLUSIVE 30 → 16, OWNER DECISION 17 → 15). F5
+applied the inclusion wording below.
+
+**Interactive widget inclusion:** All mandatory interactive release
+criteria must be satisfied. Only requirements explicitly eligible for
+owner acceptance as NOT RUN may be deferred through that documented
+mechanism. Remaining mandatory failures or incomplete qualification
+prevent interactive production inclusion. Q13's pass on the OxygenOS
+phone is QA-package evidence, not release readiness. No fallback has
+been selected or implemented. Owner decisions still open: 13H-A11Y-1's
+remaining 2× landscape overlap and 13H-A11Y-3, 13H-W-1 (availability),
+whether the owner-deferred physical rows may be accepted as NOT RUN,
+the pending Gate 13G copy and other recorded decisions; R-W6 and R-W11
+at Gate 13I. Production release not ready
+([PHASE_13H.md § 21–§ 23](docs/PHASE_13H.md#22-gate-13h-verdicts-and-owner-decisions)).
+
+## Phase 13G (v1.4.0 Weekly Focus UI, merged)
 
 Branch `phase/13g-v1.4-weekly-focus-ui` (worktree `~/labs/NextRep-13G`)
 from `dee43a2`. Full record: [docs/PHASE_13G.md](docs/PHASE_13G.md).
-**Not merged**: PR #42. The independent verification at `898aebc`
+**Merged:** PR #42 squash-merged as `732c8fd` (23 Dec 2026 14:34:59 UTC)
+by the owner after independent technical verification; final PR-head CI
+[50205266559](https://github.com/arunachaleswaranms/NextRep/actions/runs/50205266559)
+on `84fc720` and post-merge CI
+[51357584092](https://github.com/arunachaleswaranms/NextRep/actions/runs/51357584092)
+green, both jobs ("Format, analyze and test", "Android builds and
+permission audit"); `732c8fd^{tree}` = `84fc720^{tree}` = `36a2b2a`,
+verified before Phase 13H began
+([docs/PHASE_13H.md § 1](docs/PHASE_13H.md#1-owner-authorization-and-verified-baseline)).
+The individual Gate 13G decisions (the copy, I1–I8, G13G-1) were not
+separately stated by the owner and are not recorded here as approved.
+As written before the merge: the independent verification at `898aebc`
 accepted the architecture, security boundaries, 13F integration, CI
 timeout and CI run 50128984559, and held merge approval for corrections
 F1–F3, now applied ([§ 9](docs/PHASE_13G.md#9-independent-review-corrections-gate-13g-f1f3));
@@ -1715,7 +1810,16 @@ disclosed in [PRIVACY.md](PRIVACY.md).
     schema v8 and backup format 5 without UI,
     [docs/PHASE_13F.md](docs/PHASE_13F.md). The owner then authorized
     Phase 13G.
-13. Phase 13G (PR #42 open, unmerged): the Weekly Focus UI,
-    [docs/PHASE_13G.md](docs/PHASE_13G.md). Independent review
-    corrections F1–F3 applied; re-verification and the owner's Gate 13G
-    approval (copy, I1–I8, G13G-1), then the owner's merge. Phase 13H needs its own authorization.
+13. Phase 13G: the Weekly Focus UI,
+    [docs/PHASE_13G.md](docs/PHASE_13G.md). (Done: PR #42 merged by the
+    owner as `732c8fd` on 23 Dec 2026 after independent technical
+    verification; post-merge CI 51357584092 green, both jobs. The
+    individual Gate 13G decisions — copy, I1–I8, G13G-1 — were not
+    separately stated; Phase 13H authorized.)
+14. Phase 13H (PR open, unmerged): integration, accessibility, reliability and
+    regression hardening,
+    [docs/PHASE_13H.md](docs/PHASE_13H.md). Independent technical
+    verification of the PR, the Gate 13H decisions (§ 22 of the record),
+    then the owner's merge. Physical rows the owner declined or that were
+    not run (TalkBack, large text, Focus Guard on the phone) remain open.
+    Phase 13I needs its own authorization.

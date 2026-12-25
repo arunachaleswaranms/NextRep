@@ -8,6 +8,17 @@ each screen change and every copy change still wait for Gate 13A
 G1–G5) and then for each phase's own gate. No screen was changed in
 Phase 13A.
 
+**Implementation status (Phase 13H, 24 Dec 2026).** Built in Phases
+13B–13G; Phase 13H swept every screen and sheet (the remaining scenes
+included) on the seven layouts with 1×, 1.3×, 2×, bold, harness high
+contrast, reduced motion, keyboard and semantics; made four sheet titles
+headings (13H-A11Y-2); implemented the owner's landscape Journey decision
+(Option C, side-by-side header on short wide screens); and left one
+pre-existing finding for the owner (13H-A11Y-1, the bedtime picker's
+question in landscape at 1.3×). On the OnePlus, the landscape Journey
+and performance were checked; physical TalkBack and large text were not
+run (owner declined those settings): [PHASE_13H.md](PHASE_13H.md).
+
 ## 1. Scope, method and evidence labels
 
 - **Source:** `main` at `6cfec77` (the v1.3.0 code, `1.3.0+4`), read in a

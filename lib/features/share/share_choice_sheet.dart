@@ -35,7 +35,13 @@ class ShareChoiceSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Share your Arc', style: text.headlineSmall),
+            // The sheet's title is its heading (Phase 13H, 13H-A11Y-2), as in the
+            // Pause, Resume, Active hours and Weekly Focus sheets.
+            Semantics(
+              header: true,
+              container: true,
+              child: Text('Share your Arc', style: text.headlineSmall),
+            ),
             const SizedBox(height: WinterSpacing.xs),
             Text(
               "Pick a card. You'll see it before anything is shared.",

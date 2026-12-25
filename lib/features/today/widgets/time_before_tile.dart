@@ -44,6 +44,11 @@ class TimeBeforeHabitTile extends StatelessWidget {
 
   Habit get _habit => entry.habit;
 
+  /// The bedtime time picker's heading. Short on purpose (Phase 13H
+  /// correction F1, finding 13H-A11Y-1): the earlier question wrapped and
+  /// ran under the hour and minute in landscape at 1.3× text.
+  static const bedtimePickerQuestion = "Last night's bedtime";
+
   NightTime? get _logged => NightTime.tryValue(entry.progress.currentValue);
 
   Future<void> _pick(BuildContext context) async {
@@ -52,7 +57,7 @@ class TimeBeforeHabitTile extends StatelessWidget {
       context: context,
       initialTime: TimeOfDay(hour: initial.hour, minute: initial.minute),
       helpText: isBedtimeCheckIn(_habit)
-          ? 'When did you go to bed last night?'
+          ? bedtimePickerQuestion
           : 'What time was it?',
     );
     if (picked == null || !context.mounted) return;

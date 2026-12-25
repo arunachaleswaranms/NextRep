@@ -154,9 +154,15 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _editing ? 'Edit habit' : 'Create your own',
-                      style: text.headlineSmall,
+                    // The sheet's title is its heading (Phase 13H, 13H-A11Y-2), as in the
+                    // Pause, Resume, Active hours and Weekly Focus sheets.
+                    child: Semantics(
+                      header: true,
+                      container: true,
+                      child: Text(
+                        _editing ? 'Edit habit' : 'Create your own',
+                        style: text.headlineSmall,
+                      ),
                     ),
                   ),
                   // E13 and E14's second sentence (Phase 13D, class B).
