@@ -88,8 +88,13 @@ void main() {
     matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
   );
 
+  // The picker opens as the dial or, where the dial wouldn't fit the window
+  // or the turned window (a phone's status and navigation bars included;
+  // Phase 13H final corrections H4), as the compact picker, which is typing
+  // already. Both have the hour and then the minute field.
   Future<void> pickTime(WidgetTester tester, int hour, int minute) async {
-    await tap(tester, find.byIcon(Icons.keyboard_outlined));
+    final keyboardToggle = find.byIcon(Icons.keyboard_outlined);
+    if (keyboardToggle.evaluate().isNotEmpty) await tap(tester, keyboardToggle);
     final fields = find.descendant(
       of: find.byType(Dialog),
       matching: find.byType(TextField),
