@@ -53,10 +53,16 @@ Future<TimeOfDay?> showClockTimePicker({
 /// Which picker [showClockTimePicker] opens.
 enum ClockPickerMode { dial, compact }
 
-/// [clockPickerModeFor] with the window, text settings and heading style
-/// of [context]. Without a [heading], the dial's own is measured.
+/// [clockPickerModeFor] with the window and text settings the picker opens
+/// in (the root navigator's) and the heading style of [context]. Without a
+/// [heading], the dial's own is measured.
 ClockPickerMode clockPickerModeOf(BuildContext context, [String? heading]) {
-  final media = MediaQuery.of(context);
+  // The window the picker opens in: both pickers are shown on the root
+  // navigator, above any sheet. A modal sheet takes the status bar out of
+  // its own padding, so measured from inside one the window would look
+  // taller than the picker gets (found on the emulator in H4).
+  final shownIn = Navigator.maybeOf(context, rootNavigator: true)?.context;
+  final media = MediaQuery.of(shownIn ?? context);
   final shown =
       heading ?? MaterialLocalizations.of(context).timePickerDialHelpText;
   var style = clockPickerHeadingStyle(Theme.of(context));

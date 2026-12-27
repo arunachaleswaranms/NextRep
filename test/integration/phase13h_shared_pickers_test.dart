@@ -428,6 +428,47 @@ void main() {
     }
   });
 
+  // Found on the emulator: a modal sheet takes the status bar out of its
+  // own padding, so the habit editor, habit setup and active hours (all
+  // sheets) measured a window 24 taller than the picker opens in and chose
+  // a squeezed dial on 372–396-wide phones. The picker is measured where
+  // it opens (the root navigator), so every screen gets the same picker.
+  group('13H-A11Y-4 (H4): a phone with its status and navigation bars', () {
+    const bars = [
+      (size: Size(393, 851), mode: ClockPickerMode.compact),
+      (size: Size(851, 393), mode: ClockPickerMode.compact),
+      (size: Size(832, 384), mode: ClockPickerMode.compact),
+      (size: Size(412, 915), mode: ClockPickerMode.dial),
+    ];
+    for (final action in _actions) {
+      testWidgets('${action.name}: with 24 dp status and navigation bars the '
+          'picker is the one the window it opens in calls for, from a sheet '
+          'as from a page; Cancel and OK in reach (Roboto)', (tester) async {
+        for (final window in bars) {
+          final where =
+              '${action.name}, ${window.size.width.toInt()} × '
+              '${window.size.height.toInt()} with bars';
+          tester.view
+            ..physicalSize = window.size * 3
+            ..devicePixelRatio = 3
+            ..padding = const FakeViewPadding(top: 72, bottom: 72)
+            ..viewPadding = const FakeViewPadding(top: 72, bottom: 72)
+            ..viewInsets = FakeViewPadding.zero;
+          addTearDown(tester.view.reset);
+          await action.open(tester);
+          final before = action.value(tester);
+          expect(shownClockPicker(), window.mode, reason: where);
+          await expectClockPickerActionsReachable(tester, window.size, where);
+          expectNoLayoutErrors(tester, where);
+          await _press(tester, 'Cancel');
+          expect(anyClockPicker, findsNothing, reason: '$where: closed');
+          expect(action.value(tester), before, reason: '$where: unchanged');
+          await _end(tester);
+        }
+      });
+    }
+  });
+
   group('every picker action, every layout of the H4 matrix', () {
     for (final action in _actions) {
       testWidgets('${action.name}: whichever picker opens has its heading '
