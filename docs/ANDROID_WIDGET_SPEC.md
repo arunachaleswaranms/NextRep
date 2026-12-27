@@ -164,6 +164,19 @@ failures or incomplete qualification prevent interactive production
 inclusion. No fallback has been selected or implemented. The
 signed-candidate rows (Q10 signed audit, Q11, RR11, W54) belong to 13I.
 
+**(Phase 13H final corrections H1–H3, 27 December 2026)** 13H-TZ-1 is
+closed. The app's clock now re-reads the time zone on every reading,
+including in the headless widget engine. The widget protocol, timeouts,
+markers and replay protection are unchanged. On the final R8 build, API 24
+and API 36 passed A16/RR15 (re-render on time and zone changes), RR2 (a
+zone into the next and the previous date with a held token) and RR3
+(clock rollback and forward). On API 24 and API 25, held, fresh, duplicate
+and queued tokens across a live zone change are refused or committed by
+the existing rules and dated by the device's current date. Before the fix,
+API 24 and 25 wrote them to the old zone's date. RR16 availability stays
+FAIL, and the F5 wording above still applies
+([PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026)).
+
 **(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
 13E2; Quick Hydration **GO** for 13E3 on this spec's revision 5. Building
 needs each phase's own authorization; shipping needs every stage I and R
@@ -1051,7 +1064,7 @@ user as solved.
 | Commit in app | rewritten | re-rendered |
 | Midnight, app closed | unchanged | alarm → next entry, or stale after 7 days |
 | Clock moved back before `generatedOn` | unchanged | stale |
-| Time zone change | unchanged | entry of the new local date, or stale |
+| Time zone change | unchanged | entry of the new local date, or stale. **(13H H3)** On API 24/25 a running process now follows the change too (13H-TZ-1 closed) |
 | Restore / Restart / deletion | deleted first, rewritten after | "Open NextRep", then the new state |
 | App data cleared / uninstall | removed | unavailable / removed by the launcher. **(re-probe)** After `pm clear` the launcher's last "+1" PendingIntent may still be delivered (it was, on API 31 and 36); it is refused (`noSnapshot`) and writes nothing |
 | Force-stop | unchanged | last render; **(13E1)** a tap on the current render still logs one glass where the platform keeps its PendingIntent; **(re-probe)** on API 36 force-stop cancels it, and the "+1" does nothing until the next render; force-stop is no barrier and no safety mechanism (§ 6.8) |

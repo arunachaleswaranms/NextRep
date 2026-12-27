@@ -374,6 +374,16 @@ not production qualification:
   be deferred through that documented mechanism. Remaining mandatory
   failures or incomplete qualification prevent interactive production
   inclusion. Further physical checks are deferred by the owner.
+- **Final targeted corrections H1–H3 (27 Dec 2026, same PR):**
+  - an adaptive bedtime picker closes 13H-A11Y-1 and 13H-A11Y-3;
+  - the clock re-reads the time zone on every reading, which closes
+    13H-TZ-1 on Android 7.0/7.1;
+  - new owner decisions: 13H-A11Y-4 and 13H-REM-1;
+  - RR16 availability stays FAIL, and R-W6 and R-W11 go to Gate 13I
+    ([PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026)).
+
+  The F5 inclusion wording above still applies. Production release is not
+  ready.
 
 ### 13I: v1.4.0 release qualification
 

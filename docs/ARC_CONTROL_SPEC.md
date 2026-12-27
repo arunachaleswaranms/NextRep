@@ -311,6 +311,7 @@ would have put that day's progress and XP on a paused date.
 | Date is earlier than the latest logged day, or than the last resume | Freeze is refused until the date catches up (F2a). Tracking today still works. |
 | Paused Arc exported and restored | The freeze and any waiting revision are restored as stored. The Arc is paused on the new device; the revision applies on resume. |
 | Daylight saving | No effect. |
+| Time zone changed while NextRep runs | **(Phase 13H H3)** The next clock reading uses the new zone on every supported platform, Android 7.0/7.1 included (13H-TZ-1 closed). A tap carrying the previous date is refused (`staleDay`) and Today refreshes. |
 
 ## 6. Restart
 

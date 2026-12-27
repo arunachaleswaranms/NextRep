@@ -18,6 +18,12 @@ pre-existing finding for the owner (13H-A11Y-1, the bedtime picker's
 question in landscape at 1.3×). On the OnePlus, the landscape Journey
 and performance were checked; physical TalkBack and large text were not
 run (owner declined those settings): [PHASE_13H.md](PHASE_13H.md).
+**(H1–H2, 27 Dec 2026)** The bedtime picker is now adaptive. It keeps
+Material's dial where the dial's header holds the controls and the
+heading, and opens a compact numeric picker elsewhere. This closes
+13H-A11Y-1 (2× landscape) and 13H-A11Y-3 (568 × 320). Material's picker
+on four other screens has the 568 × 320 defect (13H-A11Y-4, owner
+decision): [PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026).
 
 ## 1. Scope, method and evidence labels
 

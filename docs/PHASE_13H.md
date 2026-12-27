@@ -2,6 +2,8 @@
 
 **Status: complete for Gate 13H, PR open, not merged** — branch
 `phase/13h-v1.4-integration-hardening` (worktree `~/labs/NextRep-13H`).
+The review corrections F1–F5 (§ 23) and the final targeted corrections
+H1–H3 (§ 24: 13H-A11Y-1, 13H-A11Y-3 and 13H-TZ-1 closed) are applied.
 Not a release, a version bump, a signing or a publication. Version stays
 `1.3.0+4`; schema v8; backup writer 5, readers 1–5.
 
@@ -315,6 +317,8 @@ the result depends on glyph widths):
   - A separate pre-existing finding, 13H-A11Y-3: the 568 × 320 action
     row is clipped.
   - Both are reported to the owner; their tests are skipped, not removed.
+  - **(H1–H2, § 24.2)** Both are closed by the adaptive bedtime picker.
+    The two finding tests run and pass.
 - **Landscape Journey (owner's Option C):** on a body under 480 dp tall
   with room for two 320 dp columns, the header scrolls in a left column
   with the Path / Calendar switch pinned below it, and the path takes the
@@ -560,8 +564,11 @@ clock tests and the eleven 13E3 F1-R restore tests (§ 17).
 |---|---|---|---|
 | Landscape Journey viewport | usability, pre-existing since v1.3 | 13C § 24, § 29 | **Corrected** (owner's Option C), 11 tests |
 | 13H-A11Y-2 sheet titles not headings | accessibility, minor | 13H sweep | **Corrected**, regression test |
-| 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Partly corrected** (F1: owner-approved heading "Last night's bedtime"); still overlaps at 800 × 360 2×: owner decision |
-| 13H-A11Y-3 bedtime picker action row clipped at 568 × 320 | accessibility, pre-existing | F1 real-font sweep | **Owner decision**; finding test skipped |
+| 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Partly corrected** (F1: owner-approved heading "Last night's bedtime"); **closed by H1** (adaptive picker, § 24.2) |
+| 13H-A11Y-3 bedtime picker action row clipped at 568 × 320 | accessibility, pre-existing | F1 real-font sweep | **Closed by H2** (§ 24.2); the finding test runs and passes |
+| 13H-TZ-1 a live process keeps its start-up time zone (API 24/25) | data integrity, pre-existing | F3 emulator run | **Closed by H3** (`SystemClock` re-reads the zone, § 24.3) |
+| 13H-A11Y-4 Material's picker unusable at 568 × 320 on four other screens | accessibility, pre-existing | H1–H2 measurement | **Owner decision** (outside the H1–H2 authorization) |
+| 13H-REM-1 reminders follow a zone change only at the next launch or resume | reminders, pre-existing (Phase 4 design) | H3 lifecycle run | **Owner decision** |
 | 13H-W-1 valid cold "+1" refused under heavy host load | reliability, safe (nothing written, never twice) | 13H widget matrix (2 of 92 valid cold sends at load 55–99) and fault runs (5 at load 20–90); 0 of ~80 at load 7–9 | **Owner decision**: accept as a residual or tune the engine/host timeouts (3 s / 6 s, inside the 10 s broadcast budget); on the phone 0 of 8 valid taps refused (§ 10.1) |
 | RELEASE_CHECKLIST "exactly 20 components" | documentation | 13H brief | **Corrected** to 22 |
 | README quality gates at v7 / format 4 | documentation | 13H | **Corrected** to v8 / format 5 |
@@ -673,31 +680,32 @@ For a v1.4.0 release (none of which 13H may resolve):
    table): run, or explicitly accepted by the owner as NOT RUN
    (contradiction 5, § 2).
 4. U-1 and the physical audio rows: authorization or a new waiver.
-5. Owner decisions: the 13H-A11Y-1 remainder (800 × 360 at 2×), 13H-A11Y-3,
-   13H-TZ-1, 13H-W-1, R-W6 and R-W11 (Gate 13I), the
+5. Owner decisions: 13H-A11Y-4 and 13H-REM-1 (new in H1–H3, § 24;
+   13H-A11Y-1, 13H-A11Y-3 and 13H-TZ-1 are closed), 13H-W-1, R-W6 and
+   R-W11 (Gate 13I), the
    pending Gate 13G copy, I1–I8 and G13G-1, and Gate 13C C13/M10 and 13D
    D12 as recorded.
 
 Q13 passed on the OxygenOS phone as QA-package evidence only (§ 10.1,
 § 23.6); it is not release readiness. No security or privacy defect is
-open. 13H-TZ-1 (on API 24, an in-app log after a time-zone change is
-dated by the old zone until the process restarts) is open as an owner
-decision.
+open. 13H-TZ-1 (on API 24/25, writes after a live time-zone change were
+dated by the old zone until the process restarted) is closed by H3
+(§ 24.3).
 
 ## 22. Gate 13H verdicts and owner decisions
 | Area | Verdict (corrected in F1–F5, § 23.6) |
 |---|---|
-| Integrated application reliability | **PASS** (suites re-run at the F1–F5 head, § 23.8) |
-| Data integrity | **PASS**; 13H-TZ-1 (an in-app log dated by the old zone on API 24 after a zone change, until the process restarts) is recorded as a separate finding |
-| Accessibility | **FAIL**: 13H-A11Y-1 only partly corrected (800 × 360 at 2× still overlaps) and 13H-A11Y-3 open; every other automated scene PASS; physical TalkBack and large text NOT RUN (deferred by the owner) |
+| Integrated application reliability | **PASS** (suites re-run at the F1–F5 head, § 23.8, and at the H1–H3 head, § 24.5) |
+| Data integrity | **PASS**; 13H-TZ-1 closed by H3 (§ 24.3): writes follow the device's current date after a live zone change on API 24/25 |
+| Accessibility | **FAIL** (H1–H3, § 24): 13H-A11Y-1 and 13H-A11Y-3 closed; 13H-A11Y-4 (pre-existing: Material's picker on four other screens at 568 × 320) open for the owner; every other automated scene PASS; physical TalkBack and large text NOT RUN (deferred by the owner) |
 | Visual quality | **INCONCLUSIVE**: app screens, RCW-10 and E1-01 PASS on emulators; Option C accepted by the owner (decision 1); physical large-text and display-size visuals NOT RUN; OBS-13H-C3 |
 | Physical performance | **INCONCLUSIVE**: observations on the QA package's R8 build only (cold 278 ms and hot 65 ms medians by `am start -W` after `am kill`; 0 janky frames in the SurfaceFlinger samples); M9 profile protocol NOT RUN; RR12 / U-8 partial |
 | Arc Progress widget | **INCONCLUSIVE**: RO1, RO3, RO4, RO8, RO9 contrast PASS on emulators (API 24–36); the phone rows RO1 [phone] and RO9 [phone] partial; RO9 speech NOT RUN |
 | Interactive Quick Hydration widget | **FAIL** on availability and recovery (axes above); integrity PASS; Q13 PASS as QA-package evidence |
 | OxygenOS privacy (Q13) | **PASS, QA-package evidence only**: one OxygenOS 16 build, the QA package (`com.nextrep.nextrep.qualification`, debug-signed); Always-On Display not examined separately; not production readiness |
-| Minified fault-injection qualification | **FAIL**: integrity held at every fault point, but the F3 and F5 rows each carry one recovery refusal (13H-W-1); coverage now complete on API 34 and 36 |
+| Minified fault-injection qualification | **FAIL**: integrity held at every fault point, but the F3 and F5 rows each carry one recovery refusal (13H-W-1); coverage now complete on API 34 and 36; the clock-boundary cases RR1 and RR4 repeated on the fault build of the H1–H3 head: 6 of 6 PASS (§ 24.3) |
 | Focus Guard and reminder reliability | **INCONCLUSIVE**: emulators PASS; on the phone one reminder delivered about 70 s after its slot, within the inexact window, and alarms restored identically after a reboot; closed 1–3 h, force-stop and battery-mode rows NOT RUN; Focus Guard on the phone NOT RUN; R-W6 owner decision |
-| iOS simulator qualification | **PASS** (§ 23.8) |
+| iOS simulator qualification | **PASS** (§ 23.8; § 24.5: nine smokes and the time-zone device test at the H1–H3 head) |
 | Security audit | **PASS** for the PR head (component and permission audit, clean-build hook audit with a positive control); "zero network on the phone" is QA-package evidence; the production signed-APK audit (Q10) is Phase 13I |
 | Development merge readiness | **OWNER DECISION**: independent review and Gate 13H; never self-merged |
 | Production release readiness | **NOT READY** |
@@ -709,9 +717,8 @@ mechanism. Remaining mandatory failures or incomplete qualification
 prevent interactive production inclusion. Q13 is QA-package evidence
 only. No fallback has been selected or implemented.
 
-**Decisions requested from the owner at Gate 13H:** the 13H-A11Y-1
-remainder (800 × 360 at 2×) and 13H-A11Y-3; 13H-W-1 (availability,
-carried to Gate 13I); 13H-TZ-1; whether the physical rows deferred by
+**Decisions requested from the owner at Gate 13H:** 13H-A11Y-4 and
+13H-REM-1 (§ 24); 13H-W-1 (availability, carried to Gate 13I); whether the physical rows deferred by
 the owner (§ 20) may be accepted as NOT RUN where the documented
 mechanism allows it (§ 2, item 5); the pending Gate 13G copy, I1–I8 and
 G13G-1. R-W6 and R-W11 stay for Gate 13I. The landscape Journey Option C
@@ -1143,3 +1150,534 @@ made before updating if you might go back.**
 | F3 emulator qualification | **CLOSED**: every category A row run; the remaining rows are categories B–E |
 | F4 verdict corrections | **CLOSED** |
 | F5 inclusion wording | **CLOSED** |
+
+## 24. Final targeted corrections H1–H3 (27 December 2026)
+
+### 24.1 Authorization and preflight
+The owner authorized "Phase 13H — Final Targeted Corrections H1–H3" on
+this branch and PR:
+
+- **H1** (13H-A11Y-1 residual) and **H2** (13H-A11Y-3): an adaptive
+  bedtime picker, keeping Material's dial where it fits and a compact
+  numeric picker where it doesn't.
+- **H3** (13H-TZ-1): the smallest safe correction for a live Android
+  process that keeps its start-up time zone.
+- Keep landscape Journey Option C, the Quick Hydration fail-closed
+  timeouts and every mandatory release gate.
+- Defer all physical testing. Carry R-W6 and R-W11 to Gate 13I.
+
+This authorizes H1–H3 only. It is not risk acceptance, a waiver or a
+release approval. The owner did not decide, and nothing here assumes,
+the pending Gate 13G copy, I1–I8, G13G-1, R-W6, R-W11, physical-check or
+mandatory interactive release waivers, or a production release.
+
+Preflight matched the brief:
+
+- main `732c8fd94d76b81f1e33fc3e5c27879558e1611e`, head
+  `37f72eedeea83ec2ebb65a7af38dd56bce04f580`;
+- Flutter 3,827 (3,825 pass, 2 skipped); dedicated 13H 227 (225 pass,
+  2 skipped); 13G 149; JVM 300; iOS smokes 9;
+- matrix 254 rows (PASS 157, FAIL 6, NOT RUN 57, INCONCLUSIVE 16, OWNER
+  DECISION 15, N/A 3).
+
+Not done, as instructed: no physical device used or contacted, no
+production signing or signing-key access, no signed upgrade, no version
+bump, no publication, no Phase 13I work, no widget timeout change, no
+Open Water fallback, no self-merge, no upload. Temporary probes and
+harnesses ran only in disposable apps, emulators and throwaway test
+files; none is committed. Synthetic data only.
+
+### 24.2 H1 and H2 — the adaptive bedtime picker: CLOSED
+**Defects.**
+
+- **H1:** at 800 × 360 with 2× text, the heading "Last night's bedtime"
+  wrapped under the hour and minute of Material's landscape dial.
+- **H2:** at 568 × 320, Material's picker was taller than the window, so
+  its keyboard toggle, Cancel and OK could not be tapped.
+
+Both finding tests failed at `37f72ee`
+(`h12/before_unskipped_findings.log`).
+
+**Root cause.** Material 3's landscape dial gives its header
+`min(height − 96, 342 × min(text scale, 1.1)) − 48` points. The controls
+and the heading need more than that at large text or in a short window.
+Material's input mode needs a dialog at least 216 points high, and below
+that it fails to lay out.
+
+**Implementation** (`7971c12`,
+`lib/features/today/widgets/clock_time_picker.dart`):
+`showClockTimePicker` decides when it opens.
+
+- **Material's dial** (with its own keyboard mode), wherever its header
+  holds the time controls plus the heading measured at the user's text
+  size and weight, in the current window and in the window after a
+  rotation. System bars, cut-outs and an open keyboard are subtracted.
+- **A compact picker** everywhere else:
+  - the heading (a semantic header);
+  - two-digit Hour and Minute fields;
+  - AM/PM where the locale uses a 12-hour clock;
+  - an inline error ("Enter a valid time");
+  - Cancel and OK.
+
+  The layout is measured at the user's text size and weight, side by side
+  where it fits and stacked otherwise, and nothing is cut short. With the
+  keyboard up, the content scrolls inside the space above the keyboard,
+  and the focused field and both actions stay reachable.
+
+The picker returns the same `TimeOfDay` to the unchanged save path. Copy,
+validation, persistence and date semantics are as before. Other
+time-before habits keep "What time was it?".
+
+**Alternatives considered.**
+
+| Alternative | Why not |
+|---|---|
+| Shorter copy | Already tried in F1; it doesn't fit at 2× |
+| Forcing keyboard entry | Material's input mode breaks below 216 points high |
+| Clamping text size | Defeats the user's setting |
+| Clipping or scrolling Material's dialog | Its actions would stay out of reach |
+| Always the compact picker | Loses the owner-approved dial where it fits |
+
+**Decisions not prescribed by the owner** (recorded):
+
+- the mode is chosen when the picker opens and does not switch while it
+  is open (rotation is checked in advance);
+- the compact picker scrolls with the keyboard up rather than resizing
+  its fields;
+- a 4-point safety margin in the dial check;
+- error copy taken from Material's localizations.
+
+**Regression coverage.**
+
+- `test/integration/phase13h_bedtime_picker_test.dart` has 110 tests,
+  all passing, none skipped. Both former finding tests run and pass.
+- Every 13H layout plus split-screen halves, at 1×, 1.3×, 1.5×, 2×, bold,
+  harness high contrast and reduced motion: the expected mode opens, the
+  heading clears the controls, every action is reachable, and nothing is
+  cut short.
+- The keyboard-up checks: the whole compact field, or the dial's caret,
+  stays visible above the keyboard, and Cancel and OK stay reachable.
+- Also covered:
+  - validation: an empty hour or minute, 0 and 13 in 12-hour time,
+    minute 60, and letters, each refused in place with nothing written;
+  - AM/PM conversion, and the 24-hour layout (hours 0–23);
+  - OK and Done; Cancel, Esc and system Back;
+  - rotation and lifecycle with the draft kept and nothing written;
+  - screen-reader order and header semantics;
+  - writes counted on the real Drift database (Cancel writes nothing;
+    OK writes once).
+- `phase13h_layout_test.dart`: 156 pass.
+
+**Mutations.** All 15 were killed (`h12/mutations/`), including:
+
+- forced dial at 2× and at 568 × 320;
+- the old heading;
+- always dial, or always compact;
+- no heading term, no height check, no rotation check;
+- keyboard ignored, or keyboard room removed;
+- actions always pinned;
+- heading not a header;
+- PM not converted;
+- OK returning the initial time;
+- the viewport behind the keyboard.
+
+**Runtime evidence.**
+
+- Real-font renders before and after (`h12/renders/`). The keyboard is a
+  labelled simulated area in those.
+- The final R8 build on an emulator with the real soft keyboard
+  (`h12/emulator/`): on API 24 and API 36, the compact picker opens at 2× landscape and at
+  568 × 320 dp. With the soft keyboard up, the focused field stays above it,
+  and a typed time is saved as one row. On API 36, a drag inside the picker
+  with the keyboard up brings Cancel and OK into view, and Cancel closes it
+  with nothing written. On API 24 that drag could not be driven: `adb input`
+  injects tool type UNKNOWN there, which Flutter treats as a non-touch pointer
+  and closes the keyboard; the actions were then reachable. Three harness runs
+  that failed are kept and labelled.
+
+**Security.** No change: the picker's input goes through the existing
+perform path. No new storage, permission or dependency.
+
+**Limitations.**
+
+- The mode is chosen when the picker opens: a text-size, bold or window
+  change while the dial is open is not re-evaluated.
+- Physical TalkBack and large text remain NOT RUN (owner deferral).
+
+**New finding 13H-A11Y-4** (pre-existing, outside H1–H2): Material's
+picker on four other screens has the same defect at 568 × 320 (every text
+size). OK, Cancel and the keyboard toggle draw on screen but don't accept
+taps. The screens are habit edit, habit setup, reminder settings and
+active hours. 640 × 360 and 800 × 360 pass. The bedtime heading run as a
+control reproduces 13H-A11Y-3 (`h12/other_pickers/`). Applying the
+adaptive picker there needs owner authorization.
+
+### 24.3 H3 — 13H-TZ-1, the live-process time zone: CLOSED
+**Defect.** On API 24, after a time-zone change made while NextRep was
+running, Today kept the previous date until the process restarted.
+
+**Root cause** (`h3/inventory.md`):
+
+- Dart's local time asks the C library for the zone on every call
+  (`DateTime_timeZoneOffsetInSeconds` → `localtime_r`).
+- On Android 7.0/7.1 (API 24/25), bionic's `localtime_r` loads the zone
+  once per process. `tzset()` re-reads it. API 26+ re-read it
+  themselves.
+- Java's `TimeZone` was always current.
+
+A disposable probe app showed this:
+
+| | Plain Dart reads after a live change | After one `tzset()` | Java |
+|---|---|---|---|
+| API 24 | 1/7 correct (the one match is Colombo → Kolkata, both +05:30) | 7/7 | 23/23 |
+| API 25 | 1/7 | 7/7 | 23/23 |
+| API 26, 34, 36 | 7/7 | 7/7 | 23/23 |
+
+The process id was the same throughout. Host libcs (macOS, glibc 2.41)
+re-read `TZ` themselves, so host tests cannot show the defect.
+
+**Actual pre-fix impact** (pre-fix R8 build, synthetic data, API 24 and
+25):
+
+- Today kept the old date across foreground, resume and a cached
+  process.
+- Every Water tap, a fresh widget token and a widget command queued
+  across the change were written to the old zone's date. On API 24, six
+  writes were dated 28 Dec while the device was on 27 Dec, and they
+  stayed there after a restart.
+- A held token from the stale snapshot was accepted onto the old date.
+- Near midnight, writes landed on the previous day.
+- Across the week boundary, a write landed on 1 Jan (Week 2) while the
+  device was on 31 Dec (Week 1).
+- The daily 20:00 reminder was re-planned for 04:30 local.
+
+There were no duplicate writes, XP or achievements, and existing records
+were never moved. A restart, cold start or reboot was always correct.
+
+**Implementation** (`1cbf356`): `SystemClock.now()` calls POSIX `tzset()`
+before `DateTime.now()`. `LocalTimeZone` looks `tzset` up once through
+`DynamicLibrary.process()`. If it can't be found, the clock behaves
+exactly as before (`ArgumentError` and `UnsupportedError` only; other
+errors are rethrown).
+
+- Every Dart reading goes through this one clock, including the headless
+  widget engine, Weekly Focus's in-transaction read, reminders, the
+  day-change timer and the Focus Guard day window.
+- There is still one clock: no hard-coded offset, UTC fallback, second
+  clock, stored state, polling, service, restart, dependency, permission,
+  component, schema or protocol change.
+- The transaction-time guards are unchanged. A stale shown date is still
+  refused inside the transaction (`staleDay`, `weekChanged`).
+
+**Alternatives considered.**
+
+| Alternative | Why not |
+|---|---|
+| A Java-side clock over a platform channel | Asynchronous; would change every synchronous clock caller and the headless engine |
+| Restarting the process on `TIMEZONE_CHANGED` | Forced restart (forbidden) and new broadcast handling |
+| Caching the offset ourselves | A second clock, with DST errors |
+| A UTC fallback | Wrong local dates |
+| Polling | Forbidden |
+
+`tzset()` fixes the cause at the boundary Dart already uses, with no
+change for callers.
+
+**Decisions not prescribed by the owner** (recorded):
+
+- The zone is refreshed on every reading. There is no zone-change
+  listener, so there is no new broadcast path.
+- The fix lives in `SystemClock`, the single production clock, rather
+  than at each caller.
+- It uses the process's own C library through `dart:ffi`, an SDK library
+  and not a package.
+- If `tzset` can't be found, the clock silently keeps the previous
+  behaviour. A device test asserts it is found on every tested Android
+  level and on iOS.
+- The cost of a `tzset()` call per reading was not measured. The clock is
+  read on user actions, launches, resumes and timers, not in a loop.
+
+**Regression coverage.**
+
+- `test/core/local_time_zone_test.dart` (8, host) pins the contract:
+  lookup and its failure handling; offsets and dates across eight zones
+  including +05:30 and +05:45; same-date changes; DST in New York and
+  Sydney; past readings and instants unchanged.
+- `integration_test/phase13h_time_zone_test.dart` (6, on a device) runs
+  through the real `SystemClock`:
+  - dates back and forth in one process;
+  - the next local midnight;
+  - real-database habit writes (a stale shown date refused; new writes
+    on the new date; the earlier date untouched);
+  - reminder plans at the new local time;
+  - Weekly Focus `weekChanged` and the new current week.
+
+  It passes on API 24, 25, 26, 34, 36 and the iOS simulator. Without the
+  refresh, 5 of its 6 tests fail on API 24 and on API 25.
+- The seven Phase 13F F1 clock tests, the Weekly Focus and widget
+  security suites and every other suite pass.
+
+**Mutations** (`h3/mutations/`):
+
+| Mutant | Result |
+|---|---|
+| Refresh removed | killed on API 24/25 (5 device failures each) |
+| `tzset` never found | killed (2 host, 6 device) |
+| Tracking compares with `DateTime.now()` instead of the clock | killed (17 host) |
+| Weekly Focus clock read moved before the transaction | killed (7 host) |
+| Stale shown week allowed | killed (4 host, 1 device) |
+| Refresh after the read | **equivalent** — survived |
+
+The refresh-after-the-read mutant survives because a Dart local
+`DateTime` works its fields out on first use, after the refresh. On the
+iOS simulator the refresh-removed mutant passes all 6 device tests:
+Apple's libc re-reads the zone, so iOS is not exposed.
+
+**Runtime requalification** on the final R8 build `r8_1cbf356_final`
+(SHA-256 `1daf207b…7391b`):
+
+- **API 24** (the affected level), lifecycle run (`tz_app2.py`):
+  - **Cached process, then resume:** Today shows the new date, the
+    snapshot and the Arc widget follow, and the tap is written to the
+    device's date.
+  - **Same-date zone change:** the held token is accepted once and the
+    duplicate refused, as the existing rules require.
+  - **Rotation:** no tap landed in landscape in either build (harness
+    limitation).
+  - **Queued command across the change:** refused, nothing written.
+  - **Dead process:** correct.
+  - **Into the next date near midnight:** the stale tap is refused and
+    Today refreshed; the write lands on 29 Dec.
+  - **Back across the Week 1/2 boundary:** the stale tap is refused; the
+    write and the "Week 1" label follow the device.
+  - **Reminders:** re-planned at 20:00 local after every resume.
+  - **Reboot:** correct.
+  - **Throughout:** XP 0 and achievements 0, so nothing was duplicated.
+- **The original reproduction** (`tz_app.py`): stale taps refused with
+  "It's a new day — Today has been refreshed.", every write on the
+  device's date, and nothing moved:
+  - API 24 and 25: development build;
+  - API 26, 34 and 36: unchanged by the fix (control);
+  - API 36: final build.
+- **RR2, RR3, A16 and RR15** (`a16.py`), final build:
+  - API 36: 5 of 5 PASS;
+  - API 24: 5 of 5 PASS.
+- **The clock-boundary fault cases** (brief § 33): RR1 (K4 kill, then
+  midnight with no launch) and RR4 (K2 kill, then midnight) were repeated
+  on `fault_1cbf356.apk`, which is `1cbf356` plus the unchanged F1–F5
+  fault patch, never committed. They ran on API 36: **6 of 6 PASS** (`h3/faults/SUMMARY.md`). In each trial:
+
+  - the D+1 renders offered no "+1" while the marker was outstanding;
+  - a resend of the held PendingIntent wrote nothing;
+  - the launch recovered, and the held token was refused afterwards;
+  - RR1 left exactly one glass dated D, and RR4 none;
+  - nothing from the old command reached D+1;
+  - a fresh D+1 "+1" committed once;
+  - there was no duplicate XP or achievement.
+
+**Clock-consumer assessment:** see `h3/inventory.md`. Native widgets,
+MidnightAlarm and the Focus Guard check use Java time and were always
+correct.
+
+**Security.** One FFI lookup of a libc symbol in the app's own process.
+No new permission, component, IPC, file or network use. The widget
+protocol, timeouts, marker ordering, BEGIN boundary, replay protection
+and quarantine are unchanged.
+
+**Limitations.**
+
+- No physical device was used (owner deferral). API 27–33 and 35 were
+  not run (no AVDs, as before).
+- The rotation case could not land a tap: the Water button was
+  off-screen in landscape in the harness, in both builds. A rotation
+  keeps the same process, and the zone is re-read at each clock reading
+  in one process, which the device test checks. A tap after a rotation
+  was not observed on the device.
+- With NextRep left untouched in front after a zone change, Today shows
+  the previous date until the next tap, resume or midnight. This is the
+  existing design on every API level. A tap in that window is refused,
+  not misdated.
+- **13H-REM-1** (new, pre-existing on every API level, owner decision):
+  reminders are planned as instants at launch, resume and arc changes
+  (Phase 4 design). After a zone change they keep the previous zone's
+  local time until the next launch or resume. This is not changed here
+  and is related to R-W6's missing reconciliation trigger.
+
+All ten § 27 closure criteria are met:
+
+1. API 24 reproduced.
+2. Root cause proven.
+3. Minimal correction implemented.
+4. The API 24 reproduction passes after the fix.
+5. Durable writes use the correct date.
+6. Transaction-time guards intact.
+7. Widget integrity intact.
+8. History unchanged.
+9. API 26+ and iOS valid within the coverage run.
+10. The new tests detect the original defect.
+
+API 25 (§ 27) was qualified on its own emulator:
+
+- the pre-fix reproduction with durable misdating, and the corrected run
+  on the development build;
+- the device test, 6 of 6 with the fix and 5 failures without it;
+- the refresh-removed and `tzset`-never-found mutants, killed.
+
+The lifecycle and widget-token runs on the final build were done on API 24,
+the other affected level.
+
+### 24.4 Unchanged
+- **F2:** 100 of 100 valid commands committed once and 10 of 10 stale
+  controls refused. The seven historical availability refusals stand,
+  RR16 availability stays FAIL, and interactive production inclusion
+  stays conditional.
+- **R-W6 and R-W11:** carried to Gate 13I with their evidence.
+- **Physical checks:** every unexecuted physical check stays NOT RUN or
+  INCONCLUSIVE.
+- **F5 wording:** All mandatory interactive release criteria must be
+  satisfied. Only requirements explicitly eligible for owner acceptance
+  as NOT RUN may be deferred through that documented mechanism.
+  Remaining mandatory failures or incomplete qualification prevent
+  interactive production inclusion.
+- **Q13** remains QA-package evidence. No fallback was selected or
+  implemented.
+
+### 24.5 Requalification, matrix and qualification
+**Impact-based plan:** `REQUALIFICATION_PLAN.md` in the evidence.
+
+| Class | What it covers |
+|---|---|
+| A | Retained with original builds: native widget, command protocol and fault rows, backup and schema, physical evidence |
+| B | H1–H2 picker, executed |
+| C | H3 date, lifecycle, widgets, reminders, Weekly Focus; executed on the final R8 build |
+| D | Physical, deferred |
+| E | Phase 13I signing |
+| F | R-W6, R-W11, RR16 availability, 13H-A11Y-4 and 13H-REM-1 (owner decisions) |
+
+**Matrix:** reconciled by script (`matrix/reconcile.py`,
+`matrix/changes_spec.py`), starting from the 254-row F1–F5 matrix. It now
+has 256 rows; the two new findings, 13H-A11Y-4 and 13H-REM-1, are the
+only denominator change.
+
+Before (F1–F5 matrix, 254 rows) and after (256 rows):
+
+| Verdict | before | after | BLOCKING (release) | BLOCKING (interactive logging) | BLOCKING (13I) | OWNER DECISION | NON-BLOCKING |
+|---|---|---|---|---|---|---|---|
+| PASS | 157 | **160** | 59 | 62 | 2 | 8 | 29 |
+| FAIL | 6 | **4** | 0 | 3 | 0 | 1 | 0 |
+| NOT RUN | 57 | 57 | 2 | 0 | 20 | 7 | 28 |
+| INCONCLUSIVE | 16 | 16 | 2 | 0 | 0 | 6 | 8 |
+| INVALID | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| N/A | 3 | 3 | 0 | 0 | 0 | 0 | 3 |
+| OWNER DECISION | 15 | **16** | 0 | 0 | 0 | 11 | 5 |
+| **total** | **254** | **256** | **63** | **65** | **22** | **33** | **73** |
+
+21 rows changed:
+
+- **FAIL → PASS:** 13H-RM-03 (13H-A11Y-1), 13H-A11Y-3 and 13H-TZ-1.
+- **Two new rows:** 13H-A11Y-4 (FAIL, owner decision) and 13H-REM-1 (owner
+  decision).
+- **16 PASS rows re-run or refreshed on the H1–H3 builds:**
+  - RR2, RR3 and RR15 (A16), computed from the final-build records on API
+    24 and 36;
+  - RR1 and RR4 on the fault build;
+  - 13F F1, Q12, WF-A18 [device], 13H-RM-01 and 13H-RM-02;
+  - the suite, build, audit and iOS rows.
+
+No historical FAIL was converted without requalification, and no failed or
+invalid trial was removed. The only denominator change is the two new
+rows.
+
+Remaining, outside Phase 13I:
+
+- **FAIL:** RR16, F3 and F5 (13H-W-1 availability and recovery), and
+  13H-A11Y-4.
+- **Release-blocking INCONCLUSIVE or NOT RUN:** RC-31, RC-36 and RC-37
+  (physical, deferred by the owner).
+- **Owner decisions:** R-W6, R-W11, 13H-A11Y-4, 13H-REM-1, Gate 13G § 6
+  copy, G13G-1, I1–I8, C13, D12, M10, E11 and RC-43 (Gate 13H), plus the
+  non-blocking ones in `matrix/counts.md`.
+
+13H-RC-42 (exact-head CI) stays NOT RUN in the committed matrix only
+because CI runs on the commit that carries it. Phase 13I keeps its 20 NOT
+RUN rows.
+
+**Final qualification** (`suites/`):
+
+Run on `1cbf356` plus the uncommitted docs and CI step edits; no Dart,
+Kotlin or test file differed.
+
+| Suite | F1–F5 head `37f72ee` | H1–H3 head | Change |
+|---|---|---|---|
+| Flutter (`flutter test`) | 3,827 (3,825 pass, 2 skipped) | **3,913** (3,913 pass, 0 failed, 0 skipped) | +78 bedtime picker file (both finding skips now run and pass), +8 `local_time_zone_test` |
+| Dedicated Phase 13H (CI step) | 227 (225 pass, 2 skipped) | **313** (313 pass) | the picker file's net +78; `local_time_zone_test.dart` added to the step |
+| Dedicated Phase 13G | 149 | **149** | none |
+| JVM (`:app:testDebugUnitTest --rerun`) | 300 | **300** (fresh run) | none |
+| iOS simulator smokes | 9 | **9 PASS** | none; plus the new time-zone device test, 6 of 6 |
+
+Every other CI suite step passes with an unchanged count:
+
+- data: migration 97, backup 157, lifecycle 72;
+- Arc Momentum: Weekly Review 169, Calendar 103;
+- Phase 12: 12D 166, 12E2 146, 12F 220, 12G 127, 12H 125;
+- other: Focus Guard 104, manual update check 198, release qualification
+  71, design system 249, 13D 323;
+- v1.4 phases: 13E2 79, 13E3 90, 13F 103.
+
+- `dart format` is clean, and `flutter analyze` reports no issues.
+- Builds:
+  - debug APK;
+  - R8 release APK (debug-signed), byte-identical to `r8_1cbf356_final.apk`
+    (SHA-256 `1daf207b…7391b`);
+  - `flutter build ios --simulator` and `--release --no-codesign`.
+- **Component audit:** 22 components, 4 exported, 7 permissions, 1.3.0 (4).
+  The merged manifest is identical to the `37f72ee` build's.
+- **Fault-hook scan:** 0 hits in every dex, `libapp.so` and the manifest of
+  the final APK. The positive controls `fault_b8bf3b0.apk` and
+  `fault_1cbf356.apk` show hits. `git grep` of the source finds none.
+- **Scope:** the only production files changed are the four named in § 24.2
+  and § 24.3 (`suites/scope_check.txt`). Nothing changed under
+  `android/`, `ios/`, `pubspec.*`, `lib/core/database` or `lib/data`.
+
+**Test reconciliation** (`reports/test_reconciliation.md`): 3,827 → 3,913,
+net +86.
+
+- **27 retitled,** all in the bedtime picker file, the two former finding
+  tests among them. Each old title maps to a new test that covers the same
+  layout with stronger assertions (picker mode, heading, reachability).
+- **113 added:** 105 in the picker file (net +78) and 8 in
+  `test/core/local_time_zone_test.dart`. The new file is also in the
+  dedicated 13H CI step.
+
+No coverage was dropped. No assertion was weakened. No test is skipped,
+and there are no CI exclusions. The on-device time-zone test
+(`integration_test/`) runs on emulators and the simulator, not in CI, like
+the other integration tests.
+
+**Invariants (unchanged):**
+
+- 1.3.0+4, `com.nextrep.nextrep`, schema v8, backup writer 5 / readers 1–5.
+- 32 achievements, 92 days, 13 weeks.
+- 22 components, 4 exported, the same 7 permissions.
+
+Nothing new was added: no dependency, permission, component, service,
+exact alarm, battery exemption, polling, telemetry, endpoint, persistent
+state or migration.
+
+**Evidence:** `~/nextrep-qualification/13h/corrections-h1-h3/`, with an
+HTML index and a sanitized ZIP. It contains no APK, keystore, serial,
+user name, host name or private database, and was not uploaded.
+
+**Exact-head CI:** runs on the commit that carries this section; the run
+id is in the PR description.
+
+**Backups made by v1.4.0 can't be restored into v1.3.0. Keep a backup
+made before updating if you might go back.**
+
+**Closure:**
+
+| Finding | Status |
+|---|---|
+| H1 13H-A11Y-1 residual | **CLOSED** |
+| H2 13H-A11Y-3 | **CLOSED** |
+| H3 13H-TZ-1 | **CLOSED** (API 24 and 25 qualified on emulators; no physical device) |
+| F2 availability | unchanged: FAIL, carried to Gate 13I |
