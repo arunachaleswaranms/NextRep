@@ -20,6 +20,7 @@ import 'package:nextrep/features/share/share_choice_sheet.dart';
 import 'package:nextrep/features/shell/unknown_page_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 import 'package:nextrep/features/today/widgets/minimum_day.dart';
+import 'package:nextrep/features/today/widgets/clock_time_picker.dart';
 import 'package:nextrep/features/today/widgets/time_before_tile.dart';
 import 'package:nextrep/shared/help/help_topics.dart';
 import 'package:nextrep/shared/widgets/failure_view.dart';
@@ -218,10 +219,26 @@ List<Finder> _actionsOf(_Scene scene) {
       find.byTooltip(_bedtimeQuestion),
       find.byTooltip('Clear Sleep Before Target time'),
     ],
+    // Either picker (Phase 13H H1–H2: the dial where it fits, else the
+    // compact one): Cancel, OK and the way to type a time, which is the
+    // dial's keyboard toggle or the compact picker's hour field.
     _Scene.timePicker => [
       f(find.text('Cancel')),
       f(find.text('OK')),
-      f(find.byIcon(Icons.keyboard_outlined)),
+      // (The hour field's own node, with its label and tap action, is
+      // its EditableText's.)
+      f(
+        find.byElementPredicate((e) {
+          final w = e.widget;
+          if (w is Icon) return w.icon == Icons.keyboard_outlined;
+          if (w is! EditableText) return false;
+          return e
+                  .findAncestorWidgetOfExactType<TextField>()
+                  ?.decoration
+                  ?.labelText ==
+              'Hour';
+        }, description: 'the keyboard toggle or the hour field'),
+      ),
     ],
     _Scene.bedtimeDialog => [f(find.text('Got it'))],
     _Scene.failureTryAgain => [f(find.text('Try again'))],
@@ -413,7 +430,12 @@ Future<_Opened> _open(WidgetTester tester, _Scene scene) async {
       await reveal(tester, find.byType(TimeBeforeHabitTile));
       await tester.tap(find.byType(TimeBeforeHabitTile));
       await tester.pumpAndSettle();
-      expect(find.byType(TimePickerDialog), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is TimePickerDialog || w is CompactClockPicker,
+        ),
+        findsOneWidget,
+      );
     case _Scene.bedtimeDialog:
       await reveal(tester, find.byTooltip(_bedtimeQuestion));
       await tester.tap(find.byTooltip(_bedtimeQuestion));
@@ -824,7 +846,8 @@ void main() {
       if (scene == _Scene.timePicker) {
         // Material's own picker names no route and reads its help text
         // with the time ("11:10 PM, Last night's bedtime"),
-        // which is what TalkBack announces on opening it.
+        // which is what TalkBack announces on opening it. The compact
+        // picker reads the question as its header.
         expect(
           find.bySemanticsLabel(RegExp(RegExp.escape(title))),
           findsOneWidget,
