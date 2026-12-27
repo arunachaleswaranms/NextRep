@@ -342,6 +342,16 @@ The app is right to keep that row. The identity was the mistake.
   with (13H-TZ-1). It is still the only clock. A shown date that is no
   longer `T` is refused inside the transaction (`staleDay`,
   `weekChanged`), as before.
+  **(Phase 13H F6/F7, 28 Dec 2026)** `tzset` is part of bionic's stable
+  interface from Android 7.0, for every shipped ABI, and of Apple's
+  libSystem. It was found and working on API 24, 25, 26, 34 and 36 and on
+  the iOS simulator. If it were ever missing, the clock would behave as in
+  v1.3.0. That fallback is not fail-closed: on Android 7.0/7.1 the
+  start-up zone would apply until restart. Any other lookup error makes
+  every reading throw, so nothing is written. The re-read costs about
+  16–22 ns per reading on API 24, 25 and 36. The clock still has no cache,
+  no listener and no polling:
+  [PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026).
 - **Ledger date invariant L:** every ledger row's date is a participating
   date of its Arc.
   - App writes: `commitDay` is reached only through

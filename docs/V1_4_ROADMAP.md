@@ -384,6 +384,20 @@ not production qualification:
 
   The F5 inclusion wording above still applies. Production release is not
   ready.
+- **Final targeted corrections H4, F6 and F7 (27–28 Dec 2026, same PR):**
+  - the shared adaptive picker on every time-entry screen closes
+    13H-A11Y-4; live picker configuration is an owner-accepted limitation;
+  - F6 (the `tzset` fallback) and F7 (the refresh's cost) are closed by
+    qualification, with no production clock change;
+  - H5 (13H-REM-1) is deferred to Gate 13I, and R-W6 and R-W11 are
+    carried there;
+  - new owner question: 13H-PICK-PORTRAIT (the compact picker in portrait
+    on 393 dp phones);
+  - RR16 availability stays FAIL
+    ([PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026)).
+
+  Gate 13I must also decide H5, R-W6 and R-W11. Production release is not
+  ready.
 
 ### 13I: v1.4.0 release qualification
 

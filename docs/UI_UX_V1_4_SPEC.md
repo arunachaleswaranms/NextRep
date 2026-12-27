@@ -24,6 +24,15 @@ heading, and opens a compact numeric picker elsewhere. This closes
 13H-A11Y-1 (2× landscape) and 13H-A11Y-3 (568 × 320). Material's picker
 on four other screens has the 568 × 320 defect (13H-A11Y-4, owner
 decision): [PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026).
+**(H4, 28 Dec 2026)** Every screen that asks for a time now opens the same
+adaptive picker (`lib/shared/widgets/clock_time_picker.dart`): the
+bedtime check-in, the habit editor and habit setup ('Goal: before'),
+Reminders and Active hours. This closes 13H-A11Y-4. The picker chooses
+its mode once, when it opens, from the window it opens in and the turned
+window. Live switching is an owner-accepted limitation. On 393 dp phones
+and the iPhone 17 in portrait, the dial doesn't fit the turned window, so
+the compact picker opens there (13H-PICK-PORTRAIT, an open owner
+question): [PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026).
 
 ## 1. Scope, method and evidence labels
 

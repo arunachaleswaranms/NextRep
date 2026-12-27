@@ -177,6 +177,24 @@ API 24 and 25 wrote them to the old zone's date. RR16 availability stays
 FAIL, and the F5 wording above still applies
 ([PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026)).
 
+**(Phase 13H final corrections H4, F6 and F7, 28 December 2026)** These
+corrections did not change the widget code, protocol, timeouts or
+markers.
+
+- **Clock cost (F7).** The re-read adds 16–22 ns per clock reading. A
+  headless Quick Hydration command reads the clock 4 times, so that is
+  about 0.15 µs per command, against `GUARD_MS` 8 s and the coordinator's
+  3–10 s timeouts. After a zone change on API 24/25, the first reading
+  reloads the zone file: up to 8.5 ms measured, once.
+- **Fallback (F6).** The headless engine was qualified on API 24, 25 and
+  36: 30 of 30 commands committed per run in the profile harness. If the
+  lookup failed with an unexpected error, the command would report
+  `failedBeforeWrite` with nothing written.
+- **Unchanged.** RR16 availability stays FAIL, the F3 and F5
+  recovery-availability rows stay FAIL, and the F5 wording above still
+  applies. R-W6 and R-W11 are carried to Gate 13I
+  ([PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026)).
+
 **(Gate 13E1, 6 December 2026)** PR #36 merged: Arc Progress **GO** for
 13E2; Quick Hydration **GO** for 13E3 on this spec's revision 5. Building
 needs each phase's own authorization; shipping needs every stage I and R

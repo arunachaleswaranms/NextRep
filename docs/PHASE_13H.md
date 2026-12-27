@@ -2,8 +2,10 @@
 
 **Status: complete for Gate 13H, PR open, not merged** — branch
 `phase/13h-v1.4-integration-hardening` (worktree `~/labs/NextRep-13H`).
-The review corrections F1–F5 (§ 23) and the final targeted corrections
-H1–H3 (§ 24: 13H-A11Y-1, 13H-A11Y-3 and 13H-TZ-1 closed) are applied.
+The review corrections F1–F5 (§ 23), the final targeted corrections
+H1–H3 (§ 24: 13H-A11Y-1, 13H-A11Y-3 and 13H-TZ-1 closed) and H4, F6 and
+F7 (§ 25: 13H-A11Y-4 closed, the `tzset` fallback and the refresh's cost
+qualified, H5 deferred to Gate 13I) are applied.
 Not a release, a version bump, a signing or a publication. Version stays
 `1.3.0+4`; schema v8; backup writer 5, readers 1–5.
 
@@ -567,8 +569,9 @@ clock tests and the eleven 13E3 F1-R restore tests (§ 17).
 | 13H-A11Y-1 bedtime picker question overlapped in landscape at 1.3× | visual/accessibility, minor, pre-existing (v1.0.0) | 13H sweep | **Partly corrected** (F1: owner-approved heading "Last night's bedtime"); **closed by H1** (adaptive picker, § 24.2) |
 | 13H-A11Y-3 bedtime picker action row clipped at 568 × 320 | accessibility, pre-existing | F1 real-font sweep | **Closed by H2** (§ 24.2); the finding test runs and passes |
 | 13H-TZ-1 a live process keeps its start-up time zone (API 24/25) | data integrity, pre-existing | F3 emulator run | **Closed by H3** (`SystemClock` re-reads the zone, § 24.3) |
-| 13H-A11Y-4 Material's picker unusable at 568 × 320 on four other screens | accessibility, pre-existing | H1–H2 measurement | **Owner decision** (outside the H1–H2 authorization) |
-| 13H-REM-1 reminders follow a zone change only at the next launch or resume | reminders, pre-existing (Phase 4 design) | H3 lifecycle run | **Owner decision** |
+| 13H-A11Y-4 Material's picker unusable at 568 × 320 on four other screens | accessibility, pre-existing | H1–H2 measurement | **Closed by H4** (the shared adaptive picker, § 25.2) |
+| 13H-REM-1 reminders follow a zone change only at the next launch or resume | reminders, pre-existing (Phase 4 design) | H3 lifecycle run | **DEFERRED TO GATE 13I** (owner, § 25.6); not corrected |
+| 13H-PICK-PORTRAIT compact picker in portrait on 393 dp phones and the iPhone 17 | behaviour, follows from the accepted opening-time rule | H4 emulator and probe | **Owner question** (§ 25.2) |
 | 13H-W-1 valid cold "+1" refused under heavy host load | reliability, safe (nothing written, never twice) | 13H widget matrix (2 of 92 valid cold sends at load 55–99) and fault runs (5 at load 20–90); 0 of ~80 at load 7–9 | **Owner decision**: accept as a residual or tune the engine/host timeouts (3 s / 6 s, inside the 10 s broadcast budget); on the phone 0 of 8 valid taps refused (§ 10.1) |
 | RELEASE_CHECKLIST "exactly 20 components" | documentation | 13H brief | **Corrected** to 22 |
 | README quality gates at v7 / format 4 | documentation | 13H | **Corrected** to v8 / format 5 |
@@ -680,8 +683,8 @@ For a v1.4.0 release (none of which 13H may resolve):
    table): run, or explicitly accepted by the owner as NOT RUN
    (contradiction 5, § 2).
 4. U-1 and the physical audio rows: authorization or a new waiver.
-5. Owner decisions: 13H-A11Y-4 and 13H-REM-1 (new in H1–H3, § 24;
-   13H-A11Y-1, 13H-A11Y-3 and 13H-TZ-1 are closed), 13H-W-1, R-W6 and
+5. Owner decisions: 13H-PICK-PORTRAIT (§ 25.2; 13H-A11Y-1, 13H-A11Y-3,
+   13H-TZ-1 and 13H-A11Y-4 are closed), 13H-W-1, 13H-REM-1 (H5), R-W6 and
    R-W11 (Gate 13I), the
    pending Gate 13G copy, I1–I8 and G13G-1, and Gate 13C C13/M10 and 13D
    D12 as recorded.
@@ -695,9 +698,9 @@ dated by the old zone until the process restarted) is closed by H3
 ## 22. Gate 13H verdicts and owner decisions
 | Area | Verdict (corrected in F1–F5, § 23.6) |
 |---|---|
-| Integrated application reliability | **PASS** (suites re-run at the F1–F5 head, § 23.8, and at the H1–H3 head, § 24.5) |
+| Integrated application reliability | **PASS** (suites re-run at the F1–F5 head, § 23.8, the H1–H3 head, § 24.5, and the H4/F6/F7 head, § 25.9) |
 | Data integrity | **PASS**; 13H-TZ-1 closed by H3 (§ 24.3): writes follow the device's current date after a live zone change on API 24/25 |
-| Accessibility | **FAIL** (H1–H3, § 24): 13H-A11Y-1 and 13H-A11Y-3 closed; 13H-A11Y-4 (pre-existing: Material's picker on four other screens at 568 × 320) open for the owner; every other automated scene PASS; physical TalkBack and large text NOT RUN (deferred by the owner) |
+| Accessibility | **INCONCLUSIVE** (§ 25.2): no automated or emulator finding remains open (13H-A11Y-1, -3 and -4 closed; every automated scene PASS); physical TalkBack and large text NOT RUN (deferred by the owner), so not a release PASS; live picker configuration is an OWNER ACCEPTED LIMITATION |
 | Visual quality | **INCONCLUSIVE**: app screens, RCW-10 and E1-01 PASS on emulators; Option C accepted by the owner (decision 1); physical large-text and display-size visuals NOT RUN; OBS-13H-C3 |
 | Physical performance | **INCONCLUSIVE**: observations on the QA package's R8 build only (cold 278 ms and hot 65 ms medians by `am start -W` after `am kill`; 0 janky frames in the SurfaceFlinger samples); M9 profile protocol NOT RUN; RR12 / U-8 partial |
 | Arc Progress widget | **INCONCLUSIVE**: RO1, RO3, RO4, RO8, RO9 contrast PASS on emulators (API 24–36); the phone rows RO1 [phone] and RO9 [phone] partial; RO9 speech NOT RUN |
@@ -705,7 +708,7 @@ dated by the old zone until the process restarted) is closed by H3
 | OxygenOS privacy (Q13) | **PASS, QA-package evidence only**: one OxygenOS 16 build, the QA package (`com.nextrep.nextrep.qualification`, debug-signed); Always-On Display not examined separately; not production readiness |
 | Minified fault-injection qualification | **FAIL**: integrity held at every fault point, but the F3 and F5 rows each carry one recovery refusal (13H-W-1); coverage now complete on API 34 and 36; the clock-boundary cases RR1 and RR4 repeated on the fault build of the H1–H3 head: 6 of 6 PASS (§ 24.3) |
 | Focus Guard and reminder reliability | **INCONCLUSIVE**: emulators PASS; on the phone one reminder delivered about 70 s after its slot, within the inexact window, and alarms restored identically after a reboot; closed 1–3 h, force-stop and battery-mode rows NOT RUN; Focus Guard on the phone NOT RUN; R-W6 owner decision |
-| iOS simulator qualification | **PASS** (§ 23.8; § 24.5: nine smokes and the time-zone device test at the H1–H3 head) |
+| iOS simulator qualification | **PASS** (§ 23.8; § 24.5; § 25.9: nine smokes and the time-zone device test at the final head) |
 | Security audit | **PASS** for the PR head (component and permission audit, clean-build hook audit with a positive control); "zero network on the phone" is QA-package evidence; the production signed-APK audit (Q10) is Phase 13I |
 | Development merge readiness | **OWNER DECISION**: independent review and Gate 13H; never self-merged |
 | Production release readiness | **NOT READY** |
@@ -717,8 +720,9 @@ mechanism. Remaining mandatory failures or incomplete qualification
 prevent interactive production inclusion. Q13 is QA-package evidence
 only. No fallback has been selected or implemented.
 
-**Decisions requested from the owner at Gate 13H:** 13H-A11Y-4 and
-13H-REM-1 (§ 24); 13H-W-1 (availability, carried to Gate 13I); whether the physical rows deferred by
+**Decisions requested from the owner at Gate 13H:** 13H-PICK-PORTRAIT
+(§ 25.2); 13H-REM-1 (H5, deferred by the owner to Gate 13I, § 25.6);
+13H-W-1 (availability, carried to Gate 13I); whether the physical rows deferred by
 the owner (§ 20) may be accepted as NOT RUN where the documented
 mechanism allows it (§ 2, item 5); the pending Gate 13G copy, I1–I8 and
 G13G-1. R-W6 and R-W11 stay for Gate 13I. The landscape Journey Option C
@@ -1686,3 +1690,475 @@ made before updating if you might go back.**
 | H2 13H-A11Y-3 | **CLOSED** |
 | H3 13H-TZ-1 | **CLOSED** (API 24 and 25 qualified on emulators; no physical device) |
 | F2 availability | unchanged: FAIL, carried to Gate 13I |
+
+## 25. Final targeted corrections H4, F6 and F7 (27–28 December 2026)
+
+### 25.1 Authorization and preflight
+The owner authorized "Phase 13H — Final Targeted Corrections H4, F6 and
+F7, and Owner Decision Reconciliation" on this branch and PR:
+
+1. **H4 (13H-A11Y-4):** reuse the adaptive picker on the four remaining
+   affected screens.
+2. **Live picker configuration:** opening-time mode selection is accepted
+   as an **OWNER ACCEPTED LIMITATION**. Live switching is not implemented.
+3. **F6:** qualify `tzset` availability, with an explicitly justified
+   fallback policy.
+4. **F7:** measure and qualify the refresh's overhead.
+5. **H5 (13H-REM-1):** **DEFERRED TO GATE 13I**, not implemented.
+6. Keep landscape Journey Option C, the Quick Hydration timeouts and every
+   mandatory release gate.
+7. Defer all physical testing. Carry R-W6 and R-W11 to Gate 13I.
+
+This is not a production release approval. The owner did not decide,
+and nothing here assumes, any of the following:
+
+- the pending Gate 13G copy, G13G-1, I1–I8, C13, D12, M10, E11 or RC-43;
+- permanent acceptance of R-W6, R-W11 or H5;
+- physical-check or mandatory interactive release waivers;
+- a production release.
+
+Preflight matched the brief:
+
+- main `732c8fd`, head `edc2f69`;
+- 19 commits and 40 files, PR open;
+- Flutter 3,913, 13H 313, 13G 149, JVM 300, iOS smokes 9;
+- matrix 256 rows: PASS 160, FAIL 4, NOT RUN 57, INCONCLUSIVE 16, OWNER
+  DECISION 16, N/A 3.
+
+Not done, as instructed:
+
+- no physical device;
+- no signing key, signed upgrade, version bump or publication;
+- no Phase 13I work;
+- no change to a widget timeout or the widget protocol;
+- no Open Water fallback;
+- no H5 or R-W6 recovery mechanism, and no R-W11 bypass;
+- no self-merge or upload.
+
+Benchmark, probe and mutation code ran only in disposable builds and
+throwaway files; none is committed. Synthetic data only.
+
+**Commits:**
+
+| Commit | Content |
+|---|---|
+| `73a27cb` | H4: the shared picker, the four screens, 24 tests |
+| `eaf9b81` | F6: the fallback-policy tests; the dedicated 13H CI step now also runs the H4 and F6 test files |
+| `3e88ef5` | H4: the picker measures the window it opens in (a defect the emulator run found) |
+| `0df50f2` | test only: the phase 6 iOS smoke types its time in whichever picker opens |
+| this commit | documentation |
+
+F7 needed no source commit: its harness is disposable and kept with the
+evidence. H4 has two production commits because the emulator found the
+measurement defect after the first; the two are kept separate for review.
+
+### 25.2 H4 — the adaptive picker on every screen: CLOSED
+**Defect.** Four screens still opened Material's picker directly:
+
+- the habit editor's and habit setup's 'Goal: before';
+- Reminders (daily reminder, evening reflection);
+- Active hours (start, end).
+
+At 568 × 320, at every text size, its OK, Cancel and keyboard toggle
+were drawn but couldn't be tapped. This is 13H-A11Y-3's defect, reproduced
+at `edc2f69`.
+
+**Correction.**
+
+- **One picker** (`73a27cb`). The H1 picker moved with `git mv` to
+  `lib/shared/widgets/clock_time_picker.dart`, and its heading became
+  optional. All five call sites use it. Material's `showTimePicker` has one
+  remaining call, inside it.
+- **Headings.** Each screen keeps its own: 'Goal: before', 'Active from' /
+  'Active until', and none for Reminders, whose compact picker says "Enter
+  time".
+- **Behaviour unchanged.** Nothing is written on open, while editing a
+  draft, or on Cancel. The goal range check still refuses noon with its
+  message. Save is the only write. Reminders reschedule with no duplicate
+  alarm.
+- **Measurement** (`3e88ef5`). The picker chooses its mode from the
+  window it opens in, the root navigator's. A modal bottom sheet removes
+  the status bar from its content's `MediaQuery`. Measured from inside the
+  sheet (the habit editor, habit setup, Active hours), a phone with system
+  bars got the dial with 32–39 dp buttons where the dial didn't fit. The
+  API 36 emulator showed this. It is a one-line change to what is measured.
+
+**Alternatives considered:**
+
+- a per-screen picker (rejected: five copies of one layout rule);
+- making Material's picker scroll (rejected: it isn't configurable, and
+  H1 already chose the adaptive picker);
+- live switching (not authorized: the owner accepted opening-time
+  selection).
+
+**Evidence** (`h4/`):
+
+- the before and after renders with real fonts;
+- the 24 new tests in `test/integration/phase13h_shared_pickers_test.dart`:
+  the four screens at 568 × 320 with 1×, 1.3× and 2× text; reachability
+  with the keyboard up; the save path; the range refusal; Reminders' Cancel
+  and its single alarm; Active hours' draft; six phone windows with system
+  bars;
+- mutations M0–M9, **10 of 10 killed**;
+- the final R8 build on the API 24 and API 36 emulators at 568 × 320 and
+  1.3× text. All six actions open the compact picker with Cancel and OK on
+  screen. The focused field stays above the real keyboard. Cancel writes
+  nothing. Reminders store 19:45 and 21:05 with the same number of alarm
+  lines before and after. The habit editor writes its revision only on
+  Save. Active hours stays a draft until Save.
+
+**Visible consequence (not prescribed by the owner).** The dial opens
+only if it fits the current window and the turned window.
+
+- On a 393 × 851 dp Android phone and on an iPhone 17 in portrait, every
+  screen now opens the **compact picker**. Turned, those phones leave
+  345 dp, and the dial needs 348 dp.
+- A 412 × 915 dp phone still opens the dial.
+- Before `3e88ef5`, Today measured its page (no top inset) and opened the
+  dial on these phones. That dial would not have fitted once the phone
+  was turned.
+
+Preferring the dial in portrait there would change the accepted mode
+rule. It is recorded as an open owner question (13H-PICK-PORTRAIT), not a
+defect. The phase 6 iOS smoke assumed the dial, so it failed at
+`3e88ef5`. After the test-only `0df50f2` it passes.
+
+**Security:** none. The change is UI only: no data path, permission or
+component.
+
+**Limitations:**
+
+- physical TalkBack, VoiceOver and large text: NOT RUN (owner deferral);
+- live configuration: **OWNER ACCEPTED LIMITATION**.
+
+### 25.3 Live picker configuration: OWNER ACCEPTED LIMITATION
+The picker chooses the dial or the compact layout once, when it opens, and
+pre-checks rotation through the turned-window rule. A text-size, bold or
+window change while it is open is not re-evaluated. The owner accepted
+this (§ 2.2). It is recorded as its own matrix row (13H-PICK-LIVE,
+OWNER DECISION), not as an execution PASS.
+
+### 25.4 F6 — `tzset` availability and the fallback policy: CLOSED
+**Gap.** H3's `SystemClock.now()` calls `tzset()` through FFI. If the
+symbol can't be found, the clock silently does nothing extra, and that
+fallback had not been qualified.
+
+**Platform contract** (`f6/sources/`):
+
+- **bionic:** `tzset` is in the base `LIBC` version of `libc.map.txt`,
+  with no `introduced=` annotation, from 7.0. It is public and unguarded in
+  `time.h`.
+- **NDK 28.2 stubs:** they define it for arm64, arm, x86_64 and i686 at
+  API 24, 25, 26, 34 and 35. The APK ships arm64-v8a, armeabi-v7a and
+  x86_64; minSdk is 24.
+- **bionic 7.0 vs 8.0:** 7.0's `localtime_r` reloads the zone only once;
+  8.0 checks it on every call. This explains the H3 defect and why the call
+  is a cheap early return on 8.0+.
+- **Dart:** `DynamicLibrary.process()` resolves global symbols, and a
+  failed lookup throws `ArgumentError`.
+- **Apple:** `tzset(3)` is in libSystem.
+
+**Runtime.** The time-zone device test (profile/AOT) passes on the API 24,
+25, 26, 34 and 36 emulators, each showing the on-device line `+8: All
+tests passed!`, and on the iOS simulator (`+6`). It covers:
+
+- the symbol is found and `isAvailable` is true;
+- the date follows each change in one process, with repeated calls;
+- real-database writes, a refused stale tap, reminders and Weekly Focus.
+
+On the final R8 build, the H3 zone-change run passes on API 24 and 25:
+foreground taps, held, fresh and repeated widget tokens, and restart,
+9 of 9 checks each. The final build also starts (20 cold launches each on
+API 24, 25 and 36). The headless command committed in every measured
+round.
+
+**Policy: Approach A**, keep the fallback, with no production change.
+
+- **Not fail-closed.** The fallback is not called fail-closed. If `tzset`
+  is missing, the clock behaves as the shipped v1.3.0 does: correct on
+  Android 8.0+ and iOS, and on 7.0/7.1 the start-up zone until the next
+  restart.
+- **Why keep it:**
+  - the failure is outside the platform contract;
+  - it is no worse than the current release;
+  - failing closed would block every dated write on a device where most
+    dates are right;
+  - a Java-based zone check would be an asynchronous clock redesign,
+    which is not authorized.
+- **Other errors propagate.** Any lookup error other than `ArgumentError`
+  or `UnsupportedError` makes every `now()` throw. The headless command
+  then reports `failedBeforeWrite` with the database unchanged, a
+  foreground action throws with the database unchanged, and 100,000
+  repeated refreshes are harmless.
+
+**Alternative B** (fail closed, or a Java fallback) was rejected for the
+reasons above.
+
+**Tests:**
+
+- `test/core/clock_fallback_policy_test.dart` (3), plus
+  `local_time_zone_test.dart` (8);
+- the seven Phase 13F transaction-time clock tests pass;
+- mutations FM1–FM3 are killed on the host. FM4 (refresh removed) is
+  killed on API 24, where the device shows `+3 -5`. The macOS host can't
+  see FM4, because its libc follows `TZ` by itself.
+
+**Harness note.** For a failing run of plain `test()` cases, `flutter
+drive --profile` printed "All tests passed." and exited 0. Every device
+verdict in this cycle is therefore taken from the on-device result line.
+
+**Security:** no new dependency, permission, component, state or
+protocol; the transaction-time validation is unchanged.
+
+**Residual, stated not closed:**
+
+- **armeabi-v7a and x86_64:** qualified statically only. This host runs
+  no such Android image, and physical testing is deferred.
+- **Vendor libc:** a non-conforming vendor libc would give the v1.3.0
+  behaviour.
+- **Apple internals:** Apple's `localtime_r` internals are unverified from
+  source.
+
+None of these needs owner risk acceptance, because the fallback equals
+the shipped behaviour. Details: `f6/F6_POLICY.md`.
+
+### 25.5 F7 — the refresh's cost: CLOSED
+**Method** (`f7/METHODOLOGY.md`): a disposable profile/AOT harness with a
+monotonic timer, warm-up and batches.
+
+- **Variants:** A (`DateTime.now()`) and B (`SystemClock.now()`)
+  alternate.
+- **Measured:** each read alone; `tzset` alone; the first read after a
+  zone change; seven operations with counted clock reads; the headless
+  Quick Hydration command.
+- **Runs:** three per device on API 24, 25 and 36.
+- **Cold start:** the final build against a no-refresh variant of the same
+  commit, 20 launches each.
+
+| Device | B − A per read | Relative | Cold start B − A (spread) |
+|---|---|---|---|
+| API 24 | 20.8 ns (17.6–30.6) | +22 % | −13.5 ms (stdev 100–122 ms) |
+| API 25 | 16.0 ns (13.8–20.4) | +18 % | −8.0 ms (27–32 ms) |
+| API 36 | 21.8 ns (17.6–37.8) | +19 % | +14.5 ms (88–148 ms) |
+
+**Operations.** Each operation reads the clock 1–4 times, so the added
+cost is at most about 0.15 µs per operation. The measured medians (46–214
+µs) move within their run-to-run spread, with both signs. The headless
+command's B − A medians run from −0.36 to +0.70 ms, inside its 0.66–1.85
+ms interquartile range, and B is lower in 4 of 9 runs.
+
+**After a zone change.** On API 24/25 the first read after a change
+reloads the zone file: 6–67 µs median, 8.5 ms at worst. That reload is
+the correction itself; A skips it by keeping the wrong zone.
+
+**Thresholds.** None was invented. Against the existing widget timeouts
+(guard 8 s; build 10 s, soft 4 s, engine 3 s, host 6 s), the
+per-command addition is about 5 × 10⁻⁸ of the smallest. No timeout,
+marker order or guard changed, and no caching, polling or listener was
+added.
+
+**Limitations:**
+
+- emulator figures, not a phone;
+- iOS not measured (the simulator runs debug/JIT only);
+- API 26/34 not benchmarked (optional).
+
+Three runs were discarded and repeated, each with its reason in
+`f7/raw/discarded/`. In one, the run crossed midnight and the app's own
+day-change guard stopped it, as designed.
+
+### 25.6 H5 (13H-REM-1): DEFERRED TO GATE 13I
+Not corrected and not accepted permanently. Reminders are planned
+instants. After a device zone change, a reminder can keep the previous
+zone's local time until NextRep is next launched or resumed. Re-planning
+happens there, and on arc changes. The H3 clock correction adds no
+immediate trigger.
+
+**User impact:** a daily reminder can fire at the wrong local time after
+travel, until the app is opened.
+
+It is related to R-W6: both lack a trigger outside the app's lifecycle.
+No broadcast receiver, service, worker, polling, exact alarm, battery
+exemption or recovery state was added. Gate 13I must decide. The matrix
+row stays OWNER DECISION, now classed BLOCKING (13I).
+
+### 25.7 R-W6 and R-W11: carried to Gate 13I
+The evidence is unchanged.
+
+- **R-W6:** zero active reminder alarms during the bounded 60-minute
+  observation, no spontaneous recovery, still absent about 45 minutes
+  later, recovered at the next launch. The interruption is potentially
+  unbounded without a reconciliation trigger.
+- **R-W11:** the force-stop behaviour is platform-dependent.
+
+No recovery mechanism or force-stop bypass was added. Neither H5 nor F6
+resolves R-W6. Both risks remain explicit Gate 13I owner decisions, not
+permanent acceptances. Their rows (R-W6, R-W6 [phone], R-W11) are now
+classed BLOCKING (13I).
+
+### 25.8 Unchanged
+- **Quick Hydration:**
+  - 100 of 100 additional valid commands committed exactly once;
+  - 10 of 10 stale controls refused;
+  - the seven historical availability refusals;
+  - RR16 availability **FAIL**;
+  - the F3 and F5 recovery-availability **FAIL** rows, which are matrix
+    requirements and not the independent-review corrections F3 and F5 of
+    § 23, which are complete;
+  - the timeouts, the integrity results and the conditional production
+    inclusion.
+- **Interactive gate:** All mandatory interactive release criteria must
+  be satisfied. Only requirements explicitly eligible for owner acceptance
+  as NOT RUN may be deferred through that documented mechanism. Remaining
+  mandatory failures or incomplete qualification prevent interactive
+  production inclusion.
+- **Q13** remains QA-package evidence from the tested OxygenOS
+  environment. No fallback was selected or implemented, and Quick
+  Hydration stays on the development branch.
+
+### 25.9 Requalification, matrix and qualification
+**Impact-based plan** (`final/REQUALIFICATION_PLAN.md`):
+
+- **Production scope.** Since `edc2f69` the only production files changed
+  are the picker and its five call sites. `lib/core`, `lib/data`,
+  `lib/domain`, `android/` and `ios/` are byte-identical to the H1–H3
+  final build.
+- **Executed classes:**
+  - **B**, the picker, on the corrected head and the final build;
+  - **C**, F6 tests only, since there was no production clock change;
+  - **D**, F7.
+- **Retained, class A.** The widget, midnight, restore, alarm and H3
+  API 26/34/36 runtime rows keep their original builds; none of their
+  code changed.
+- **Not executed:** E (physical), F (Phase 13I signing) and G (owner
+  decisions).
+
+**Matrix.** The reconciliation is scripted (`final/matrix/reconcile.py`,
+`changes_spec.py`). Device verdicts are read from the logs, and the
+zone-change run's verdict is derived from its steps. It starts from the
+256-row H1–H3 matrix and now has **260 rows**. The four new rows are the
+only denominator change:
+
+- 13H-PICK-LIVE (the accepted limitation, OWNER DECISION);
+- 13H-PICK-PORTRAIT (the open portrait question, OWNER DECISION);
+- 13H-F6 (PASS);
+- 13H-F7 (PASS).
+
+| Verdict | before | after | BLOCKING (release) | BLOCKING (interactive logging) | BLOCKING (13I) | OWNER DECISION | NON-BLOCKING |
+|---|---|---|---|---|---|---|---|
+| PASS | 160 | **163** | 61 | 62 | 2 | 9 | 29 |
+| FAIL | 4 | **3** | 0 | 3 | 0 | 0 | 0 |
+| NOT RUN | 57 | 57 | 2 | 0 | 21 | 6 | 28 |
+| INCONCLUSIVE | 16 | 16 | 2 | 0 | 0 | 6 | 8 |
+| INVALID | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| N/A | 3 | 3 | 0 | 0 | 0 | 0 | 3 |
+| OWNER DECISION | 16 | **18** | 0 | 0 | 3 | 9 | 6 |
+| **total** | **256** | **260** | **65** | **65** | **26** | **30** | **74** |
+
+**Changed rows:**
+
+- **FAIL → PASS:** 13H-A11Y-4 (H4, requalified on the final build).
+- **New:** the four rows above.
+- **Refreshed with new evidence, verdict unchanged:**
+  - 13H-RM-03, 13H-A11Y-3 and 13H-TZ-1;
+  - 13F F1, 13H-RM-01 and 13H-RM-02;
+  - the suite, build, audit and iOS rows.
+- **Reclassified BLOCKING (13I), verdict unchanged:** 13H-REM-1 (H5
+  deferral), R-W6, R-W6 [phone] and R-W11 (carry-forward).
+
+No owner acceptance or deferral became a PASS, no NOT RUN or INCONCLUSIVE
+became a PASS, and no failed or invalid trial was removed. The three
+historical interactive-widget failures (RR16, F3, F5) remain. 13H-RC-42
+(exact-head CI) stays NOT RUN in the committed matrix, because CI runs on
+the commit that carries it.
+
+**Final qualification** (`final/suites/`), at `3e88ef5` unless noted:
+
+| Suite | H1–H3 head | Final | Change |
+|---|---|---|---|
+| Flutter (`flutter test`) | 3,913 | **3,940** (3,940 pass, 0 failed, 0 skipped) | +24 `phase13h_shared_pickers_test.dart`, +3 `clock_fallback_policy_test.dart` |
+| Dedicated Phase 13H (CI step) | 313 | **340** | the same 27; both files added to the step |
+| Dedicated Phase 13G | 149 | **149** | none |
+| JVM (`--rerun`) | 300 | **300** (0 failures) | none |
+| iOS simulator smokes | 9 | **9 PASS** | phase 6 needed the test-only `0df50f2`; the time-zone device test passes 6 of 6 |
+
+Every other CI step passes with an unchanged count:
+
+- migration 97, backup 157, lifecycle 72;
+- Weekly Review 169, Calendar 103;
+- 12D 166, 12E2 146, 12F 220, 12G 127, 12H 125;
+- Focus Guard 104, manual update check 198, release qualification 71,
+  design system 249;
+- 13D 323, 13E2 79, 13E3 90, 13F 103.
+
+The seven 13F clock tests, the eleven 13E3 F1-R tests and the H1–H3
+picker and clock regressions are included.
+
+- **Format and analyze:** `dart format` is clean; `flutter analyze` finds
+  no issues.
+- **Builds:** debug APK; R8 release APK (debug-signed), byte-identical to
+  `r8_3e88ef5_final.apk` (SHA-256 `b593133e…498146`); `flutter build ios
+  --simulator` and `--release --no-codesign`.
+- **Component audit:** 1.3.0 (4), minSdk 24, targetSdk 36, 7 permissions,
+  22 components, 4 exported. Identical to H1–H3.
+- **Hook and benchmark scan:** 0 hits in every dex, `libapp.so` and the
+  manifest of the final APK. The positive controls show hits:
+  `fault_b8bf3b0.apk` (fault markers) and the F7 benchmark profile build
+  (`F7JSON`, `zz_f7`). `git grep` finds none.
+
+**Test reconciliation** (`final/test_reconciliation.md`): 27 added, 0
+removed, retitled, skipped or excluded. No assertion was weakened, and
+there is no CI exclusion. The CI change, adding the two new files to the
+dedicated 13H step, keeps that step complete. No timeout changed.
+
+**Invariants (unchanged):**
+
+- 1.3.0+4, `com.nextrep.nextrep`, schema v8, backup writer 5 / readers
+  1–5;
+- 32 achievements, 92 days, 13 weeks;
+- 22 components, 4 exported (MainActivity, SystemJobService,
+  DiagnosticsReceiver, ProfileInstallReceiver);
+- 7 permissions.
+
+**Evidence:** `~/nextrep-qualification/13h/corrections-final/`, with an
+HTML index and a sanitized ZIP. It holds no APK, keystore, serial, user
+name, host name or private database, and was not uploaded.
+
+**Backups made by v1.4.0 can't be restored into v1.3.0. Keep a backup
+made before updating if you might go back.**
+
+### 25.10 Decisions not prescribed by the owner
+- The picker moved to `lib/shared/widgets/` (with `git mv`, history
+  kept), rather than being imported across features from Today.
+- Reminders' compact picker has no custom heading. Material's "Enter
+  time" is shown.
+- The picker measures the root navigator's window (`3e88ef5`). One
+  consequence is the compact picker in portrait on 393 dp phones and the
+  iPhone 17 (13H-PICK-PORTRAIT, open).
+- `test/support/review_app.dart` gained an optional reminders parameter.
+  The bedtime test's picker helpers moved to
+  `test/support/clock_picker_checks.dart`.
+- The phase 6 iOS smoke types its time in whichever picker opens.
+- F6: Approach A.
+- F7: the harness design. It measures in-process `Stopwatch` batches;
+  cold start compares a no-refresh variant of the same commit; verdicts
+  come from the device line.
+- Matrix: four new rows. H5, R-W6 and R-W11 are reclassified BLOCKING
+  (13I) with their verdicts unchanged.
+
+### 25.11 Status
+| Item | Status |
+|---|---|
+| H4 13H-A11Y-4 | **CLOSED** |
+| Live picker configuration | **OWNER ACCEPTED LIMITATION** |
+| F6 `tzset` availability and fallback | **CLOSED** |
+| F7 refresh overhead | **CLOSED** |
+| H5 13H-REM-1 | **DEFERRED TO GATE 13I** |
+| R-W6, R-W11 | carried to Gate 13I |
+| Gate 13H accessibility verdict (§ 22) | FAIL → **INCONCLUSIVE** (no automated finding open; physical checks NOT RUN) |
+| RR16 availability, F3 and F5 recovery availability | FAIL (unchanged) |
+| Interactive Quick Hydration production inclusion | not ready (mandatory failures remain) |
+| Production release | **NOT READY** |
+
+The branch is ready for independent Gate 13H review. That is not a merge
+authorization, and it does not mean the app is ready to publish.
