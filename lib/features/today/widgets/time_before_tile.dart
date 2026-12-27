@@ -5,12 +5,12 @@ import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/habit/habit.dart';
 import '../../../domain/progress/day_record.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/widgets/clock_time_picker.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_card.dart';
 import '../../../shared/widgets/winter_snack.dart';
 import '../../weekly_focus/weekly_focus_copy.dart';
 import '../../weekly_focus/weekly_focus_tile.dart';
-import 'clock_time_picker.dart';
 
 /// A clock-time habit on Today, e.g. Sleep Before Target: the time
 /// recorded for today against the goal.

@@ -3,12 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../app/theme/winter_text.dart';
-import '../../../app/theme/winter_tokens.dart';
+import '../../app/theme/winter_text.dart';
+import '../../app/theme/winter_tokens.dart';
 
-/// The time picker for a clock-time habit on Today (Sleep Before Target's
-/// "Last night's bedtime"), sized to the screen it opens on (Phase 13H
-/// corrections H1–H2, findings 13H-A11Y-1 and 13H-A11Y-3).
+/// The app's time picker, sized to the screen it opens on. Phase 13H
+/// corrections H1–H2 (findings 13H-A11Y-1 and 13H-A11Y-3) made it for
+/// Today's bedtime check-in; the final corrections (H4, finding
+/// 13H-A11Y-4) moved it here from `features/today` and use it on every
+/// screen that asks for a time: the habit editor, habit setup, the
+/// reminder times and Hydration Coach's active hours.
+///
+/// [heading] is the caller's own heading, measured as it will be drawn.
+/// Without one, the dial shows Material's own ("Select time", or "Enter
+/// time" in its keyboard entry) and the compact picker shows Material's
+/// "Enter time", the heading Material gives typing a time.
 ///
 /// Where Material's dial picker fits it is used, unchanged, with its
 /// keyboard toggle. Where it doesn't (a short landscape screen, a narrow
@@ -24,7 +32,7 @@ import '../../../app/theme/winter_tokens.dart';
 Future<TimeOfDay?> showClockTimePicker({
   required BuildContext context,
   required TimeOfDay initialTime,
-  required String heading,
+  String? heading,
 }) {
   final mode = clockPickerModeOf(context, heading);
   return switch (mode) {
@@ -46,9 +54,11 @@ Future<TimeOfDay?> showClockTimePicker({
 enum ClockPickerMode { dial, compact }
 
 /// [clockPickerModeFor] with the window, text settings and heading style
-/// of [context].
-ClockPickerMode clockPickerModeOf(BuildContext context, String heading) {
+/// of [context]. Without a [heading], the dial's own is measured.
+ClockPickerMode clockPickerModeOf(BuildContext context, [String? heading]) {
   final media = MediaQuery.of(context);
+  final shown =
+      heading ?? MaterialLocalizations.of(context).timePickerDialHelpText;
   var style = clockPickerHeadingStyle(Theme.of(context));
   // As Text does: bold text from the platform goes on last.
   if (media.boldText) {
@@ -60,7 +70,7 @@ ClockPickerMode clockPickerModeOf(BuildContext context, String heading) {
     use24h: use24h,
     headingHeight: (maxWidth) {
       final painter = TextPainter(
-        text: TextSpan(text: heading, style: style),
+        text: TextSpan(text: shown, style: style),
         textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
         textScaler: media.textScaler,
         locale: Localizations.maybeLocaleOf(context),
@@ -270,11 +280,13 @@ class CompactClockPicker extends StatefulWidget {
   const CompactClockPicker({
     super.key,
     required this.initialTime,
-    required this.heading,
+    this.heading,
   });
 
   final TimeOfDay initialTime;
-  final String heading;
+
+  /// The caller's heading; Material's "Enter time" when null.
+  final String? heading;
 
   @override
   State<CompactClockPicker> createState() => _CompactClockPickerState();
@@ -473,7 +485,7 @@ class _CompactClockPickerState extends State<CompactClockPicker> {
                   Semantics(
                     header: true,
                     child: Text(
-                      widget.heading,
+                      widget.heading ?? localizations.timePickerInputHelpText,
                       style: clockPickerHeadingStyle(theme),
                     ),
                   ),

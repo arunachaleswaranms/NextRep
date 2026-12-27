@@ -20,7 +20,7 @@ import 'package:nextrep/features/share/share_choice_sheet.dart';
 import 'package:nextrep/features/shell/unknown_page_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
 import 'package:nextrep/features/today/widgets/minimum_day.dart';
-import 'package:nextrep/features/today/widgets/clock_time_picker.dart';
+import 'package:nextrep/shared/widgets/clock_time_picker.dart';
 import 'package:nextrep/features/today/widgets/time_before_tile.dart';
 import 'package:nextrep/shared/help/help_topics.dart';
 import 'package:nextrep/shared/widgets/failure_view.dart';

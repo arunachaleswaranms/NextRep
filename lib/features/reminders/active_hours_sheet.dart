@@ -6,6 +6,7 @@ import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/reminder/reminder_preferences.dart';
 import '../../shared/formatting/failure_messages.dart';
+import '../../shared/widgets/clock_time_picker.dart';
 import '../../shared/widgets/settings_rows.dart';
 import '../../shared/widgets/winter_focus_ring.dart';
 
@@ -72,10 +73,10 @@ class _ActiveHoursSheetState extends State<ActiveHoursSheet> {
       TimeOfDay(hour: time.hour, minute: time.minute).format(context);
 
   Future<ReminderTime?> _pick(ReminderTime current, String helpText) async {
-    final picked = await showTimePicker(
+    final picked = await showClockTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-      helpText: helpText,
+      heading: helpText,
     );
     if (picked == null || !mounted) return null;
     return ReminderTime(picked.hour, picked.minute);

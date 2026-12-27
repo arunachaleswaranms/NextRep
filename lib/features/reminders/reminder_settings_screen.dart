@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/reminder/reminder_preferences.dart';
+import '../../shared/widgets/clock_time_picker.dart';
 import '../../shared/widgets/failure_view.dart';
 import '../../shared/widgets/loading_view.dart';
 
@@ -65,7 +66,8 @@ class _ReminderSettingsScreenState
   }
 
   Future<ReminderTime?> _pickTime(ReminderTime current) async {
-    final picked = await showTimePicker(
+    // No heading of its own: Material's (see [showClockTimePicker]).
+    final picked = await showClockTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
     );

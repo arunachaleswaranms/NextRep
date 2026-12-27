@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/router/app_router.dart';
@@ -9,9 +6,10 @@ import 'package:nextrep/app/theme/winter_theme.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/domain/habit/night_time.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
-import 'package:nextrep/features/today/widgets/clock_time_picker.dart';
+import 'package:nextrep/shared/widgets/clock_time_picker.dart';
 import 'package:nextrep/features/today/widgets/time_before_tile.dart';
 
+import '../support/clock_picker_checks.dart';
 import '../support/fakes.dart';
 import '../support/layouts.dart';
 import '../support/review_app.dart';
@@ -43,46 +41,6 @@ import '../support/ui.dart';
 const _question = "Last night's bedtime";
 
 final _day1 = LocalDate(2028, 1, 5);
-
-Future<void> _loadRealFonts() async {
-  final dir = _materialFonts();
-  final roboto = FontLoader('Roboto');
-  for (final name in [
-    'Roboto-Regular.ttf',
-    'Roboto-Medium.ttf',
-    'Roboto-Bold.ttf',
-  ]) {
-    final bytes = File('${dir.path}/$name').readAsBytesSync();
-    roboto.addFont(Future.value(ByteData.sublistView(bytes)));
-  }
-  await roboto.load();
-  final icons = FontLoader('MaterialIcons')
-    ..addFont(
-      Future.value(
-        ByteData.sublistView(
-          File('${dir.path}/MaterialIcons-Regular.otf').readAsBytesSync(),
-        ),
-      ),
-    );
-  await icons.load();
-}
-
-/// Flutter's cached Material fonts, found from the running test binary
-/// (it lives under the SDK's `bin/cache`). Fails, never skips, if absent.
-Directory _materialFonts() {
-  final root = Platform.environment['FLUTTER_ROOT'];
-  if (root != null) {
-    final dir = Directory('$root/bin/cache/artifacts/material_fonts');
-    if (dir.existsSync()) return dir;
-  }
-  var dir = File(Platform.resolvedExecutable).parent;
-  while (dir.parent.path != dir.path) {
-    final fonts = Directory('${dir.path}/artifacts/material_fonts');
-    if (dir.path.endsWith('cache') && fonts.existsSync()) return fonts;
-    dir = dir.parent;
-  }
-  throw StateError('Flutter material_fonts not found');
-}
 
 /// Today with Sleep Before Target on and last night logged at 23:10. Its
 /// writes are counted ([CountingProgressRepository] over the real Drift
@@ -116,18 +74,12 @@ Future<({TestApp app, CountingProgressRepository writes})> _openTodayCounted(
 Future<TestApp> _openToday(WidgetTester tester) async =>
     (await _openTodayCounted(tester)).app;
 
-/// Either picker.
-final Finder _anyPicker = find.byWidgetPredicate(
-  (w) => w is TimePickerDialog || w is CompactClockPicker,
-);
+/// The shared picker checks (`test/support/clock_picker_checks.dart`,
+/// Phase 13H final corrections H4), under the names this file's tests
+/// use, with the bedtime question as the heading.
+final Finder _anyPicker = anyClockPicker;
 
-/// Which picker is open.
-ClockPickerMode _shown() {
-  final dial = find.byType(TimePickerDialog).evaluate().length;
-  final compact = find.byType(CompactClockPicker).evaluate().length;
-  expect(dial + compact, 1, reason: 'exactly one picker is open');
-  return dial == 1 ? ClockPickerMode.dial : ClockPickerMode.compact;
-}
+ClockPickerMode _shown() => shownClockPicker();
 
 Future<void> _openPicker(
   WidgetTester tester, [
@@ -145,156 +97,29 @@ Future<void> _close(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
 }
 
-Finder _inPicker(Finder finder) =>
-    find.descendant(of: _anyPicker, matching: finder);
+Finder _inPicker(Finder finder) => inClockPicker(finder);
 
-Finder _byTypeName(String name) =>
-    _inPicker(find.byWidgetPredicate((w) => w.runtimeType.toString() == name));
+Finder _byTypeName(String name) => clockPickerPartNamed(name);
 
-/// The picker's dialog surface.
-Rect _dialogRect(WidgetTester tester) =>
-    tester.getRect(_inPicker(find.byType(Material)).first);
-
-/// The hour and minute controls, the ":" between them, AM / PM and the
-/// dial (dial mode), the hour and minute fields (Material's keyboard
-/// entry), or the compact picker's hour and minute fields and AM / PM.
-List<Rect> _timeControls(WidgetTester tester) => [
-  for (final name in const [
-    '_DialHourControl',
-    '_DialMinuteControl',
-    '_TimeSelectorSeparator',
-    '_DayPeriodControl',
-    '_Dial',
-    '_HourTextField',
-    '_MinuteTextField',
-  ])
-    for (final element in _byTypeName(name).evaluate())
-      tester.getRect(find.byElementPredicate((e) => identical(e, element))),
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(CompactClockPicker),
-            matching: find.byWidgetPredicate(
-              (w) => w is TextField || w is SegmentedButton,
-            ),
-          )
-          .evaluate())
-    tester.getRect(find.byElementPredicate((e) => identical(e, element))),
-];
-
-/// The question is drawn in full (no line cut, nothing outside the dialog
-/// or the screen) and touches none of the time controls.
-void _expectQuestionClear(WidgetTester tester, Size screen, String where) {
-  final text = _inPicker(find.text(_question));
-  expect(text, findsOneWidget, reason: '$where: the question is shown');
-  final question = tester.getRect(text);
-  final paragraph = tester.renderObject<RenderParagraph>(text);
-  expect(
-    paragraph.didExceedMaxLines,
-    isFalse,
-    reason: '$where: no line of the question is cut',
-  );
-  final dialog = _dialogRect(tester);
-  expect(
-    dialog.inflate(0.5).contains(question.topLeft) &&
-        dialog.inflate(0.5).contains(question.bottomRight),
-    isTrue,
-    reason: '$where: question $question inside the dialog $dialog',
-  );
-  expect(question.left, greaterThanOrEqualTo(-0.5), reason: where);
-  expect(question.right, lessThanOrEqualTo(screen.width + 0.5), reason: where);
-  expect(question.top, greaterThanOrEqualTo(-0.5), reason: where);
-  expect(
-    question.bottom,
-    lessThanOrEqualTo(screen.height + 0.5),
-    reason: where,
-  );
-  final controls = _timeControls(tester);
-  expect(controls, isNotEmpty, reason: '$where: time controls found');
-  for (final control in controls) {
-    final overlap = question.intersect(control);
-    expect(
-      overlap.width <= 0.5 || overlap.height <= 0.5,
-      isTrue,
-      reason: '$where: question $question overlaps a control at $control',
-    );
-  }
-}
+void _expectQuestionClear(WidgetTester tester, Size screen, String where) =>
+    expectClockPickerHeadingClear(tester, _question, screen, where);
 
 /// Compact-picker fields that had to be scrolled into view, by where:
 /// reported by the sweep (only extreme windows should need it).
 final _scrolledToFields = <String>[];
 
-/// The ways in and out: Cancel, OK and the way to type a time (the dial's
-/// keyboard toggle, or the compact picker's hour and minute fields) are
-/// inside the dialog, on the screen above any keyboard, and a tap at
-/// their centre reaches them. Cancel and OK must be in view as opened;
-/// so must the dial's toggle. A compact-picker field may need scrolling
-/// to (its content scrolls in a short window): it is scrolled into view
-/// the way a screen reader or Tab would, recorded, and then held to the
-/// same checks.
 Future<void> _expectActionsReachable(
   WidgetTester tester,
   Size screen,
   String where, {
   double keyboard = 0,
-}) async {
-  final dialog = _dialogRect(tester);
-  final visible = Rect.fromLTWH(0, 0, screen.width, screen.height - keyboard);
-  final entry = _shown() == ClockPickerMode.dial
-      ? [_inPicker(find.byIcon(Icons.keyboard_outlined))]
-      : [
-          for (final label in const ['Hour', 'Minute'])
-            find.descendant(
-              of: find.byType(CompactClockPicker),
-              matching: find.widgetWithText(TextField, label),
-            ),
-        ];
-  // Nothing in the compact picker is cut short or replaced by an ellipsis.
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(CompactClockPicker),
-            matching: find.byType(RichText),
-          )
-          .evaluate()) {
-    final paragraph = element.renderObject! as RenderParagraph;
-    expect(
-      paragraph.didExceedMaxLines,
-      isFalse,
-      reason: '$where: "${paragraph.text.toPlainText()}" is cut short',
-    );
-  }
-  for (final action in [
-    _inPicker(find.text('Cancel')),
-    _inPicker(find.text('OK')),
-    ...entry,
-  ]) {
-    expect(action, findsOneWidget, reason: '$where: $action');
-    if (entry.contains(action) &&
-        _shown() == ClockPickerMode.compact &&
-        action.hitTestable().evaluate().isEmpty) {
-      await tester.ensureVisible(action);
-      await tester.pumpAndSettle();
-      _scrolledToFields.add(
-        '$where: ${tester.widget<TextField>(action).decoration?.labelText}',
-      );
-    }
-    final rect = tester.getRect(action);
-    expect(
-      dialog.inflate(0.5).contains(rect.topLeft) &&
-          dialog.inflate(0.5).contains(rect.bottomRight),
-      isTrue,
-      reason: '$where: $action at $rect inside the dialog $dialog',
-    );
-    expect(
-      visible.contains(rect.center),
-      isTrue,
-      reason: '$where: $action at $rect on the screen $visible',
-    );
-    expect(action.hitTestable(), findsOneWidget, reason: '$where: $action');
-  }
-}
+}) => expectClockPickerActionsReachable(
+  tester,
+  screen,
+  where,
+  keyboard: keyboard,
+  scrolledToFields: _scrolledToFields,
+);
 
 typedef _Config = ({
   String name,
@@ -441,119 +266,23 @@ void _apply(WidgetTester tester, _Config config) {
   }
 }
 
-/// Switches to typing a time: the dial's keyboard toggle (its own action,
-/// so the switch is checked even where a cut-off toggle can't be tapped),
-/// or nothing for the compact picker, which is typing already.
-Future<void> _toKeyboardEntry(WidgetTester tester) async {
-  if (_shown() == ClockPickerMode.compact) return;
-  tester
-      .widget<IconButton>(
-        _inPicker(
-          find.ancestor(
-            of: find.byIcon(Icons.keyboard_outlined),
-            matching: find.byType(IconButton),
-          ),
-        ),
-      )
-      .onPressed!();
-  await tester.pumpAndSettle();
-  expect(_byTypeName('_HourTextField'), findsOneWidget);
-}
+Future<void> _toKeyboardEntry(WidgetTester tester) =>
+    toClockPickerKeyboardEntry(tester);
 
-/// Taps the hour field and raises a software keyboard over the bottom
-/// half of the screen.
-Future<double> _raiseKeyboard(WidgetTester tester, Size screen) async {
-  final hour = _shown() == ClockPickerMode.dial
-      ? _inPicker(find.byType(TextField)).first
-      : find.descendant(
-          of: find.byType(CompactClockPicker),
-          matching: find.widgetWithText(TextField, 'Hour'),
-        );
-  await tester.tap(hour);
-  await tester.pump();
-  final keyboard = screen.height / 2;
-  tester.view.viewInsets = FakeViewPadding(
-    bottom: keyboard * tester.view.devicePixelRatio,
-  );
-  addTearDown(tester.view.resetViewInsets);
-  await tester.pumpAndSettle();
-  return keyboard;
-}
+Future<double> _raiseKeyboard(WidgetTester tester, Size screen) =>
+    raiseClockPickerKeyboard(tester, screen);
 
-/// With the keyboard up: the focused field shows above it, and Cancel and
-/// OK can be reached (on screen now, or brought there by scrolling the
-/// picker, as a user would).
 Future<void> _expectUsableAboveKeyboard(
   WidgetTester tester,
   Size screen,
   double keyboard,
   String where,
-) async {
-  // Shown: on the screen above the keyboard and inside the picker's
-  // dialog (not clipped by it).
-  Rect shown() => Rect.fromLTWH(
-    0,
-    0,
-    screen.width,
-    screen.height - keyboard,
-  ).intersect(_dialogRect(tester));
-  final focused = find.byWidgetPredicate(
-    (w) => w is EditableText && w.focusNode.hasFocus,
-  );
-  expect(focused, findsOneWidget, reason: '$where: a field has focus');
-  bool inFull(Rect r) =>
-      shown().inflate(0.5).contains(r.topLeft) &&
-      shown().inflate(0.5).contains(r.bottomRight);
-  // The compact picker's field (ours) shows whole: the reason its Cancel
-  // and OK scroll with it while a keyboard is up. In Material's own
-  // keyboard entry the caret's line shows whole, and the field's middle.
-  final box = _shown() == ClockPickerMode.compact
-      ? tester.getRect(
-          find.ancestor(of: focused, matching: find.byType(TextField)),
-        )
-      : tester.getRect(focused);
-  final editable = tester.allRenderObjects
-      .whereType<RenderEditable>()
-      .singleWhere((r) => r.hasFocus);
-  final caret = MatrixUtils.transformRect(
-    editable.getTransformTo(null),
-    editable.getLocalRectForCaret(editable.selection!.extent),
-  );
-  expect(
-    _shown() == ClockPickerMode.compact
-        ? inFull(box)
-        : inFull(caret) && shown().contains(box.center),
-    isTrue,
-    reason:
-        '$where: the focused field $box (caret $caret) shows above the '
-        'keyboard (${shown()})',
-  );
-  for (final label in const ['Cancel', 'OK']) {
-    final action = _inPicker(find.text(label));
-    expect(action, findsOneWidget, reason: '$where: $label');
-    if (!shown().contains(tester.getCenter(action))) {
-      await tester.ensureVisible(action);
-      await tester.pumpAndSettle();
-    }
-    expect(
-      shown().contains(tester.getCenter(action)),
-      isTrue,
-      reason:
-          '$where: $label ${tester.getRect(action)} reachable above the '
-          'keyboard (${shown()})',
-    );
-    expect(action.hitTestable(), findsOneWidget, reason: '$where: $label');
-  }
-}
+) => expectClockPickerUsableAboveKeyboard(tester, screen, keyboard, where);
 
-/// The compact picker's field labelled [label].
-Finder _field(String label) => find.descendant(
-  of: find.byType(CompactClockPicker),
-  matching: find.widgetWithText(TextField, label),
-);
+Finder _field(String label) => compactClockField(label);
 
 String _fieldText(WidgetTester tester, String label) =>
-    tester.widget<TextField>(_field(label)).controller!.text;
+    compactClockFieldText(tester, label);
 
 /// Today's stored bedtime (the check-in is today's row).
 Future<int?> _stored(TestApp app) async {
@@ -564,7 +293,7 @@ Future<int?> _stored(TestApp app) async {
 }
 
 void main() {
-  setUpAll(_loadRealFonts);
+  setUpAll(loadRealFonts);
 
   // The original finding's own check, now with the real font.
   testWidgets('13H-A11Y-1: landscape 800 × 360 at 1.3×, the time picker\'s '
