@@ -1492,6 +1492,11 @@ and quarantine are unchanged.
   keeps the same process, and the zone is re-read at each clock reading
   in one process, which the device test checks. A tap after a rotation
   was not observed on the device.
+- Focus Guard across a live zone change was assessed from the code, not
+  run on an emulator. Its usage window (`LocalDayWindow.endingAt`) takes
+  `now` from the corrected clock, and the native check uses Java's zone,
+  which was always current. Its 104 host tests pass at the head. Physical
+  Focus Guard stays NOT RUN (owner deferral).
 - With NextRep left untouched in front after a zone change, Today shows
   the previous date until the next tap, resume or midnight. This is the
   existing design on every API level. A tap in that window is refused,
