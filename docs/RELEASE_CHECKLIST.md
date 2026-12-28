@@ -273,7 +273,7 @@ Phase 13E2 qualified the read-only widget on emulators
 ([PHASE_13E2.md](PHASE_13E2.md)). A release carrying it re-verifies these
 on its own candidate; nothing here is ticked for a release yet.
 
-- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **20** components, `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
+- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **22** components (20 with the Arc Progress widget alone, Phase 13E2; 22 since the Quick Hydration widget, Phase 13E3, corrected in Phase 13H), `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
 - [ ] `tool/release/prepare_android_release.sh` runs the same audit on the signed APK
 - [ ] Minified (R8) release build on an emulator: add the widget, publish, render, tap opens NextRep; no crash
 - [ ] A16: time forward, past the horizon, before generation, back; a time zone to the next and the previous date; each re-renders from the existing snapshot with the process cold, and reschedules midnight

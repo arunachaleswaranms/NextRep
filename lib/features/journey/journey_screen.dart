@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -64,6 +66,31 @@ class JourneyScreen extends ConsumerStatefulWidget {
 
   final int? sessionId;
 
+  /// Below this height Journey's body counts as short (a phone in
+  /// landscape).
+  static const shortMaxHeight = 480.0;
+
+  /// The narrowest column the header and the path are each laid out in:
+  /// the smallest portrait width qualified (320 dp).
+  static const minColumnWidth = 320.0;
+
+  /// The share of the width the header column takes side by side.
+  static const sideBySideHeaderShare = 0.42;
+
+  /// Whether Journey's body of [size] lays the header beside the path: a
+  /// short body wide enough for two columns of [minColumnWidth].
+  static bool sideBySide(Size size) =>
+      size.height < shortMaxHeight && size.width >= 2 * minColumnWidth;
+
+  /// The header column's width side by side.
+  static double headerColumnWidth(double width) =>
+      math.max(width * sideBySideHeaderShare, minColumnWidth);
+
+  /// The most height the stacked header takes before it scrolls: a third
+  /// of a short body (too narrow for two columns), else half.
+  static double stackedHeaderMaxHeight(double height) =>
+      height < shortMaxHeight ? height / 3 : height / 2;
+
   @override
   ConsumerState<JourneyScreen> createState() => _JourneyScreenState();
 }
@@ -77,6 +104,10 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
 
   /// A past Arc's choice, while its Journey is open (v1.3's behaviour).
   JourneyView _pastArcView = JourneyView.path;
+
+  /// Keeps the path and the calendar (and their scroll positions) when a
+  /// rotation moves them between the stacked and the side-by-side layout.
+  final _viewsKey = GlobalKey(debugLabel: 'journey-views');
 
   void _show(JourneyView view) => widget.sessionId == null
       ? ref.read(journeyViewProvider.notifier).show(view)
@@ -133,50 +164,84 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
             bottom: false,
             child: switch (journey) {
               _ when value != null => LayoutBuilder(
-                builder: (context, constraints) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // With large text (or a short, landscape screen) the
-                    // header scrolls within at most half the height, so the
-                    // path always keeps room.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxHeight: constraints.maxHeight / 2,
+                builder: (context, constraints) {
+                  final header = _Header(
+                    journey: value,
+                    historical: widget.sessionId != null,
+                  );
+                  final views = IndexedStack(
+                    key: _viewsKey,
+                    index: view.index,
+                    children: [
+                      _FadeInWhenShown(
+                        shown: view == JourneyView.path,
+                        child: JourneyPath(journey: value),
                       ),
-                      child: SingleChildScrollView(
-                        primary: false,
-                        child: _Header(
-                          journey: value,
-                          historical: widget.sessionId != null,
+                      if (_calendarBuilt)
+                        _FadeInWhenShown(
+                          shown: view == JourneyView.calendar,
+                          child: ArcCalendarView(
+                            journey: value,
+                            historical: widget.sessionId != null,
+                          ),
+                        )
+                      else
+                        const SizedBox.shrink(),
+                    ],
+                  );
+                  // A short, wide screen (a phone in landscape) puts the
+                  // header beside the path instead of above it, so the
+                  // path keeps the full height (Phase 13H, the owner's
+                  // decision on the landscape Journey viewport: Option C).
+                  // The header scrolls in its column; the Path / Calendar
+                  // switch stays pinned below it.
+                  if (JourneyScreen.sideBySide(constraints.biggest)) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: JourneyScreen.headerColumnWidth(
+                            constraints.maxWidth,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  primary: false,
+                                  child: header,
+                                ),
+                              ),
+                              _ViewSwitch(view: view, onChanged: _show),
+                            ],
+                          ),
+                        ),
+                        Expanded(child: views),
+                      ],
+                    );
+                  }
+                  // With large text the header scrolls within at most half
+                  // the height (a third on a short screen too narrow for
+                  // two columns), so the path always keeps room.
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: JourneyScreen.stackedHeaderMaxHeight(
+                            constraints.maxHeight,
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          primary: false,
+                          child: header,
                         ),
                       ),
-                    ),
-                    _ViewSwitch(view: view, onChanged: _show),
-                    Expanded(
-                      // Both views stay built (and keep their scroll); the
-                      // one chosen fades in (Phase 13C motion addendum).
-                      child: IndexedStack(
-                        index: view.index,
-                        children: [
-                          _FadeInWhenShown(
-                            shown: view == JourneyView.path,
-                            child: JourneyPath(journey: value),
-                          ),
-                          if (_calendarBuilt)
-                            _FadeInWhenShown(
-                              shown: view == JourneyView.calendar,
-                              child: ArcCalendarView(
-                                journey: value,
-                                historical: widget.sessionId != null,
-                              ),
-                            )
-                          else
-                            const SizedBox.shrink(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                      _ViewSwitch(view: view, onChanged: _show),
+                      Expanded(child: views),
+                    ],
+                  );
+                },
               ),
               AsyncError(:final error, :final stackTrace) => FailureView(
                 failure: toAppFailure(error, stackTrace),

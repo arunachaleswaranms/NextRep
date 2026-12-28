@@ -35,8 +35,8 @@ import '../test/support/ui.dart';
 /// → Start → log habits → Journey → reflection → Insights → export (in-
 /// memory file adapter) → change data → restore → reload from the file.
 ///
-/// The seasonal late-join path, the bedtime picker and backup format 1
-/// are covered on device by phase6_smoke_test.dart.
+/// The seasonal late-join path, the bedtime picker and a backup round trip
+/// (in the current format) are covered on device by phase6_smoke_test.dart.
 ///
 /// `flutter test integration_test -d <device> --no-uninstall`
 void main() {

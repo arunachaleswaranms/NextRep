@@ -1,5 +1,49 @@
 # Changelog
 
+## Unreleased (v1.4.0 in development)
+
+Not in any release. The version is still `1.3.0+4`; v1.4.0 is not
+published, signed or release-qualified. Built in Phases 13B–13G and
+integration-hardened in Phase 13H ([docs/PHASE_13H.md](docs/PHASE_13H.md)).
+
+Schema **v8** · backup format **5** (reads 1, 2, 3, 4 and 5)
+
+For the future release notes (required wording): "Backups made by v1.4.0
+can't be restored into v1.3.0. Keep a backup made before updating if you
+might go back."
+
+### Added
+
+- **Weekly Focus**: pick one of your habits to give extra attention for
+  the current Arc week, from Today or the week's review. Today marks it,
+  and the Weekly Review shows how the week went for it. A suggestion is
+  offered, never chosen for you. Stored on the device and in backups
+  (format 5).
+- **Arc Progress widget** (Android, home screen only): the Arc day, its
+  progress and today's habit count, always dated. Read-only.
+- **Quick Hydration widget** (Android, home screen only): today's Water
+  count and a "+1 glass" button that logs one glass, only for the day, Arc
+  and count shown; anything uncertain is refused rather than counted
+  twice.
+- **Settings hub and contextual help**: one place for Reminders, the
+  Hydration Coach, Sound & Feedback, Focus Guard, Data & Backup and About,
+  with "About …" help sheets on the screens that need explaining, and a
+  guided Focus Guard setup.
+
+### Changed
+
+- A refreshed Winter design across the core screens (Today, Journey,
+  Weekly Review, Insights, Journal, History, Achievements, setup).
+- **Journey in landscape** (Phase 13H): on a short, wide screen the
+  header sits beside the path instead of above it, so the path keeps the
+  full height. Smaller landscape screens keep the stacked layout with a
+  smaller header. Portrait is unchanged.
+
+### Fixed
+
+- The Minimum Day, custom habit, achievement and share sheets announce
+  their titles as headings to screen readers (Phase 13H).
+
 ## 1.3.0 — 2026
 
 Published on 30 November 2026 as the

@@ -18,7 +18,8 @@ import 'updates.dart';
 /// at [route], with platform services faked as in the Phase 11E layout
 /// sweep: no notification, Focus Guard or network access. All synthetic.
 /// A test that needs another Focus Guard platform (Phase 13C: Focus Guard
-/// on, or unsupported) passes it as [focusGuard].
+/// on, or unsupported) passes it as [focusGuard]; one that counts what is
+/// scheduled (Phase 13H H4) passes its own [reminders].
 Widget reviewApp(
   AppDatabase db,
   FakeClock clock,
@@ -27,6 +28,7 @@ Widget reviewApp(
   WinterArcRepository? sessions,
   AchievementRepository? achievements,
   FocusGuardPlatform? focusGuard,
+  FakeReminderScheduler? reminders,
   List<Override> overrides = const [],
 }) => reviewScope(
   db,
@@ -35,6 +37,7 @@ Widget reviewApp(
   sessions: sessions,
   achievements: achievements,
   focusGuard: focusGuard,
+  reminders: reminders,
   overrides: [
     bootLocationProvider.overrideWith((ref) async => route),
     ...overrides,
@@ -52,6 +55,7 @@ Widget reviewScope(
   WinterArcRepository? sessions,
   AchievementRepository? achievements,
   FocusGuardPlatform? focusGuard,
+  FakeReminderScheduler? reminders,
   List<Override> overrides = const [],
 }) => ProviderScope(
   overrides: [
@@ -59,7 +63,7 @@ Widget reviewScope(
     clockProvider.overrideWithValue(clock),
     ambientMotionProvider.overrideWithValue(false),
     reminderSchedulerProvider.overrideWithValue(
-      FakeReminderScheduler(granted: false),
+      reminders ?? FakeReminderScheduler(granted: false),
     ),
     focusGuardPlatformProvider.overrideWithValue(
       focusGuard ??

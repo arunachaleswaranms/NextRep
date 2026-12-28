@@ -199,7 +199,8 @@ Goal met                       (or: After the goal)
   22:48, goal before 23:30, Goal met, counts toward today's check-in, …".
   The explanation is a custom action next to **Clear time**, because the
   card is one merged node.
-- Picker title: "When did you go to bed last night?" (unchanged).
+- Picker title: "When did you go to bed last night?" (unchanged). Shortened to
+  "Last night's bedtime" in Phase 13H correction F1 (13H-A11Y-1).
 - Setup tile: "Morning check-in · counts toward the day you wake up".
 - Template description: "Morning check-in: log when you went to sleep last
   night. It counts toward the day you wake up."

@@ -489,7 +489,8 @@ exercised without changing any clock:
 - habit options, the Add Habit template sheet ("Added" states), the
   custom form, and Sleep Before Target switched on
 - Join → Today "Day 4 of 92 · Seasonal Winter Arc · joined Day 4"
-- the Android time picker ("When did you go to bed last night?"):
+- the Android time picker ("When did you go to bed last night?"; "Last
+  night's bedtime" since Phase 13H correction F1):
   - 10:30 PM → "Last night · 22:30", +15 XP, Undo, First Rep unlocked
   - 10:30 AM → refused ("Pick a time between 18:00 and 05:59.")
 - Journey: Days 1–3 dashed and neutral, header "Joined on Day 4"

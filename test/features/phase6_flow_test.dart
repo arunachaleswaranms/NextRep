@@ -528,7 +528,13 @@ void main() {
 
       // Log last night's bedtime: on time.
       await _tap(tester, sleepCard());
-      expect(find.text('When did you go to bed last night?'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TimePickerDialog),
+          matching: find.text("Last night's bedtime"),
+        ),
+        findsOneWidget,
+      );
       await _pickTime(tester, 23, 10);
       expect(find.text("Last night's bedtime · 23:10"), findsOneWidget);
       expect(

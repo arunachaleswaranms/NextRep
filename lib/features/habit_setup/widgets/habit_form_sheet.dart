@@ -6,6 +6,7 @@ import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/habit/setup_habit_rules.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/help/help_topics.dart';
+import '../../../shared/widgets/clock_time_picker.dart';
 import '../../../shared/widgets/contextual_help.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_focus_ring.dart';
@@ -92,10 +93,10 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
 
   Future<void> _pickTime() async {
     final current = NightTime.fromValue(_target);
-    final picked = await showTimePicker(
+    final picked = await showClockTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-      helpText: 'Goal: before',
+      heading: 'Goal: before',
     );
     if (picked == null || !mounted) return;
     final time = NightTime.tryClock(picked.hour, picked.minute);
@@ -154,9 +155,15 @@ class _HabitFormSheetState extends State<HabitFormSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _editing ? 'Edit habit' : 'Create your own',
-                      style: text.headlineSmall,
+                    // The sheet's title is its heading (Phase 13H, 13H-A11Y-2), as in the
+                    // Pause, Resume, Active hours and Weekly Focus sheets.
+                    child: Semantics(
+                      header: true,
+                      container: true,
+                      child: Text(
+                        _editing ? 'Edit habit' : 'Create your own',
+                        style: text.headlineSmall,
+                      ),
                     ),
                   ),
                   // E13 and E14's second sentence (Phase 13D, class B).

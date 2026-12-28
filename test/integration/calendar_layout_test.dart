@@ -8,6 +8,7 @@ import 'package:nextrep/features/journey/widgets/arc_calendar_view.dart';
 import 'package:nextrep/features/journey/widgets/calendar_day_cell.dart';
 import 'package:nextrep/features/journey/widgets/day_detail_sheet.dart';
 
+import '../support/a11y.dart';
 import '../support/arcs.dart';
 import '../support/calendar_support.dart';
 import '../support/fakes.dart';
@@ -214,5 +215,30 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
       });
     }
+  }
+
+  // Phase 13H correction F3 (13H-UI-01): the day detail sheet's own
+  // guideline scene (48 dp targets, labelled targets, text contrast) on
+  // every layout, the one sheet the earlier sweeps only scrolled.
+  for (final layout in layoutMatrix) {
+    testWidgets('${layout.name}: the day detail sheet meets the guidelines', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      applyLayout(tester, layout);
+      await _open(tester, _Arc.active);
+      await choose(tester, 'Calendar');
+      await reveal(tester, dayCell(13));
+      await tester.tap(dayCell(13));
+      await tester.pumpAndSettle();
+      expect(find.byType(DayDetailSheet), findsOneWidget);
+      await expectA11yGuidelines(tester, reason: 'day detail, ${layout.name}');
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      handle.dispose();
+    });
   }
 }

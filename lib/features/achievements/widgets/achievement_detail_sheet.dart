@@ -57,10 +57,16 @@ class AchievementDetailSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: WinterSpacing.md),
-            Text(
-              definition.title,
-              textAlign: TextAlign.center,
-              style: text.headlineSmall,
+            // The sheet's title is its heading (Phase 13H, 13H-A11Y-2), as in the
+            // Pause, Resume, Active hours and Weekly Focus sheets.
+            Semantics(
+              header: true,
+              container: true,
+              child: Text(
+                definition.title,
+                textAlign: TextAlign.center,
+                style: text.headlineSmall,
+              ),
             ),
             const SizedBox(height: WinterSpacing.xs),
             Text(

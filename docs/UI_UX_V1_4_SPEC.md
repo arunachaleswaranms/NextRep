@@ -8,6 +8,32 @@ each screen change and every copy change still wait for Gate 13A
 G1–G5) and then for each phase's own gate. No screen was changed in
 Phase 13A.
 
+**Implementation status (Phase 13H, 24 Dec 2026).** Built in Phases
+13B–13G; Phase 13H swept every screen and sheet (the remaining scenes
+included) on the seven layouts with 1×, 1.3×, 2×, bold, harness high
+contrast, reduced motion, keyboard and semantics; made four sheet titles
+headings (13H-A11Y-2); implemented the owner's landscape Journey decision
+(Option C, side-by-side header on short wide screens); and left one
+pre-existing finding for the owner (13H-A11Y-1, the bedtime picker's
+question in landscape at 1.3×). On the OnePlus, the landscape Journey
+and performance were checked; physical TalkBack and large text were not
+run (owner declined those settings): [PHASE_13H.md](PHASE_13H.md).
+**(H1–H2, 27 Dec 2026)** The bedtime picker is now adaptive. It keeps
+Material's dial where the dial's header holds the controls and the
+heading, and opens a compact numeric picker elsewhere. This closes
+13H-A11Y-1 (2× landscape) and 13H-A11Y-3 (568 × 320). Material's picker
+on four other screens has the 568 × 320 defect (13H-A11Y-4, owner
+decision): [PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026).
+**(H4, 28 Dec 2026)** Every screen that asks for a time now opens the same
+adaptive picker (`lib/shared/widgets/clock_time_picker.dart`): the
+bedtime check-in, the habit editor and habit setup ('Goal: before'),
+Reminders and Active hours. This closes 13H-A11Y-4. The picker chooses
+its mode once, when it opens, from the window it opens in and the turned
+window. Live switching is an owner-accepted limitation. On 393 dp phones
+and the iPhone 17 in portrait, the dial doesn't fit the turned window, so
+the compact picker opens there (13H-PICK-PORTRAIT, an open owner
+question): [PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026).
+
 ## 1. Scope, method and evidence labels
 
 - **Source:** `main` at `6cfec77` (the v1.3.0 code, `1.3.0+4`), read in a

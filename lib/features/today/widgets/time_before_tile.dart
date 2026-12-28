@@ -5,6 +5,7 @@ import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/habit/habit.dart';
 import '../../../domain/progress/day_record.dart';
 import '../../../shared/formatting/habit_labels.dart';
+import '../../../shared/widgets/clock_time_picker.dart';
 import '../../../shared/widgets/habit_icon.dart';
 import '../../../shared/widgets/winter_card.dart';
 import '../../../shared/widgets/winter_snack.dart';
@@ -44,15 +45,22 @@ class TimeBeforeHabitTile extends StatelessWidget {
 
   Habit get _habit => entry.habit;
 
+  /// The bedtime time picker's heading. Short on purpose (Phase 13H
+  /// correction F1, finding 13H-A11Y-1): the earlier question wrapped and
+  /// ran under the hour and minute in landscape at 1.3× text. Where even
+  /// this doesn't fit Material's dial (larger text, short or narrow
+  /// windows), [showClockTimePicker] opens a compact picker (H1–H2).
+  static const bedtimePickerQuestion = "Last night's bedtime";
+
   NightTime? get _logged => NightTime.tryValue(entry.progress.currentValue);
 
   Future<void> _pick(BuildContext context) async {
     final initial = _logged ?? NightTime.fromValue(entry.target);
-    final picked = await showTimePicker(
+    final picked = await showClockTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: initial.hour, minute: initial.minute),
-      helpText: isBedtimeCheckIn(_habit)
-          ? 'When did you go to bed last night?'
+      heading: isBedtimeCheckIn(_habit)
+          ? bedtimePickerQuestion
           : 'What time was it?',
     );
     if (picked == null || !context.mounted) return;

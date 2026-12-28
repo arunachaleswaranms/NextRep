@@ -356,6 +356,48 @@ not production qualification:
 - README, CHANGELOG "Unreleased", PRIVACY (widgets: what they show and
   where the snapshot and the command marker live).
 - No new features. Defects fixed with tests.
+- **Status (24 Dec 2026):** done. A physical session on an isolated QA
+  package ran on the OnePlus at the owner's request (Q13 PASS, widget
+  reliability, reminders, reboot, performance, landscape Journey); the
+  owner declined TalkBack and large-text settings and skipped Focus Guard
+  (NOT RUN), and U-1 needs physical audio (not authorized):
+  [PHASE_13H.md](PHASE_13H.md). One layout change, the owner's landscape
+  Journey decision (Option C), and one accessibility correction
+  (13H-A11Y-2).
+- **Independent review corrections F1–F5 (25 Dec 2026, same PR):** the
+  bedtime picker heading shortened to "Last night's bedtime" (13H-A11Y-1
+  partly closed: 2× landscape and 13H-A11Y-3 remain for the owner); the
+  emulator qualification completed and the verdicts corrected
+  ([PHASE_13H.md § 23](PHASE_13H.md#23-independent-review-corrections-f1f5-2425-december-2026)).
+  All mandatory interactive release criteria must be satisfied. Only
+  requirements explicitly eligible for owner acceptance as NOT RUN may
+  be deferred through that documented mechanism. Remaining mandatory
+  failures or incomplete qualification prevent interactive production
+  inclusion. Further physical checks are deferred by the owner.
+- **Final targeted corrections H1–H3 (27 Dec 2026, same PR):**
+  - an adaptive bedtime picker closes 13H-A11Y-1 and 13H-A11Y-3;
+  - the clock re-reads the time zone on every reading, which closes
+    13H-TZ-1 on Android 7.0/7.1;
+  - new owner decisions: 13H-A11Y-4 and 13H-REM-1;
+  - RR16 availability stays FAIL, and R-W6 and R-W11 go to Gate 13I
+    ([PHASE_13H.md § 24](PHASE_13H.md#24-final-targeted-corrections-h1h3-27-december-2026)).
+
+  The F5 inclusion wording above still applies. Production release is not
+  ready.
+- **Final targeted corrections H4, F6 and F7 (27–28 Dec 2026, same PR):**
+  - the shared adaptive picker on every time-entry screen closes
+    13H-A11Y-4; live picker configuration is an owner-accepted limitation;
+  - F6 (the `tzset` fallback) and F7 (the refresh's cost) are closed by
+    qualification, with no production clock change;
+  - H5 (13H-REM-1) is deferred to Gate 13I, and R-W6 and R-W11 are
+    carried there;
+  - new owner question: 13H-PICK-PORTRAIT (the compact picker in portrait
+    on 393 dp phones);
+  - RR16 availability stays FAIL
+    ([PHASE_13H.md § 25](PHASE_13H.md#25-final-targeted-corrections-h4-f6-and-f7-2728-december-2026)).
+
+  Gate 13I must also decide H5, R-W6 and R-W11. Production release is not
+  ready.
 
 ### 13I: v1.4.0 release qualification
 

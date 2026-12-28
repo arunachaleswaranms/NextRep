@@ -15,6 +15,7 @@ import 'package:nextrep/domain/backup/backup_validator.dart';
 import 'package:nextrep/domain/reflection/daily_reflection.dart';
 import 'package:nextrep/domain/reminder/reminder_preferences.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_service.dart';
+import 'package:nextrep/features/backup/data_backup_screen.dart';
 import 'package:nextrep/features/history/arc_history_screen.dart';
 import 'package:nextrep/features/insights/insights_screen.dart';
 import 'package:nextrep/features/summary/summary_screen.dart';
@@ -29,6 +30,12 @@ import '../test/support/ui.dart';
 /// picker), change the data, restore the backup, check every arc, the
 /// Journal, achievements, reminders and Insights, then delete Arc 1 and
 /// check Arc 2 is intact.
+///
+/// Refreshed in Phase 13H to the v1.4 UI (labels, navigation, 32
+/// achievements): Data & Backup is reached from History's Settings button
+/// and the Settings hub (Phase 13D; it was a History toolbar button), and
+/// deleting a completed Arc goes through the typed-DELETE screen (Phase
+/// 12F; it was a one-button dialog).
 ///
 /// `flutter test integration_test -d <device>`
 void main() {
@@ -107,8 +114,10 @@ void main() {
     expect(find.byType(TodayScreen), findsOneWidget);
 
     // 1–2. Export through the in-memory adapter; check what it holds.
+    // Phase 13H: History's Settings button → the hub's Data & Backup row.
     await openTab(tester, 'History');
-    await tap(tester, find.byTooltip('Data & Backup'));
+    await openFromSettings(tester, 'Data & Backup');
+    expect(find.byType(DataBackupScreen), findsOneWidget);
     await tap(tester, find.text('Export Backup'));
     await tap(tester, button('Choose Location'));
     expect(files.saved, hasLength(1));
@@ -166,11 +175,22 @@ void main() {
     final restoredArc2 = (await seeder.sessions.currentSession())!;
     expect(restoredArc2.id, greaterThan(arc2.id), reason: 'fresh ids');
     final arc2Rows = await snapshotOf(db, restoredArc2.id);
+    // Phase 13H: Delete Arc opens the typed-DELETE screen (Phase 12F); the
+    // Arc goes only once DELETE is typed and "Delete this Arc" is tapped.
     await tap(tester, find.byTooltip('Arc options'));
     await tap(tester, find.text('Delete Arc'));
-    await tap(tester, button('Delete Arc'));
+    expect(find.text('Delete this Arc?'), findsOneWidget);
+    final deleteWord = find.byKey(const ValueKey('delete-word'));
+    await tester.ensureVisible(deleteWord);
+    await tester.pumpAndSettle();
+    await tester.enterText(deleteWord, 'DELETE');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(button('Delete this Arc'));
+    await tester.pumpAndSettle();
+    await tap(tester, button('Delete this Arc'));
     expect(find.byType(ArcHistoryScreen), findsOneWidget);
     expect(find.text('COMPLETED'), findsNothing);
+    expect(await seeder.sessions.listSessions(), hasLength(1));
     expect(await snapshotOf(db, restoredArc2.id), arc2Rows);
     await openTab(tester, 'Today');
     expect(find.text('Day 1 of 92'), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:nextrep/app/app.dart';
 import 'package:nextrep/app/dependencies.dart';
 import 'package:nextrep/core/database/app_database.dart';
+import 'package:nextrep/domain/achievement/achievement_catalog.dart';
 import 'package:nextrep/features/habit_setup/habit_setup_screen.dart';
 import 'package:nextrep/features/summary/summary_screen.dart';
 import 'package:nextrep/features/today/today_screen.dart';
@@ -19,6 +20,13 @@ import '../test/support/ui.dart';
 /// Phase 4 on a real device with the system clock and a real SQLite file:
 /// a completed Arc 1, a reused Arc 2, a reflection that survives a
 /// relaunch, and Arc 1 still intact in Arc History.
+///
+/// Refreshed in Phase 13H to the v1.4 UI (labels, navigation, 32
+/// achievements): the Arc starts through Review → Continue → Confirm
+/// (Phase 13C's labels), and Arc 1's summary counts its unlocks out of the
+/// catalog's size (`AchievementCatalog.all`, 32 in v1.4). Arc 1 now earns
+/// nine of them (see `runFirstArc`); it earned six of 15 when this was
+/// written.
 ///
 /// `flutter test integration_test -d <device>`
 void main() {
@@ -95,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HabitSetupScreen), findsOneWidget);
     expect(find.text('Strength'), findsOneWidget);
-    await _confirmStart(tester);
+    await startFromSetup(tester);
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.text('Day 1 of 92'), findsOneWidget);
     expect(find.text('0 XP'), findsOneWidget);
@@ -140,7 +148,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SummaryScreen), findsOneWidget);
     expect(find.bySemanticsLabel('Total XP: 135'), findsOneWidget);
-    expect(find.bySemanticsLabel('Achievements: 6 / 15'), findsOneWidget);
+    // Phase 13H: nine unlocks of the v1.4 catalog (was 6 / 15); the stored
+    // rows for Arc 1 agree with what its summary shows.
+    // (A fresh TestApp: the seeder's connection closed at the relaunch.)
+    final reopened = TestApp(db, FakeClock(now));
+    final arc1 = (await reopened.sessions.latestCompletedSession())!;
+    final arc1Unlocks = await (db.select(
+      db.achievementUnlocks,
+    )..where((r) => r.sessionId.equals(arc1.id))).get();
+    expect(arc1Unlocks, hasLength(9));
+    expect(
+      find.bySemanticsLabel(
+        'Achievements: 9 / ${AchievementCatalog.all.length}',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Start New Arc'), findsNothing);
     await tapVisible(tester, find.text('View Journal'));
     expect(find.text('Showed up'), findsOneWidget);
@@ -151,26 +173,4 @@ void main() {
     await db.close();
     dir.deleteSync(recursive: true);
   });
-}
-
-/// Phase 12D: Habit Setup no longer starts the Arc. Review & Start →
-/// Continue to Start → the confirm button is the only way.
-Future<void> _confirmStart(
-  WidgetTester tester, {
-  String confirm = 'Confirm & Start Challenge',
-}) async {
-  for (final label in ['Review & Start', 'Continue to Start', confirm]) {
-    final finder = find.text(label);
-    if (finder.hitTestable().evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-    }
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
 }

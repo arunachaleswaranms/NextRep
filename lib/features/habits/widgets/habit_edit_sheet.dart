@@ -5,6 +5,7 @@ import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
 import '../../../domain/progress/habit_tracking_service.dart';
 import '../../../shared/help/help_topics.dart';
+import '../../../shared/widgets/clock_time_picker.dart';
 import '../../../shared/widgets/contextual_help.dart';
 import '../../../shared/formatting/habit_labels.dart';
 import '../../../shared/widgets/winter_focus_ring.dart';
@@ -67,10 +68,10 @@ class _HabitEditSheetState extends State<HabitEditSheet> {
 
   Future<void> _pickGoalTime() async {
     final current = NightTime.fromValue(_target);
-    final picked = await showTimePicker(
+    final picked = await showClockTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-      helpText: 'Goal: before',
+      heading: 'Goal: before',
     );
     if (picked == null || !mounted) return;
     final time = NightTime.tryClock(picked.hour, picked.minute);

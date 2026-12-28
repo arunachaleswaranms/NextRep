@@ -377,7 +377,13 @@ void main() {
 
       // Log last night's bedtime: 22:48, before the goal.
       await _tap(tester, sleep);
-      expect(find.text('When did you go to bed last night?'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TimePickerDialog),
+          matching: find.text("Last night's bedtime"),
+        ),
+        findsOneWidget,
+      );
       await _pickTime(tester, 22, 48);
       expect(
         inCard(
@@ -442,7 +448,7 @@ void main() {
         findsOneWidget,
       );
       // Explaining never logs anything or opens the picker.
-      expect(find.text('When did you go to bed last night?'), findsNothing);
+      expect(find.byType(TimePickerDialog), findsNothing);
       await _tap(tester, find.text('Got it'));
       expect(find.byType(AlertDialog), findsNothing);
       expect(await db.select(db.dailyHabitProgressEntries).get(), isEmpty);

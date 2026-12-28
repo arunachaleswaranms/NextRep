@@ -157,7 +157,13 @@ class MinimumDaySheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: WinterSpacing.sm),
-            Text('Today can be smaller.', style: text.headlineSmall),
+            // The sheet's title is its heading (Phase 13H, 13H-A11Y-2), as in the
+            // Pause, Resume, Active hours and Weekly Focus sheets.
+            Semantics(
+              header: true,
+              container: true,
+              child: Text('Today can be smaller.', style: text.headlineSmall),
+            ),
             const SizedBox(height: WinterSpacing.sm),
             Text(
               'Keep the chain alive with the essential version of your '

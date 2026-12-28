@@ -334,6 +334,19 @@ Not in any published release yet. If you add the Quick Hydration widget:
 - **Nothing is sent:** no network request, analytics or new permission
   comes with the widget.
 
+**What has been checked so far (Phase 13H, before any release):** on
+Android emulators (Android 7.0, 8.0, 12, 14 and 16) with a minified build:
+both widgets declare the home screen only; their files stay out of
+Android's device backup; NextRep's network traffic was zero; taps from
+the shell or another app were never delivered; and a tap never logged
+more than one glass, including after Force stop, data clearing and
+injected crashes. **On a OnePlus phone (OxygenOS 16), with a separate
+test copy of the app:** the lock screen's widget picker does not offer
+NextRep's widgets, nothing from NextRep appeared on the locked screen,
+the widgets lived only on the home screen, and the test copy used no
+network. Whether the "+1 glass" button ships in v1.4.0 is still the
+owner's decision (a version that only opens NextRep is the fallback).
+
 ## Permissions (Android release build)
 
 | Permission | Why |
