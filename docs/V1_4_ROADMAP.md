@@ -401,6 +401,10 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
+**Status: checkpoint 13I-A (28 December 2026), awaiting owner decisions.**
+The owner selected the "Open Water" fallback, so interactive logging isn't
+in v1.4.0. Nothing is implemented yet: see [PHASE_13I.md](PHASE_13I.md).
+
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze
   clean.
