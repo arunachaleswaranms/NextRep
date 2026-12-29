@@ -1,7 +1,7 @@
 // Audits a built NextRep APK's components and its home-screen widgets
-// (Phases 13E2 and 13E3): the exact component count, the exported
-// allowlist, the exact permissions, both widget providers and their infos,
-// and Quick Hydration's action receiver. Used by CI
+// (Phases 13E2, 13E3 and 13I-B): the exact components by name, the exported
+// allowlist, the exact permissions, the launcher activity's filter, and
+// both widget providers and their infos. Used by CI
 // (.github/workflows/flutter-ci.yml) and by
 // tool/release/prepare_android_release.sh; its rules are tested with
 // mutated aapt2 dumps in test/tool/android_component_audit_test.dart.
@@ -13,9 +13,35 @@
 import 'dart:io';
 
 /// Every activity, activity-alias, service, receiver and provider in the
-/// merged manifest: v1.3.0's 19, the Arc Progress widget's provider (13E2),
-/// and Quick Hydration's provider and action receiver (13E3).
-const expectedComponents = 22;
+/// merged manifest, by name: v1.3.0's 19 and the two widgets' providers
+/// (13E2, 13E3). The interactive widget's receiver, the 22nd in 13E3–13H,
+/// is gone (13I-B).
+const expectedComponentNames = {
+  'com.nextrep.nextrep.MainActivity',
+  'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver',
+  'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver',
+  'com.nextrep.nextrep.widget.ArcProgressWidgetProvider',
+  'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider',
+  'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider',
+  'androidx.startup.InitializationProvider',
+  'androidx.work.impl.background.systemalarm.SystemAlarmService',
+  'androidx.work.impl.background.systemjob.SystemJobService',
+  r'androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver',
+  r'androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy',
+  r'androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy',
+  r'androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy',
+  r'androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy',
+  'androidx.work.impl.background.systemalarm.RescheduleReceiver',
+  'androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver',
+  'androidx.work.impl.diagnostics.DiagnosticsReceiver',
+  'dev.fluttercommunity.plus.share.ShareFileProvider',
+  'dev.fluttercommunity.plus.share.SharePlusPendingIntent',
+  'androidx.room.MultiInstanceInvalidationService',
+  'androidx.profileinstaller.ProfileInstallReceiver',
+};
+
+/// How many there are: none may be declared twice.
+const expectedComponents = 21;
 
 /// The permissions the APK requests, exactly (unchanged since v1.3.0).
 const expectedPermissions = {
@@ -39,10 +65,16 @@ const exportedAllowlist = {
 };
 
 const widgetProvider = 'com.nextrep.nextrep.widget.ArcProgressWidgetProvider';
+
+/// The NextRep Water widget (read-only since Phase 13I-B); the class keeps
+/// its first name.
 const waterProvider = 'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider';
 
-/// Quick Hydration's "+1" receiver: not exported, no intent filter at all.
-const actionReceiver = 'com.nextrep.nextrep.widget.WidgetActionReceiver';
+const mainActivity = 'com.nextrep.nextrep.MainActivity';
+
+/// The interactive widget's "+1" receiver, removed in Phase 13I-B. An APK
+/// that declares it again, anywhere, fails.
+const removedReceiver = 'WidgetActionReceiver';
 
 /// The system broadcasts the Arc Progress provider listens to, exactly.
 const widgetActions = {
@@ -51,8 +83,8 @@ const widgetActions = {
   'android.intent.action.TIMEZONE_CHANGED',
 };
 
-/// Each widget provider and the broadcasts it listens to, exactly. Quick
-/// Hydration's re-renders on time changes and at midnight come through
+/// Each widget provider and the broadcasts it listens to, exactly. NextRep
+/// Water's re-renders on time changes and at midnight come through
 /// Arc Progress's provider (one alarm, no second time-change receiver).
 const widgetProviders = {
   widgetProvider: widgetActions,
@@ -173,6 +205,18 @@ List<String> auditManifest(XmlNode manifest) {
       '${all.map((c) => c.attr('name')).join(', ')}',
     );
   }
+  final names = [for (final c in all) c.attr('name') ?? '?'];
+  for (final extra in names.toSet().difference(expectedComponentNames)) {
+    findings.add('Unexpected component: $extra');
+  }
+  for (final missing in expectedComponentNames.difference(names.toSet())) {
+    findings.add('Expected component missing: $missing');
+  }
+  for (final name in names) {
+    if (name.endsWith('.$removedReceiver')) {
+      findings.add('The interactive widget receiver is back: $name');
+    }
+  }
   final exported = {
     for (final c in all)
       if (c.attr('exported') == 'true') c.attr('name') ?? '?',
@@ -250,20 +294,17 @@ List<String> auditManifest(XmlNode manifest) {
     }
   }
 
-  final receivers = [
-    for (final c in all)
-      if (c.attr('name') == actionReceiver) c,
-  ];
-  if (receivers.length != 1) {
-    findings.add('$actionReceiver is declared ${receivers.length} times');
-  } else {
-    final r = receivers.single;
-    _privateMainProcessReceiver(r, actionReceiver, findings);
-    if (r.descendants().any((n) => n.tag == 'intent-filter')) {
-      findings.add('$actionReceiver must have no intent filter');
-    }
-    if (r.children.any((n) => n.tag == 'meta-data')) {
-      findings.add('$actionReceiver declares meta-data');
+  // The launcher activity takes no other intent from outside: "Open Water"
+  // is NextRep's own explicit intent and needs no filter.
+  for (final c in all) {
+    if (c.attr('name') != mainActivity) continue;
+    final filters = c.descendants().where((n) => n.tag == 'intent-filter');
+    final actions = actionsOf(c);
+    if (filters.length != 1 ||
+        actions.length != 1 ||
+        !actions.contains('android.intent.action.MAIN') ||
+        c.descendants().any((n) => n.tag == 'data')) {
+      findings.add('$mainActivity filters on more than MAIN: $actions');
     }
   }
   return findings;
@@ -372,10 +413,7 @@ Future<void> main(List<String> args) async {
         'not exported, main process, home screen only, updatePeriodMillis 0, '
         'no configuration',
       )
-      ..writeln(
-        'Action receiver: $actionReceiver, not exported, main process, '
-        'no intent filter',
-      )
+      ..writeln('No $removedReceiver; $mainActivity filters on MAIN only')
       ..writeln('Component audit passed');
     return;
   }
