@@ -8,10 +8,9 @@ import 'core/errors/app_failure.dart';
 import 'core/errors/error_reporter.dart';
 import 'shared/widgets/release_error_panel.dart';
 
-/// The app's entry point, run once per engine (13E3, A2). [args] holds
-/// [headlessEntryArg] when a widget command started the engine with no
-/// activity ([NextRepRuntime]); otherwise MainActivity started it.
-Future<void> main(List<String> args) async {
+/// The app's entry point, run once per engine (13E3, A2). Only MainActivity
+/// starts an engine: nothing runs NextRep's Dart code without its UI.
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   FlutterError.onError = (details) {
@@ -36,9 +35,6 @@ Future<void> main(List<String> args) async {
     return true;
   };
 
-  final android = defaultTargetPlatform == TargetPlatform.android;
-  await NextRepRuntime(
-    android: android,
-    headless: android && args.contains(headlessEntryArg),
-  ).start();
+  await NextRepRuntime(android: defaultTargetPlatform == TargetPlatform.android)
+      .start();
 }

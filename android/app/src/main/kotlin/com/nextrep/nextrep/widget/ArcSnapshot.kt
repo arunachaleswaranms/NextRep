@@ -46,7 +46,7 @@ internal data class ArcSnapshot(
         val hasCounts get() = habitsDone != null && habitsTotal != null
     }
 
-    /** Kept for the Quick Hydration widget (13E3); the Arc widget never shows it. */
+    /** For the NextRep Water widget (13E3); the Arc widget never shows it. */
     data class Water(val value: Int, val target: Int, val unit: String, val reached: Boolean, val stamp: Long?)
 
     /** The entry for [today], by date, never by position; null → stale. */

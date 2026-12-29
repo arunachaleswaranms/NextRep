@@ -83,9 +83,8 @@ class WidgetFailureBoundaryTest {
     /** Waits for the queue, including the publish a release job enqueues. */
     private fun settle() = repeat(3) { jobs.submit { }.get(5, TimeUnit.SECONDS) }
 
-    /** The published snapshot as Dart built it (the coordinator's render token taken out). */
-    private fun snapshot(): String? =
-        if (files.snapshot.exists()) SnapshotFixture.untokenized(files.snapshot.readText()) else null
+    /** The published snapshot: Dart's JSON, exactly as built. */
+    private fun snapshot(): String? = if (files.snapshot.exists()) files.snapshot.readText() else null
 
     /** Dart's side of one invalidation: the answer, counted. */
     private class Answer {

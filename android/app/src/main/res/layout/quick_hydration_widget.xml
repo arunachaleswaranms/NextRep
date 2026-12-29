@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Quick Hydration widget (Phase 13E3, ANDROID_WIDGET_SPEC § 6.1):
+<!-- The NextRep Water widget (ANDROID_WIDGET_SPEC § 6.1):
      an information column that opens NextRep (the mark and "Water" with
      the date beside it, the status, the date below when it doesn't fit
-     beside, the bar) and, apart from it, the "+1 glass" button, at least
-     48 × 48 dp. Padding, rows and wording are fitted by WaterWidgetSizing;
+     beside, the bar) and, apart from it, the "Open Water" button, at
+     least 48 × 48 dp. Padding, rows and wording are fitted by WaterWidgetSizing;
      rows that don't fit are hidden, never clipped. The information views
      are read as one summary (the root's description); the button has its
      own label. -->

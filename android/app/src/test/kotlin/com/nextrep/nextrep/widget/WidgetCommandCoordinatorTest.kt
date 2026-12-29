@@ -72,9 +72,8 @@ class WidgetCommandCoordinatorTest {
         root.deleteRecursively()
     }
 
-    /** The published snapshot as Dart built it (the coordinator's render token taken out). */
-    private fun snapshot(): String? =
-        if (files.snapshot.exists()) SnapshotFixture.untokenized(files.snapshot.readText()) else null
+    /** The published snapshot: Dart's JSON, exactly as built. */
+    private fun snapshot(): String? = if (files.snapshot.exists()) files.snapshot.readText() else null
 
     @Test
     fun publishBuildsChecksWritesThenRenders() {
@@ -285,47 +284,95 @@ class WidgetCommandCoordinatorTest {
     }
 
     /**
-     * 13E3 (M4, M5): publish and invalidation jobs never create a marker,
-     * and an invalidation never deletes one. A publish job that finds a
-     * marker at its start deletes it only after publishing a snapshot
-     * built in that job, with a new render token.
+     * M4, M5, after Phase 13I-B: no job creates a marker, and an
+     * invalidation never deletes one. A publish job that finds one (left
+     * by a development build of the interactive widget) deletes it only
+     * after publishing a snapshot built from storage in that job.
      */
     @Test
-    fun onlyARecoveryPublishDeletesAMarkerAndItRotatesTheToken() {
+    fun onlyAPublicationFromStorageDeletesALeftoverMarker() {
         coordinator.attach(engine)
         coordinator.requestPublish("launch")
         coordinator.invalidate(1, "restore") { }
         coordinator.release(1, "restore")
         executor.runAll()
         assertFalse(files.marker.exists())
-        val before = SnapshotFixture.tokenOf(files.snapshot.readText())!!
         files.marker.writeText("{\"date\":\"2026-12-07\"}")
         coordinator.invalidate(2, "restart") { }
         executor.runAll()
         assertEquals("an invalidation leaves it", "{\"date\":\"2026-12-07\"}", files.marker.readText())
         coordinator.release(2, "restart")
         executor.runAll()
-        assertFalse("the release's publish recovered it", files.marker.exists())
-        val after = SnapshotFixture.tokenOf(files.snapshot.readText())!!
-        assertTrue("a new token", before != after)
+        assertFalse("the release's publish removed it", files.marker.exists())
         val deletion = trace.indexOf("P recovery: marker deleted")
-        assertTrue(deletion > trace.indexOfFirst { it.startsWith("P published") && it.endsWith("token new") })
+        assertTrue(deletion > trace.indexOfFirst { it.startsWith("P published") })
+        assertTrue("rendered without it afterwards", trace.lastIndexOf("render") > deletion)
+        assertEquals(day1, snapshot())
+    }
+
+    /** Whatever a leftover marker says, and however often a process starts: storage is only read, once per publish. */
+    @Test
+    fun aLeftoverMarkerOfAnyDateOrContentIsResolvedByOnePublicationAndNeverReplayed() {
+        val leftovers = listOf(
+            "{\"date\":\"2026-12-08\",\"jobId\":\"a1\",\"startedAt\":1765180812}",
+            "{\"date\":\"2025-01-01\",\"jobId\":\"a1\",\"startedAt\":1735689600}",
+            "{\"date\":\"2099-12-31\"}",
+            "",
+            "not json",
+        )
+        coordinator.attach(engine)
+        for (text in leftovers) {
+            files.dir.mkdirs()
+            files.marker.writeText(text)
+            File(files.dir, AtomicSnapshotStore.MARKER_TEMPORARY).writeText(text)
+            val builds = engine.builds
+            coordinator.requestPublish("launch")
+            executor.runAll()
+            assertEquals(text, builds + 1, engine.builds)
+            assertEquals(listOf(WidgetFiles.SNAPSHOT), files.dir.list()!!.toList())
+        }
+        assertFalse(ops.calls.any { it.startsWith("write") && it.contains(WidgetFiles.MARKER) })
     }
 
     @Test
-    fun anUnchangedRebuildKeepsTheTokenAndAChangedOneRotatesIt() {
+    fun aMarkerThatCannotBeDeletedStaysAndTheNextPublicationTriesAgain() {
+        coordinator.attach(engine)
+        files.dir.mkdirs()
+        files.marker.writeText("{}")
+        ops.failDelete = true
+        coordinator.requestPublish("launch")
+        executor.runAll()
+        assertTrue(files.marker.exists())
+        assertTrue(trace.contains("P recovery: marker not deleted (DELETE)"))
+        ops.failDelete = false
+        coordinator.requestPublish("resume")
+        executor.runAll()
+        assertFalse(files.marker.exists())
+    }
+
+    /** An interactive build's snapshot on disk: replaced as a whole, its token never carried on. */
+    @Test
+    fun aTokenizedSnapshotIsReplacedByOneWithoutAToken() {
+        files.dir.mkdirs()
+        files.snapshot.writeText(SnapshotFixture.json(renderToken = "AbCdEfGhIjKlMnOpQrSt-_"))
         coordinator.attach(engine)
         coordinator.requestPublish("launch")
         executor.runAll()
-        val first = SnapshotFixture.tokenOf(files.snapshot.readText())!!
-        coordinator.requestPublish("resume")
-        executor.runAll()
-        assertEquals("same session, date and Water version", first, SnapshotFixture.tokenOf(files.snapshot.readText()))
-        engine.answers += BuildResult.Built(day2)
-        coordinator.requestPublish("midnight")
-        executor.runAll()
-        val second = SnapshotFixture.tokenOf(files.snapshot.readText())!!
-        assertTrue("another generation date", first != second)
+        assertEquals(day1, snapshot())
+        assertNull(SnapshotFixture.valid(snapshot()!!).renderToken)
+    }
+
+    @Test
+    fun aBuilderThatSetsATokenOrBlockedIsRefused() {
+        coordinator.attach(engine)
+        engine.answers += BuildResult.Built(SnapshotFixture.json(renderToken = "AbCdEfGhIjKlMnOpQrSt-_"))
+        engine.answers += BuildResult.Built(SnapshotFixture.json(renderToken = "", blocked = "needsUpdate"))
+        repeat(2) {
+            coordinator.requestPublish("launch")
+            executor.runAll()
+        }
+        assertNull(snapshot())
+        assertEquals(2, trace.count { it == "P refused: token or blocked set by the builder" })
     }
 
     @Test
@@ -353,7 +400,7 @@ class WidgetCommandCoordinatorTest {
             assertTrue(built.await(5, TimeUnit.SECONDS))
             pool.submit { }.get(5, TimeUnit.SECONDS)
             pool.submit { }.get(5, TimeUnit.SECONDS)
-            assertEquals(day1, SnapshotFixture.untokenized(files.snapshot.readText()))
+            assertEquals(day1, files.snapshot.readText())
         } finally {
             pool.shutdownNow()
         }

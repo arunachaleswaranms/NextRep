@@ -19,6 +19,7 @@ import 'arc_refresh.dart';
 import 'arc_status.dart';
 import 'day_change.dart';
 import 'dependencies.dart';
+import 'open_water.dart';
 import 'router/app_router.dart';
 import 'theme/winter_theme.dart';
 import 'theme/winter_tokens.dart';
@@ -134,6 +135,7 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
       },
     );
     _taps = ref.read(reminderTapsProvider).listen(_openReminder);
+    _revealWater(ref.read(launchPayloadProvider), widget.initialLocation);
     _dayChange.start();
     _syncReminders();
     _syncFocusGuard();
@@ -199,21 +201,32 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     _widgets.requestPublish('midnight');
   }
 
-  /// A reminder was tapped while the app was running. Its destination is
-  /// resolved against the arcs as they are now, so a stale reminder never
-  /// opens a writable screen of an arc that has closed.
+  /// A reminder, a Focus Guard nudge or the widget's "Open Water" was
+  /// tapped while the app was running. Its destination is resolved against
+  /// the arcs as they are now, so a stale one never opens a writable screen
+  /// of an arc that has closed.
   Future<void> _openReminder(String? payload) async {
     try {
       final resolution = await ref
           .read(arcResolutionProvider.notifier)
           .reconcile();
       if (!mounted) return;
-      _router.go(AppRoutes.forReminder(payload, resolution));
+      final location = AppRoutes.forReminder(payload, resolution);
+      _router.go(location);
+      _revealWater(payload, location);
     } catch (error, stackTrace) {
       ErrorReporter.report(
         toAppFailure(error, stackTrace),
         context: 'reminders',
       );
+    }
+  }
+
+  /// "Open Water" that leads to Today brings its Water card into view, once.
+  /// Without an active arc it leads home, and nothing is left waiting.
+  void _revealWater(String? payload, String location) {
+    if (payload == openWaterTapPayload && location == AppRoutes.today) {
+      ref.read(waterRevealProvider).request();
     }
   }
 

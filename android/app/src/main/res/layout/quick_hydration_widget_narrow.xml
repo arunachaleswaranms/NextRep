@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Quick Hydration widget, stacked (about 2 × 1; ANDROID_WIDGET_SPEC
+<!-- The NextRep Water widget, stacked (about 2 × 1; ANDROID_WIDGET_SPEC
      § 6.1): the mark, "Water" and the count on the top row (the count on
      its own row when it doesn't fit beside); the date on its own row
      when it doesn't fit beside the button; then the date, the bar and the
-     "+1 glass" button (at least 48 × 48 dp). Fitted by WaterWidgetSizing;
+     "Open Water" button (at least 48 × 48 dp). Fitted by WaterWidgetSizing;
      rows that don't fit are hidden, never clipped. The information views
      are read as one summary (the root's description); the button has its
      own label. -->

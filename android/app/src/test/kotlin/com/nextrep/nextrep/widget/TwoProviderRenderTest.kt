@@ -4,8 +4,6 @@ import com.nextrep.nextrep.widget.SnapshotFixture.GENERATED
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -17,23 +15,20 @@ import kotlin.concurrent.thread
 
 /**
  * Both widgets through the process's one [SerialRenderer] (13E3, prompt
- * § 20, § 27): one lock across both providers and the "Logging…"
- * renders, one midnight alarm for both populations, and the "+1"
- * PendingIntent drawn or cancelled with each render.
+ * § 20, § 27): one lock across both providers, one midnight alarm for both
+ * populations, and "Open Water" offered or withdrawn with each render.
  */
 class TwoProviderRenderTest {
     private val root = Files.createTempDirectory("two-providers").toFile()
     private val files = WidgetFiles(root).also { it.dir.mkdirs() }
-    private val water = QuickHydrationState()
-    private val token = "AbCdEfGhIjKlMnOpQrSt-_"
 
     private inner class Host : RenderHost {
         @Volatile var arc = intArrayOf(1)
         @Volatile var waterBound = intArrayOf(41, 42)
         val shown = ConcurrentHashMap<Int, WaterWidgetContent>()
 
-        /** Live "+1" PendingIntents by instance, with the command each carries. */
-        val pressable = ConcurrentHashMap<Int, WidgetCommand>()
+        /** The instances whose current views offer "Open Water". */
+        val pressable: MutableSet<Int> = ConcurrentHashMap.newKeySet()
         val events: MutableList<String> = Collections.synchronizedList(mutableListOf())
         var alarm = false
 
@@ -60,21 +55,20 @@ class TwoProviderRenderTest {
 
         override fun waterIds() = waterBound.copyOf()
 
-        override fun waterInputs(): WaterInputs {
+        override fun waterContent(): WaterWidgetContent {
             val reader = WidgetFileReader(files)
-            val inputs = WaterInputs(reader.read(), reader.marker(), GENERATED, water.notice, water.loggingIds())
+            val content = QuickHydrationPresenter.present(reader.read(), reader.marker(), GENERATED)
             events += "${Thread.currentThread().name} water read"
             stallAfterWaterRead?.let {
                 stallAfterWaterRead = null
                 it()
             }
-            return inputs
+            return content
         }
 
         override fun deliverWater(id: Int, content: WaterWidgetContent) {
             shown[id] = content
-            val action = content.action
-            if (action != null) pressable[id] = action.command(id) else pressable.remove(id)
+            if (content.openWater) pressable += id else pressable -= id
             events += "${Thread.currentThread().name} water $id ${content.state}"
         }
     }
@@ -87,32 +81,16 @@ class TwoProviderRenderTest {
         root.deleteRecursively()
     }
 
-    private fun publish(value: Int = 3, renderToken: String = token) =
-        files.snapshot.writeText(SnapshotFixture.json(renderToken = renderToken, waterValue = value))
+    private fun publish(value: Int = 3) = files.snapshot.writeText(SnapshotFixture.json(waterValue = value))
 
     @Test
-    fun oneRenderCoversBothProvidersAndEachWaterInstanceGetsItsOwnCommand() {
+    fun oneRenderCoversBothProvidersAndEveryWaterInstance() {
         publish()
         serial.renderAll("publish")
         assertTrue(host.events.contains("arc 1 ACTIVE"))
-        assertEquals(41, host.pressable.getValue(41).widgetId)
-        assertEquals(42, host.pressable.getValue(42).widgetId)
-        assertEquals(token, host.pressable.getValue(41).renderToken)
+        assertEquals(setOf(41, 42), host.pressable)
+        assertEquals("one read for every instance", 1, host.events.count { it.endsWith("water read") })
         assertTrue(host.alarm)
-    }
-
-    @Test
-    fun loggingIsShownOnlyOnTheTappedInstanceAndWithdrawsItsButton() {
-        publish()
-        serial.renderAll("publish")
-        water.startLogging(41)
-        serial.renderOne(41, "logging")
-        assertEquals(WaterWidgetState.LOGGING, host.shown.getValue(41).state)
-        assertNull(host.pressable[41])
-        assertEquals(WaterWidgetState.ACTIVE, host.shown.getValue(42).state)
-        water.stopLogging(41)
-        serial.renderAll("C")
-        assertNotNull(host.pressable[41])
     }
 
     @Test
@@ -120,7 +98,7 @@ class TwoProviderRenderTest {
         publish()
         serial.renderAll("publish")
         files.marker.writeText("{}")
-        serial.renderAll("C marker")
+        serial.renderAll("marker")
         assertTrue(host.pressable.isEmpty())
         assertTrue(host.shown.values.all { it.state == WaterWidgetState.UNCERTAIN })
         assertTrue(host.events.contains("arc 1 UNCERTAIN"))
@@ -140,7 +118,7 @@ class TwoProviderRenderTest {
         assertTrue(stalled.await(5, TimeUnit.SECONDS))
         // …the job writes the marker and renders (it waits for the lock).
         files.marker.writeText("{}")
-        val job = thread(name = "job") { serial.renderAll("C marker") }
+        val job = thread(name = "job") { serial.renderAll("marker") }
         Thread.sleep(100)
         assertFalse("the job's render waits for the stalled one", host.events.any { it.startsWith("job water read") })
         resume.countDown()
@@ -151,17 +129,6 @@ class TwoProviderRenderTest {
         val lastMain = host.events.indexOfLast { it.startsWith("main water") }
         val firstJob = host.events.indexOfFirst { it.startsWith("job water") }
         assertTrue(lastMain < firstJob)
-    }
-
-    @Test
-    fun aRotatedTokenReplacesEveryInstancesCommand() {
-        publish()
-        serial.renderAll("publish")
-        val rotated = "ZyXwVuTsRqPoNmLkJiHgF_"
-        publish(value = 4, renderToken = rotated)
-        serial.renderAll("publish")
-        assertEquals(rotated, host.pressable.getValue(41).renderToken)
-        assertEquals(4, host.pressable.getValue(42).value)
     }
 
     @Test
@@ -205,6 +172,6 @@ class TwoProviderRenderTest {
         }
         val outcome = SerialRenderer(failing).renderAll("publish")
         assertEquals(RenderOutcome(3, 2, 1, "deliver IllegalStateException"), outcome)
-        assertNotNull(host.pressable[42])
+        assertTrue(42 in host.pressable)
     }
 }

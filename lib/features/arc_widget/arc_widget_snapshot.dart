@@ -34,9 +34,9 @@ import '../../domain/winter_arc/winter_arc_session.dart';
 ///   (an arc in setup), `active`, `completed` or `ended` (the latest
 ///   finished arc), or `none`.
 /// * `sessionId`: the home arc's id; null for `none` and `setup`.
-/// * `renderToken`: always null here. A token exists only with the
-///   interactive Quick Hydration widget (Phase 13E3), which generates it in
-///   the native coordinator, never in Dart.
+/// * `renderToken`: always null. Only development builds of the interactive
+///   Quick Hydration widget (Phase 13E3, removed in 13I-B) set one; format
+///   1 keeps the field.
 /// * `days`: empty for `none` and `setup` (there are no Arc dates); else
 ///   exactly [horizonDays] entries, [generatedOn] first, one per
 ///   consecutive date. Later entries are display-only and come from data

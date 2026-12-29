@@ -14,27 +14,25 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import com.nextrep.nextrep.MainActivity
+import com.nextrep.nextrep.OpenWater
 import com.nextrep.nextrep.R
 import kotlin.math.roundToInt
 
 /**
- * Builds the Quick Hydration `RemoteViews` and its "+1 glass"
- * PendingIntent (Phase 13E3, ANDROID_WIDGET_SPEC § 6.1, § 6.5, H1, H3).
- * Called only by the process's one [SerialRenderer], under its lock.
+ * Builds the NextRep Water `RemoteViews` (ANDROID_WIDGET_SPEC § 6; the
+ * Quick Hydration widget, read-only since Phase 13I-B). Called only by the
+ * process's one [SerialRenderer], under its lock.
  *
  * Read only (M6): it never writes, renames or deletes the snapshot or the
- * marker. It manages one platform object per instance: the "+1"
- * PendingIntent, an explicit broadcast to [WidgetActionReceiver] with a
- * fixed action, request code = the instance id, `FLAG_IMMUTABLE |
- * FLAG_CANCEL_CURRENT`. Every render that draws "+1" replaces the
- * instance's previous PendingIntent (the old one is cancelled: a held
- * copy is CANCELED); every render that hides "+1" cancels it, and so does
- * the instance's removal. Another instance's PendingIntent is never
- * touched (its request code differs).
+ * marker. Its two taps open NextRep's own activity and carry no data: the
+ * widget opens it the way its launcher icon does, and "Open Water" opens
+ * Today at the Water card ([OpenWater]). Neither is a broadcast, and
+ * neither logs.
  */
 internal object QuickHydrationViews {
-    /** The one action "+1" sends. Fixed; never derived from input. */
-    const val ACTION_LOG_GLASS = "com.nextrep.nextrep.widget.action.LOG_GLASS"
+    /** Apart from the whole widget's and Arc Progress's (0); the action differs too. */
+    private const val OPEN_WATER_REQUEST_CODE = 1
 
     private const val DEFAULT_WIDTH_DP = 110
     private const val DEFAULT_HEIGHT_DP = 50
@@ -69,49 +67,27 @@ internal object QuickHydrationViews {
                 )
             }
         }
-        val action = content.action?.takeIf { fits.values.any { it.showButton } }
-        // The previous "+1" of this instance is cancelled either way: a
-        // render that draws it replaces it, one that doesn't removes it.
-        val press = if (action != null) pendingIntent(context, action.command(id)) else null
-        if (press == null) cancel(context, id)
         val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            RemoteViews(fits.mapValues { (_, fit) -> build(context, content, fit, press) })
+            RemoteViews(fits.mapValues { (_, fit) -> build(context, content, fit) })
         } else {
-            build(context, content, fits.values.single(), press)
+            build(context, content, fits.values.single())
         }
         manager.updateAppWidget(id, views)
     }
 
-    /** Cancels instance [id]'s "+1", if there is one (H3, M8). */
-    fun cancel(context: Context, id: Int) {
-        PendingIntent.getBroadcast(
-            context,
-            id,
-            baseIntent(context),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
-        )?.cancel()
-    }
-
-    /** The "+1" of one render on one instance: explicit, immutable, replacing the instance's previous one. */
-    fun pendingIntent(context: Context, command: WidgetCommand): PendingIntent = PendingIntent.getBroadcast(
+    /**
+     * "Open Water": an explicit MainActivity intent with [OpenWater.ACTION],
+     * no data URI and no extras. The same for every instance and render, so
+     * a held copy can only ever open Today at Water. Immutable.
+     */
+    fun openWater(context: Context): PendingIntent = PendingIntent.getActivity(
         context,
-        command.widgetId,
-        baseIntent(context).putExtras(extras(command)),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
+        OPEN_WATER_REQUEST_CODE,
+        Intent(context, MainActivity::class.java)
+            .setAction(OpenWater.ACTION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-
-    private fun baseIntent(context: Context): Intent =
-        Intent(context, WidgetActionReceiver::class.java).setAction(ACTION_LOG_GLASS)
-
-    /** Exactly the six approved extras, in their exact types (H1). */
-    fun extras(command: WidgetCommand) = Bundle().apply {
-        putInt(WidgetCommand.EXTRA_WIDGET_ID, command.widgetId)
-        putLong(WidgetCommand.EXTRA_SESSION_ID, command.sessionId)
-        putString(WidgetCommand.EXTRA_DATE, command.date.toString())
-        putInt(WidgetCommand.EXTRA_VALUE, command.value)
-        putLong(WidgetCommand.EXTRA_STAMP, command.stamp)
-        putString(WidgetCommand.EXTRA_TOKEN, command.renderToken)
-    }
 
     /**
      * The sizes to fit: on API 31+ every size the launcher may use; on
@@ -135,7 +111,7 @@ internal object QuickHydrationViews {
         return listOf(SizeF(width.toFloat(), height.toFloat()))
     }
 
-    private fun build(context: Context, content: WaterWidgetContent, fit: WaterFit, press: PendingIntent?): RemoteViews {
+    private fun build(context: Context, content: WaterWidgetContent, fit: WaterFit): RemoteViews {
         val narrow = fit.layout == WaterLayout.NARROW
         val views = RemoteViews(
             context.packageName,
@@ -187,18 +163,16 @@ internal object QuickHydrationViews {
             views.setViewVisibility(R.id.water_bar, hidden)
         }
 
-        val action = content.action
-        val showButton = fit.showButton && press != null && action != null
-        if (showButton) {
+        if (fit.showButton) {
             views.setTextViewTextSize(R.id.water_button, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.buttonSp))
-            views.setContentDescription(R.id.water_button, action!!.description)
-            views.setOnClickPendingIntent(R.id.water_button, press!!)
+            views.setContentDescription(R.id.water_button, QuickHydrationPresenter.SPOKEN_BUTTON)
+            views.setOnClickPendingIntent(R.id.water_button, openWater(context))
             views.setViewVisibility(R.id.water_button, View.VISIBLE)
         } else {
             views.setViewVisibility(R.id.water_button, View.GONE)
         }
         if (narrow) {
-            val bottomEmpty = !showButton && !(fit.dateInline && date.isNotEmpty())
+            val bottomEmpty = !fit.showButton && !(fit.dateInline && date.isNotEmpty())
             views.setViewVisibility(R.id.water_bottom, if (bottomEmpty) View.GONE else View.VISIBLE)
         }
 

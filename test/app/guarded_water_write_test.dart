@@ -3,14 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/app_restart.dart';
 import 'package:nextrep/app/arc_refresh.dart';
 import 'package:nextrep/app/dependencies.dart';
-import 'package:nextrep/app/runtime.dart';
 import 'package:nextrep/core/errors/app_failure.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
 import 'package:nextrep/domain/reminder/hydration_planner.dart';
-import 'package:nextrep/features/arc_widget/quick_hydration_command.dart';
 
 import '../support/fakes.dart';
+import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 
 /// Phase 13E3: the engine's command bridge (`runCommand`, `afterCommand`)

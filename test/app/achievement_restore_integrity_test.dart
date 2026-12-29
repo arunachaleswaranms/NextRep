@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/app_restart.dart';
 import 'package:nextrep/app/dependencies.dart';
-import 'package:nextrep/app/runtime.dart';
 import 'package:nextrep/core/errors/app_failure.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/data/drift_achievement_repository.dart';
@@ -22,11 +21,11 @@ import 'package:nextrep/domain/reminder/hydration_planner.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_session.dart';
 import 'package:nextrep/features/achievements/achievements_controller.dart';
 import 'package:nextrep/features/arc_widget/arc_widget_platform.dart';
-import 'package:nextrep/features/arc_widget/quick_hydration_command.dart';
 import 'package:nextrep/features/backup/backup_controller.dart';
 import 'package:nextrep/features/celebration/celebration_queue.dart';
 
 import '../support/fakes.dart';
+import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 import '../support/review_db.dart' show at, endArc;
 

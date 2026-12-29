@@ -7,15 +7,6 @@ import java.time.LocalDate
  * (lib/features/arc_widget/arc_widget_snapshot.dart). No real data.
  */
 internal object SnapshotFixture {
-    private val TOKEN_FIELD = Regex("\"renderToken\":\"[A-Za-z0-9_-]{22}\"")
-
-    /** A published file with its render token (13E3) put back to null: Dart's JSON exactly as built. */
-    fun untokenized(text: String): String = text.replace(TOKEN_FIELD, "\"renderToken\":null")
-
-    /** The render token a published file carries, or null. */
-    fun tokenOf(text: String): String? =
-        TOKEN_FIELD.find(text)?.value?.substringAfter(":")?.trim('"')
-
     val GENERATED: LocalDate = LocalDate.of(2026, 12, 8)
 
     data class DaySpec(

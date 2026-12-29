@@ -13,7 +13,11 @@ internal class WidgetFiles(noBackupDir: File) {
     val dir = File(noBackupDir, DIRECTORY)
     val snapshot = File(dir, SNAPSHOT)
 
-    /** The interactive widget's command marker (13E3 writes it; 13E2 only reads it). */
+    /**
+     * The interactive widget's command marker. Only its development builds
+     * wrote one; this build never does, and still honours one that an
+     * upgrade left behind (Phase 13I-B).
+     */
     val marker = File(dir, MARKER)
 
     companion object {

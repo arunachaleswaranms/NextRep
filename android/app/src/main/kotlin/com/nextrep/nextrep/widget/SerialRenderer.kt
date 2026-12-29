@@ -18,29 +18,14 @@ internal interface RenderHost {
 
     fun cancelMidnight()
 
-    /** Quick Hydration's bound instances (13E3). None by default (13E2 hosts). */
+    /** NextRep Water's bound instances (13E3). None by default (13E2 hosts). */
     fun waterIds(): IntArray = IntArray(0)
 
-    /** One read of the files, the notice and the logging instances, for one render. Read only (M6). */
-    fun waterInputs(): WaterInputs = error("no Quick Hydration")
+    /** Reads the snapshot and the marker, and presents today's Water. Read only (M6). */
+    fun waterContent(): WaterWidgetContent = error("no NextRep Water")
 
-    /**
-     * Builds the views for Quick Hydration instance [id] and hands them to
-     * `AppWidgetManager`; creates its "+1" PendingIntent when [content]
-     * offers it, and cancels it when not (H3, M8).
-     */
+    /** Builds the views for NextRep Water instance [id] and hands them to `AppWidgetManager`. */
     fun deliverWater(id: Int, content: WaterWidgetContent) = Unit
-}
-
-/** Everything a Quick Hydration render reads, read once per render. */
-internal data class WaterInputs(
-    val read: SnapshotRead,
-    val marker: MarkerState,
-    val today: java.time.LocalDate,
-    val notice: WaterNotice?,
-    val logging: Set<Int>,
-) {
-    fun contentFor(id: Int) = QuickHydrationPresenter.present(read, marker, today, notice, id in logging)
 }
 
 /** How one render went. [failed] counts instances whose delivery threw; [error] is a stage and an exception class, never content. */
@@ -57,7 +42,7 @@ internal data class RenderOutcome(val instances: Int, val delivered: Int, val fa
 
 /**
  * The one render path of the process (Phase 13E2 review, F2), for both
- * providers (13E3): Arc Progress and Quick Hydration render under the
+ * providers (13E3): Arc Progress and NextRep Water render under the
  * same lock, from the same read of the files, and share one midnight
  * alarm, scheduled while an instance of either is bound.
  *
@@ -109,18 +94,18 @@ internal class SerialRenderer(private val host: RenderHost, private val trace: (
             }
             var outcome = RenderOutcome(0, 0, 0)
             if (arc.isNotEmpty()) outcome += deliver(arc, host.content(), reason)
-            if (water.isNotEmpty()) outcome += deliverWater(water, host.waterInputs(), reason)
+            if (water.isNotEmpty()) outcome += deliverWater(water, host.waterContent(), reason)
             alarm(reason)
             outcome
         }
     }
 
-    /** One instance (a resize, or "Logging…" on the tapped one); ignored unless it is bound. */
+    /** One instance (a resize); ignored unless it is bound. */
     fun renderOne(appWidgetId: Int, reason: String): RenderOutcome = synchronized(lock) {
         guarded(reason) {
             val outcome = when (appWidgetId) {
                 in host.boundIds() -> deliver(intArrayOf(appWidgetId), host.content(), reason)
-                in host.waterIds() -> deliverWater(intArrayOf(appWidgetId), host.waterInputs(), reason)
+                in host.waterIds() -> deliverWater(intArrayOf(appWidgetId), host.waterContent(), reason)
                 else -> return@guarded RenderOutcome(0, 0, 0)
             }
             alarm(reason)
@@ -139,36 +124,25 @@ internal class SerialRenderer(private val host: RenderHost, private val trace: (
         }
     }
 
-    private fun deliver(ids: IntArray, content: ArcWidgetContent, reason: String): RenderOutcome {
-        var failed = 0
-        var error: String? = null
-        for (id in ids) {
-            try {
-                host.deliver(id, content)
-            } catch (e: RuntimeException) {
-                failed++
-                error = "deliver ${e.javaClass.simpleName}"
-            }
-        }
-        trace("render $reason: ${content.state} to ${ids.size - failed} of ${ids.size}")
-        return RenderOutcome(ids.size, ids.size - failed, failed, error)
-    }
+    private fun deliver(ids: IntArray, content: ArcWidgetContent, reason: String): RenderOutcome =
+        each(ids, "render $reason: ${content.state}") { host.deliver(it, content) }
 
-    private fun deliverWater(ids: IntArray, inputs: WaterInputs, reason: String): RenderOutcome {
+    private fun deliverWater(ids: IntArray, content: WaterWidgetContent, reason: String): RenderOutcome =
+        each(ids, "water render $reason: ${content.state}") { host.deliverWater(it, content) }
+
+    /** Delivers to each of [ids]; one that throws doesn't stop the others. */
+    private inline fun each(ids: IntArray, what: String, deliver: (Int) -> Unit): RenderOutcome {
         var failed = 0
         var error: String? = null
-        val states = mutableListOf<WaterWidgetState>()
         for (id in ids) {
             try {
-                val content = inputs.contentFor(id)
-                states += content.state
-                host.deliverWater(id, content)
+                deliver(id)
             } catch (e: RuntimeException) {
                 failed++
                 error = "deliver ${e.javaClass.simpleName}"
             }
         }
-        trace("water render $reason: ${states.distinct().joinToString("/")} to ${ids.size - failed} of ${ids.size}")
+        trace("$what to ${ids.size - failed} of ${ids.size}")
         return RenderOutcome(ids.size, ids.size - failed, failed, error)
     }
 
