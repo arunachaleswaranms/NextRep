@@ -104,7 +104,8 @@ final class ReminderChanges {
   /// Pending ids no longer in the plan.
   final List<int> cancel;
 
-  /// Reminders to (re)schedule; scheduling an id replaces what it held.
+  /// Reminders to (re)schedule, before anything is cancelled; scheduling an
+  /// id replaces what it held.
   final List<PlannedReminder> schedule;
 }
 
@@ -119,7 +120,7 @@ final class ReminderChanges {
 /// the preferences or the arc change.
 ///
 /// The plan is always complete (daily, reflection and hydration together),
-/// because the scheduler replaces every pending reminder with it.
+/// because the scheduler makes the pending reminders exactly it.
 abstract final class ReminderPlanner {
   /// How many days ahead daily and reflection reminders are planned.
   /// Opening the app at least once in that window keeps them going; after

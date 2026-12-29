@@ -14,7 +14,8 @@ abstract interface class ReminderScheduler {
   /// turns a reminder on.
   Future<bool> requestPermission();
 
-  /// Replaces every pending reminder with [reminders].
+  /// Makes the pending reminders exactly [reminders]. New and changed ones
+  /// are scheduled before any obsolete one is cancelled.
   Future<void> schedule(List<PlannedReminder> reminders);
 
   /// Cancels every pending reminder.
