@@ -21,8 +21,9 @@ import '../support/pause_support.dart';
 /// at s (v + 1, s), and Today decrements at s: the stored pair is again
 /// exactly (v, s). The Dart command's own guard is the version (value and
 /// stamp), so it would accept T's extras again: the replay is refused only
-/// by the coordinator's token check (S3), before any marker. The JVM half,
-/// over the same sequence, is `W35SameSecondAbaTest`.
+/// by the coordinator's token check (S3), before any marker. That check, and
+/// its JVM half of this test, left with the interactive widget in Phase
+/// 13I-B. The guard's own behaviour is shared, so it stays tested here.
 void main() {
   late TestApp app;
   late ProviderContainer container;

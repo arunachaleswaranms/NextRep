@@ -129,6 +129,7 @@ internal object QuickHydrationViews {
         val v = (fit.style.paddingV * density).roundToInt()
         views.setViewPadding(R.id.water_root, h, v, h, v)
         views.setViewVisibility(R.id.water_mark, if (fit.style.showMark) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.water_label, if (fit.style.showLabel) View.VISIBLE else View.GONE)
         views.setTextViewTextSize(R.id.water_label, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.labelSp))
 
         // The status: beside "Water" (narrow, when it fits) or on its own row.
@@ -144,7 +145,7 @@ internal object QuickHydrationViews {
         views.setViewVisibility(R.id.water_status, if (inline) View.GONE else View.VISIBLE)
 
         // The date: in its slot (beside "Water", or beside the button), or on its own row.
-        val date = fit.date ?: ""
+        val date = fit.date.takeUnless { fit.dateInStatus } ?: ""
         views.setTextViewText(R.id.water_date, if (fit.dateInline) date else "")
         views.setTextViewTextSize(R.id.water_date, TypedValue.COMPLEX_UNIT_DIP, textDp(fit.style.dateSp))
         views.setViewVisibility(R.id.water_date, if (fit.dateInline && date.isNotEmpty()) View.VISIBLE else View.GONE)

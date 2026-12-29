@@ -206,6 +206,8 @@ internal data class WaterStyle(
     val showMark: Boolean,
     /** The bar is allowed (it is drawn only where it has room). */
     val showBar: Boolean,
+    /** "Water" is written; without it the mark stands for it ([WaterWidgetSizing.SMALLEST_MARK] only). */
+    val showLabel: Boolean = true,
 )
 
 /**
@@ -237,6 +239,8 @@ internal data class WaterFit(
     val actionWithheld: Boolean,
     /** Every essential (label, status, date) is shown in full. False only in the last resort. */
     val complete: Boolean,
+    /** One row only: the date ends [status] ("3 / 8 · 8 Dec") and has no place of its own. */
+    val dateInStatus: Boolean = false,
 )
 
 /**
@@ -270,6 +274,10 @@ internal object WaterWidgetSizing {
         WaterStyle(13f, 12f, 12f, 13f, 8f, 4f, showMark = false, showBar = false),
     )
 
+    /** Tried without the button, only when no other style shows every essential. */
+    val SMALLEST = WaterStyle(12f, 12f, 12f, 12f, 8f, 4f, showMark = false, showBar = false)
+    val SMALLEST_MARK = SMALLEST.copy(showMark = true, showLabel = false)
+
     fun buttonWidth(m: TextMetrics, sp: Float): Float =
         max(BUTTON_MIN_DP, m.width(QuickHydrationPresenter.BUTTON, sp, true) * SLACK + 2 * BUTTON_PADDING_H_DP)
 
@@ -277,18 +285,19 @@ internal object WaterWidgetSizing {
         if (content.openWater) {
             place(content, widthDp, heightDp, m, button = true)?.let { return it }
         }
-        place(content, widthDp, heightDp, m, button = false)?.let {
-            return it.copy(actionWithheld = content.openWater)
-        }
+        val withheld = place(content, widthDp, heightDp, m, button = false) ?: smallest(content, widthDp, heightDp, m)
+        withheld?.let { return it.copy(actionWithheld = content.openWater) }
         // Last resort: the most compact style, the shortest wording, the
-        // status ellipsized, never blank.
+        // status ellipsized, never blank. A date only if it fits whole.
+        val style = SMALLEST
+        val beside = widthDp - 2 * style.paddingH - labelWidth(m, style) - GAP_DP
         return WaterFit(
             layout = WaterLayout.WIDE,
-            style = STYLES.last(),
+            style = style,
             status = content.status.last(),
             statusLines = MAX_STATUS_LINES,
             statusInline = false,
-            date = content.dateShort,
+            date = content.dateShort?.takeIf { m.width(it, style.dateSp, false) * SLACK <= beside },
             dateInline = true,
             showBar = false,
             showButton = false,
@@ -297,8 +306,42 @@ internal object WaterWidgetSizing {
         )
     }
 
-    private fun place(content: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics, button: Boolean): WaterFit? {
-        for (style in STYLES) {
+    /**
+     * No ordinary style fits (2 × 1 at the largest text): 12 sp throughout,
+     * then the count without its extra words, then the mark in place of
+     * "Water". The count and the whole date stay (13I-B: "29 Dec" wrapped
+     * and read "29"). TalkBack still reads everything.
+     */
+    private fun smallest(content: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics): WaterFit? {
+        fun at(c: WaterWidgetContent, style: WaterStyle) = place(c, widthDp, heightDp, m, button = false, styles = listOf(style))
+        at(content, SMALLEST)?.let { return it }
+        if (content.value == null || content.target == null) return null
+        val count = content.copy(status = listOf("${content.value}\u00A0/\u00A0${content.target}"))
+        return at(count, SMALLEST) ?: at(count, SMALLEST_MARK) ?: oneRow(count, widthDp, heightDp, m)
+    }
+
+    /** Too low for two rows (a landscape 2 × 1 at the largest text): "Water", the count and the date on one. */
+    private fun oneRow(c: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics): WaterFit? {
+        val style = SMALLEST
+        val date = c.dateShort ?: return null
+        val status = "${c.status.single()} · ${date.replace(' ', '\u00A0')}"
+        val used = labelWidth(m, style) + GAP_DP + m.width(status, style.statusSp, false) * SLACK
+        if (used > widthDp - 2 * style.paddingH || m.lineHeight(style.labelSp) > heightDp - 2 * style.paddingV) return null
+        return WaterFit(
+            WaterLayout.NARROW, style, status, statusLines = 1, statusInline = true, date = date, dateInline = true,
+            showBar = false, showButton = false, actionWithheld = false, complete = true, dateInStatus = true,
+        )
+    }
+
+    private fun place(
+        content: WaterWidgetContent,
+        widthDp: Float,
+        heightDp: Float,
+        m: TextMetrics,
+        button: Boolean,
+        styles: List<WaterStyle> = STYLES,
+    ): WaterFit? {
+        for (style in styles) {
             for (layout in WaterLayout.values()) {
                 val fit = when (layout) {
                     WaterLayout.WIDE -> wide(content, style, widthDp, heightDp, m, button)
@@ -314,7 +357,8 @@ internal object WaterWidgetSizing {
         listOfNotNull(content.date, content.dateShort).distinct().ifEmpty { listOf(null) }
 
     private fun labelWidth(m: TextMetrics, style: WaterStyle) =
-        m.width(QuickHydrationPresenter.LABEL, style.labelSp, true) * SLACK + (if (style.showMark) MARK_DP else 0f)
+        (if (style.showLabel) m.width(QuickHydrationPresenter.LABEL, style.labelSp, true) * SLACK else 0f) +
+            (if (style.showMark) MARK_DP else 0f)
 
     /** A TextView of [lines] lines at [sp], with its font padding. */
     private fun height(m: TextMetrics, sp: Float, lines: Int) = m.lineHeight(sp) + (lines - 1) * m.lineStep(sp)

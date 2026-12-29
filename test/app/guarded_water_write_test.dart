@@ -12,9 +12,10 @@ import '../support/fakes.dart';
 import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 
-/// Phase 13E3: the engine's command bridge (`runCommand`, `afterCommand`)
-/// over the app's real providers, and the relaunch of the UI on a shared
-/// engine (A2).
+/// Phase 13E3, kept in 13I-B: a second, guarded Water write beside Today's
+/// over the app's real providers. The interactive widget that made it is
+/// gone; the test-only driver (`test/support/guarded_glass.dart`) stands in,
+/// so the shared transaction's guarantees keep their tests.
 void main() {
   late TestApp app;
   late ProviderContainer container;

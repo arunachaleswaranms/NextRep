@@ -319,6 +319,66 @@ class WaterWidgetSizingTest {
         assertTrue(WaterWidgetSizing.fit(content(), 346f, 95f, RobotoMetrics(2f)).showButton)
     }
 
+    /**
+     * The smallest cell at the largest text (found on API 31 in 13I-B: the
+     * date wrapped out of sight, and "29 Dec" read "29"). Water, the count
+     * and the whole date are there.
+     */
+    @Test
+    fun theSmallestCellAtTheLargestTextKeepsTheWholeDate() {
+        for (m in listOf(RobotoMetrics(2f), RobotoMetrics.nonLinear2x())) {
+            val fit = WaterWidgetSizing.fit(content(), 142f, 81f, m)
+            assertTrue(fit.complete && fit.actionWithheld)
+            assertFalse(fit.showButton)
+            assertTrue(fit.date in listOf("8 Dec", "Tue 8 Dec"))
+        }
+        assertEquals(WaterWidgetSizing.SMALLEST, WaterWidgetSizing.fit(content(), 142f, 81f, RobotoMetrics(2f)).style)
+        // Every count and every state of a counted day, at every size and scale.
+        val states = listOf(content(), minimumDay(), minimumDay(3, 3), content(SnapshotFixture.json(waterValue = 8)))
+        val counts = states + listOf(12 to 12, 10 to 12, 20 to 20).map { (v, t) ->
+            content().copy(status = listOf("$v\u00A0/\u00A0$t glasses"), value = v, target = t)
+        }
+        for (c in counts) for ((w, h) in sizes) for (scale in scales) {
+            val fit = WaterWidgetSizing.fit(c, w, h, RobotoMetrics(scale))
+            assertTrue("${c.status} $w×$h @$scale", fit.complete && fit.date != null && fit.status.startsWith("${c.value}\u00A0/\u00A0${c.target}"))
+        }
+        // Too low for two rows: one, with the date after the count.
+        val low = WaterWidgetSizing.fit(content(), 294f, 60f, RobotoMetrics(2f))
+        assertTrue(low.dateInStatus && low.statusInline)
+        assertEquals("3\u00A0/\u00A08 · 8\u00A0Dec", low.status)
+        // The mark stands for "Water" only where the word has no room.
+        val mark = WaterWidgetSizing.fit(counts.last(), 142f, 81f, RobotoMetrics(2f))
+        assertEquals(WaterWidgetSizing.SMALLEST_MARK, mark.style)
+    }
+
+    /** Whatever the state, size and scale: a date is drawn whole or not at all, the last resort included. */
+    @Test
+    fun aDateIsNeverDrawnInPart() {
+        val states = listOf(content()) + listOf(
+            QuickHydrationPresenter.WATER_OFF, QuickHydrationPresenter.UNCERTAIN, "8\u00A0/\u00A08 · Goal\u00A0reached",
+        ).map { WaterWidgetContent(WaterWidgetState.WATER_OFF, listOf(it), it, "Tue 29 Dec", "29 Dec", "Tue 29 Dec") }
+        var hidden = 0
+        for (c in states) for ((w, h) in sizes + (110f to 40f)) for (scale in scales) {
+            val m = RobotoMetrics(scale)
+            val fit = WaterWidgetSizing.fit(c, w, h, m)
+            val date = fit.date
+            if (date == null) { hidden++; continue }
+            if (fit.dateInStatus) {
+                assertTrue(m.width("Water", 12f, true) + 8f + m.width(fit.status, 12f, false) <= w - 16f)
+                continue
+            }
+            val inner = w - 2 * fit.style.paddingH - if (fit.showButton) WaterWidgetSizing.buttonWidth(m, fit.style.buttonSp) + 8f else 0f
+            val beside = if (fit.layout == WaterLayout.WIDE && fit.dateInline) {
+                (if (fit.style.showLabel) m.width("Water", fit.style.labelSp, true) else 0f) + 8f + if (fit.style.showMark) WaterWidgetSizing.MARK_DP else 0f
+            } else {
+                0f
+            }
+            val room = (if (fit.dateInline) inner else w - 2 * fit.style.paddingH) - beside
+            assertTrue("${c.status} $w×$h @$scale: $date", m.width(date, fit.style.dateSp, false) <= room)
+        }
+        assertTrue("the last resort was reached", hidden > 0)
+    }
+
     /** The measured table the qualification reports (prompt § 8): where "Open Water" is offered, by size and scale. */
     @Test
     fun printsTheMeasuredFitTable() {
