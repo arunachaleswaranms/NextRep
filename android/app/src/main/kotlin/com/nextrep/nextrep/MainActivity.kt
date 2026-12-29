@@ -17,12 +17,15 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // "Open Water" on the widget (Phase 13I-B): noted before the engine
-        // hears of this activity. The action is then cleared, so nothing
-        // reads this intent as a tap again.
+        // hears of this activity. The intent is then a plain launch, so
+        // nothing reads it as a tap again, and Flutter doesn't take a route
+        // from an extra or a URI another app added.
         val launch: Intent? = intent
-        if (launch != null && OpenWater.launchedBy(launch.action, launch.flags, recreated = savedInstanceState != null)) {
-            NextRepEngine.openWaterLaunched()
-            intent = Intent(launch).setAction(Intent.ACTION_MAIN)
+        if (launch != null && launch.action == OpenWater.ACTION) {
+            if (OpenWater.launchedBy(launch.action, launch.flags, recreated = savedInstanceState != null)) {
+                NextRepEngine.openWaterLaunched()
+            }
+            intent = OpenWater.plainLaunch(launch)
         }
         super.onCreate(savedInstanceState)
     }
@@ -78,7 +81,7 @@ class MainActivity : FlutterActivity() {
     // while NextRep is running. A tap that launches the activity is picked
     // up by Flutter at startup instead.
     override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
+        super.onNewIntent(if (intent.action == OpenWater.ACTION) OpenWater.plainLaunch(intent) else intent)
         if (FocusGuardNotifier.isNudgeTap(intent)) focusGuard?.nudgeTapped()
         if (OpenWater.newIntentIs(intent.action, intent.flags)) NextRepEngine.openWaterTapped()
     }

@@ -9,8 +9,9 @@ import android.content.Intent
  *
  * MainActivity is exported (it is the launcher activity), so any app can
  * send this action to it, with any extras. The action's presence is all
- * that is read: extras, data and the caller are ignored, and the most a
- * forged one can do is what the user can do by opening NextRep.
+ * that is read: extras, data and the caller are dropped ([plainLaunch]),
+ * and the most a forged one can do is what the user can do by opening
+ * NextRep.
  *
  * One request, one navigation. It is held in memory only and [take] hands
  * it out once. A tap is counted when the activity is first created for it
@@ -38,5 +39,13 @@ internal class OpenWater {
         /** Whether an intent is a tap, and not that intent replayed from Recents. */
         fun newIntentIs(action: String?, flags: Int): Boolean =
             action == ACTION && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
+        /**
+         * What the rest of NextRep sees instead of an Open Water intent: a
+         * new intent with only its target and flags. Flutter would
+         * otherwise open the page named by a `route` extra or a data URI.
+         */
+        fun plainLaunch(intent: Intent): Intent =
+            Intent(Intent.ACTION_MAIN).setComponent(intent.component).setFlags(intent.flags)
     }
 }

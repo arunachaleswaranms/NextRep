@@ -74,4 +74,22 @@ class OpenWaterTest {
         val create = code.getValue("MainActivity.kt").substringAfter("override fun onCreate(").substringBefore("\n    }")
         assertTrue(create.indexOf("openWaterLaunched()") in 0 until create.indexOf("super.onCreate("))
     }
+
+    /**
+     * Another app can add Flutter's `route` extra or a URI to the action.
+     * Neither reaches Flutter, at launch or while running (found on a
+     * device in 13I-B: a cold start opened "That page isn't available").
+     */
+    @Test
+    fun flutterNeverSeesTheOriginalIntent() {
+        val main = File("src/main/kotlin/com/nextrep/nextrep/MainActivity.kt").readText()
+        val create = main.substringAfter("override fun onCreate(").substringBefore("\n    }")
+        val replaced = create.indexOf("intent = OpenWater.plainLaunch(launch)")
+        assertTrue(replaced in 0 until create.indexOf("super.onCreate("))
+        assertTrue("super.onNewIntent(if (intent.action == OpenWater.ACTION) OpenWater.plainLaunch(intent) else intent)" in main)
+        val plain = File("src/main/kotlin/com/nextrep/nextrep/OpenWater.kt").readText()
+            .substringAfter("fun plainLaunch(").substringBefore("\n    }")
+        assertTrue("Intent(Intent.ACTION_MAIN).setComponent(intent.component).setFlags(intent.flags)" in plain)
+        assertFalse("copies the original intent", "Intent(intent)" in plain)
+    }
 }
