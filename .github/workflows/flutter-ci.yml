@@ -233,10 +233,11 @@ jobs:
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
 
-      - name: Phase 13I-B tests (Open Water navigation and reveal, nothing written, the interactive widget excluded, reminders scheduled before obsolete ones are cancelled, Minimum Day copy)
+      - name: Phase 13I-B tests (Open Water navigation and reveal, unsaved input kept, nothing written, the interactive widget excluded, reminders scheduled before obsolete ones are cancelled, Minimum Day copy)
         run: >-
           flutter test
           test/features/phase13i_open_water_test.dart
+          test/features/phase13i_draft_protection_test.dart
           test/app/app_routes_test.dart
           test/app/interactive_widget_exclusion_test.dart
           test/data/reminder_schedule_first_test.dart
