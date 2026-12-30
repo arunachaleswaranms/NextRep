@@ -1,6 +1,9 @@
 # Phase 13I: H5, R-W6 and R-W11 decision records
 
-**Status: investigated, for owner decision.** Nothing here is implemented.
+**Status: decided on 28 December 2026.** R-W6 is corrected
+([PHASE_13I_QUALIFICATION.md § 4](PHASE_13I_QUALIFICATION.md#4-r-w6-reminders-survive-an-interruption));
+H5 and R-W11 are accepted limitations. Below is the 13I-A investigation as
+reviewed, when nothing was implemented.
 Configuration assessed: Arc Progress plus "Open Water", no logging from a
 widget. Emulators only, synthetic data. Raw records:
 `~/nextrep-qualification/13i/04-reminder-risk-investigation/`.

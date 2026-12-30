@@ -4,7 +4,9 @@
 
 Not in any release. The version is still `1.3.0+4`; v1.4.0 is not
 published, signed or release-qualified. Built in Phases 13B–13G and
-integration-hardened in Phase 13H ([docs/PHASE_13H.md](docs/PHASE_13H.md)).
+integration-hardened in Phase 13H ([docs/PHASE_13H.md](docs/PHASE_13H.md)),
+with release preparation in Phase 13I ([docs/PHASE_13I.md](docs/PHASE_13I.md)).
+Draft notes: [docs/releases/v1.4.0.md](docs/releases/v1.4.0.md).
 
 Schema **v8** · backup format **5** (reads 1, 2, 3, 4 and 5)
 
@@ -21,10 +23,9 @@ might go back."
   (format 5).
 - **Arc Progress widget** (Android, home screen only): the Arc day, its
   progress and today's habit count, always dated. Read-only.
-- **Quick Hydration widget** (Android, home screen only): today's Water
-  count and a "+1 glass" button that logs one glass, only for the day, Arc
-  and count shown; anything uncertain is refused rather than counted
-  twice.
+- **NextRep Water widget** (Android, home screen only): today's Water
+  count and an "Open Water" button that opens Today at the Water card. It
+  is read-only: Water is logged in the app.
 - **Settings hub and contextual help**: one place for Reminders, the
   Hydration Coach, Sound & Feedback, Focus Guard, Data & Backup and About,
   with "About …" help sheets on the screens that need explaining, and a
@@ -38,11 +39,25 @@ might go back."
   header sits beside the path instead of above it, so the path keeps the
   full height. Smaller landscape screens keep the stacked layout with a
   smaller header. Portrait is unchanged.
+- Today's Minimum Day card now says "A Minimum Day still counts as a full
+  day." (Phase 13I).
 
 ### Fixed
 
 - The Minimum Day, custom habit, achievement and share sheets announce
   their titles as headings to screen readers (Phase 13H).
+- **Reminders** (Phase 13I): if Android stopped NextRep while it was
+  re-planning reminders, none could be left until it was opened again.
+  NextRep now schedules the new ones before it removes the old ones.
+
+### Known limits
+
+- After you change time zones, open NextRep once so your reminders move to
+  the new local time.
+- Force-stopping NextRep may interrupt reminders and widget updates. Open
+  NextRep again to restore normal operation.
+- If Android stops NextRep in the middle of re-planning reminders, a few
+  may repeat, be missing or be out of date until NextRep is next opened.
 
 ## 1.3.0 — 2026
 

@@ -8,6 +8,12 @@ widget plus the "Open Water" fallback, with no logging from a widget.
 changes no verdict. The "13H verdict" column is copied from it. A row that
 is **not applicable** didn't pass; its subject isn't in the release.
 
+**After 13I-B.** The assumption below holds: no interactive path is in the
+final build ([PHASE_13I_QUALIFICATION.md § 3](PHASE_13I_QUALIFICATION.md#3-the-interactive-widget-is-gone)),
+so the 65 interactive rows stay not applicable. The counts are the 13I-A
+ones and weren't lowered: which rows the 13I-B runs satisfy is for the
+independent verification, and phone and signed-build rows are still owed.
+
 ## Counts
 
 | 13H verdict | Rows | Applicable | In part | Decided | Not applicable | Still blocks release |

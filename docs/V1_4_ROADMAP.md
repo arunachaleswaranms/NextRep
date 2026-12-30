@@ -401,9 +401,11 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-A (28 December 2026), awaiting owner decisions.**
-The owner selected the "Open Water" fallback, so interactive logging isn't
-in v1.4.0. Nothing is implemented yet: see [PHASE_13I.md](PHASE_13I.md).
+**Status: checkpoint 13I-B (29 December 2026), for independent
+verification.** The read-only "Open Water" widget is implemented and the
+interactive one removed; reminders are scheduled before obsolete ones are
+cancelled; H5 and R-W11 are accepted as documented limitations. Version,
+signing and publication haven't started: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze
@@ -413,8 +415,8 @@ in v1.4.0. Nothing is implemented yet: see [PHASE_13I.md](PHASE_13I.md).
   `65b70cd096d1bbf2c0f50ee02f4b55974625cc4cdbead739225f0675afc8f0ba`;
   package `com.nextrep.nextrep`.
 - Exact permission audit: **the same 7 permissions**. Component audit:
-  the 19 v1.3.0 components **plus exactly** the widget components
-  approved at Gate 13E1, each with its exported flag.
+  the 19 v1.3.0 components **plus exactly** the two widget providers
+  (OW-2): 21, 4 exported.
 - Interactive logging is in the candidate only if every Q criterion is
   PASS at its release stage with no open security, data-integrity or
   privacy item; otherwise the candidate carries the "Open Water"

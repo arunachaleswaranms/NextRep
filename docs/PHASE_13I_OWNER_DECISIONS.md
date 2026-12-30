@@ -1,13 +1,45 @@
 # Phase 13I: owner decision register
 
-**How to use this.** Reply with the id and your choice, for example
-"13G-COPY: approve; G13G-1: A". Anything you don't mention stays pending.
-A merge was never recorded as an individual approval, and nothing below is
-marked approved on your behalf. Wording is copied from the source at
-`cf379c3`.
+**Status: answered.** The owner decided every row below in the checkpoint
+13I-B brief (28 December 2026), § 0. §§ 1 to 9 are the register as it was
+put to the owner at 13I-A, kept unchanged as the record of what each
+approval covers. Wording there is copied from `cf379c3`.
 
-"Blocks release?" separates what a governing document requires from what
-only needs your answer on record.
+## 0. Owner decisions, 28 December 2026
+
+| ID | Decision | What it means |
+|---|---|---|
+| OW-1 | **Approved** | Open Water replaces interactive logging |
+| OW-2 | **Approved** | 21 components, 4 exported, 7 permissions |
+| OW-3 | **Approved** | picker name "NextRep Water" |
+| OW-4 | **Approved** | "Today's Water at a glance. Open Water takes you to it in NextRep." |
+| OW-5 | **Approved** | the button shows with today's count, goal reached included, and goes to Today's Water card |
+| OW-6 | **Approved** | the shared engine stays |
+| OW-7 | **Approved** | old markers are still honoured; none is ever created |
+| R-W6 | **Correction approved**: schedule first, then cancel what is obsolete | subject to F1's safeguards ([PHASE_13I_QUALIFICATION.md § 4](PHASE_13I_QUALIFICATION.md#4-r-w6-reminders-survive-an-interruption)) |
+| H5 | **OWNER ACCEPTED DOCUMENTED LIMITATION** | not technically fixed; release note required |
+| R-W11 | **Accepted** as an Android platform limitation | logging half not applicable; wording corrected (F4) |
+| 13G-COPY | **Approved** | ships as written |
+| G13G-1 | **Option A** | the current week's Review offers a focus |
+| I1 | **Approved** | suggestion from the last complete week only |
+| I2 | **Approved** | "(off)" follows the displayed date |
+| I3 | **Approved** | Save only when changed; Clear only when a focus exists |
+| I4 | **Approved** | current week offers the choice; past, paused and completed weeks are read-only |
+| I5 | **Approved** | one compact Today line |
+| I6 | **Approved** | FOCUS chip, spoken "this week's focus" |
+| I7 | **Approved** | private drag handle |
+| I8 | **Approved** | set-back-date message says only what the evidence shows |
+| C13 | **Approved** | core-screen wording |
+| M10 | **Approved** | motion and celebrations. It doesn't turn the unrun phone motion check into PASS |
+| D12 | **Approved** | Settings, help, Focus Guard and permission wording |
+| RC-43 | **Confirmed** | closes the Gate 13H row only. Gate 13I needs its own independent review |
+| B1–B9, C-G1–C-G12, D-G1–D-G13 | **Confirmed** | accepted with their phases |
+| E11 | decided earlier | fallback, Option B |
+| MD-COPY | **Option B** | the line is now "A Minimum Day still counts as a full day." |
+| J6, J7 | **Stay deferred** | not in v1.4.0 |
+| RC-47 | **OWNER CONFIRMED: two secure backups of the permanent signing key** | the owner's statement. The backups weren't inspected |
+| PHYS | **Deferred** | no phone check is authorized or waived. Which clause governs is still open ([PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3)) |
+| Gate P | separate | publication isn't authorized |
 
 ## 1. Summary
 

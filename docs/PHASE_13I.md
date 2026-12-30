@@ -1,9 +1,19 @@
 # Phase 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-A, for independent review and owner decisions.**
-Investigation and proposals only. No production code, version, signing,
-phone, tag or release has been touched. Phase 13I is **not ready to
-merge**.
+**Status: checkpoint 13I-B, for independent verification.** Open Water, the
+reminder correction (R-W6) and the approved wording are implemented and
+qualified on emulators:
+[PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). The version,
+signing, phone, tags and releases are untouched. Phase 13I is **not ready
+to merge or release**.
+
+| Checkpoint | State |
+|---|---|
+| 13I-A, preflight and proposals | accepted; the owner's answers are in [PHASE_13I_OWNER_DECISIONS.md](PHASE_13I_OWNER_DECISIONS.md) § 0 |
+| 13I-B, implementation and pre-signing qualification | this one: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md) |
+| 13I-C | not started, not authorized |
+
+The rest of this page is the 13I-A record, kept as it was reviewed.
 
 | Part of checkpoint 13I-A | Where |
 |---|---|
@@ -97,4 +107,4 @@ wasn't uploaded. All 13H evidence is untouched.
 | 5 | Copy and earlier gates: 13G-COPY, G13G-1, I1–I8, C13, M10, D12, RC-43 | approve or confirm |
 | 6 | PHYS: which phone checks to run, and which clause governs the rest | the short session of the plan, then decide the rest |
 
-Checkpoint 13I-B doesn't start until these are answered.
+Answered on 28 December 2026 (the "PHYS" clause question is still open).

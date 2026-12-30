@@ -1,0 +1,78 @@
+# Phase 13I-B: changed files and test reconciliation
+
+Companion to [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md).
+Baseline: the 13I-A head `30b5863`, whose code equals `main` `cf379c3`.
+
+## 1. Production files
+
+Class: **N** new navigation, **R** removal of the interactive path, **W**
+R-W6, **C** copy, **D** comment or documentation in code only.
+
+| File | Class | What changed |
+|---|---|---|
+| `AndroidManifest.xml` | R | `WidgetActionReceiver` removed |
+| `OpenWater.kt` | N | new: recognizes the action, one request, taken once |
+| `MainActivity.kt` | N | notes an Open Water launch or new intent, then drops its extras and URI before Flutter can read a route from them |
+| `NextRepEngine.kt` | N, R | hands the request to Dart; the headless start is gone |
+| `widget/WidgetActionReceiver.kt`, `widget/WidgetCommands.kt` | R | deleted |
+| `widget/WidgetCommandCoordinator.kt`, `widget/WidgetJobs.kt`, `widget/WidgetChannel.kt` | R | command jobs, tokens, marker writes and their waits removed; publish, invalidate, hold and render unchanged |
+| `widget/QuickHydrationWidgetProvider.kt`, `QuickHydrationViews.kt`, `QuickHydrationContent.kt` | N, R | Open Water button and wording; "+1" and its states removed |
+| the same `QuickHydrationContent.kt`, `QuickHydrationViews.kt`; `quick_hydration_widget_preview.xml` | N | found in this qualification: the smallest cells at 2× text keep the whole date and count; the preview fits Android 12's picker |
+| `widget/SerialRenderer.kt`, `StrictJson.kt`, `AtomicSnapshotStore.kt` | R | command-only rendering, encoding and marker writing removed |
+| `widget/ArcProgressRenderer.kt`, `ArcSnapshot.kt`, `ConfigurationRerender.kt`, `MidnightAlarm.kt`, `WidgetFiles.kt` | R, D | references to the removed path; Arc Progress renders as before |
+| `res/…/quick_hydration_widget*.xml`, `water_widget_button.xml`, `widget_colors.xml`, `widget_strings.xml` | N, C | button label, picker name and description |
+| `lib/main.dart`, `lib/app/runtime.dart`, `lib/data/android_arc_widget.dart` | N, R | headless branch and command bridge removed; asks for a waiting Open Water |
+| `lib/app/open_water.dart` | N | new: the one-shot reveal request |
+| `lib/app/app.dart`, `lib/app/router/app_router.dart` | N | Open Water takes the route a tapped reminder takes |
+| `lib/features/today/today_screen.dart` | N | scrolls the Water card into view once everything above it has loaded |
+| `lib/features/arc_widget/quick_hydration_command.dart` | R | removed from the app; kept as a test-only driver, `test/support/guarded_glass.dart` |
+| `lib/features/arc_widget/arc_widget_snapshot.dart`, `lib/core/database/app_database.dart` | D | comments |
+| `lib/data/local_notification_scheduler.dart` | W | schedule first, then cancel what is obsolete |
+| `lib/domain/reminder/reminder_plan.dart`, `reminder_scheduler.dart` | D | documentation of the new order |
+| `lib/features/today/widgets/minimum_day.dart` | C | the Minimum Day line |
+
+**Not changed (F2):** `habit_tracking_service.dart`,
+`progress_repository.dart`, `drift_progress_repository.dart`,
+`commit_stage.dart`, `app_failure.dart`, `schema_gate.dart`. The
+render-version guard and the commit stages stay, unreachable from outside
+Dart, with their tests. No schema, migration, backup, XP, Undo or
+dependency change.
+
+**Tooling and CI:** `android_component_audit.dart`,
+`prepare_android_release.sh`, `flutter-ci.yml`: 21 components by name, the
+old receiver refused, and a search of dex and `libapp.so`.
+
+## 2. Flutter tests: 3,940 to 4,007
+
+Compared by file and test name against the CI log of `30b5863`.
+
+| File | Before | Now | Status | Why |
+|---|---|---|---|---|
+| `app/command_reply_quiescence_test.dart` | 3 | 0 | removed | the engine's reply to a widget command; no such command exists |
+| `app/widget_command_bridge_test.dart` → `app/guarded_water_write_test.dart` | 19 | 19 | renamed, assertions kept | the shared guarded write, driven by the test-only driver |
+| `app/arc_widget_boundary_test.dart` | 15 | 15 | 3 modified | "+1", token and marker-writer source checks became "none exists" checks |
+| `app/app_routes_test.dart` | 31 | 32 | 1 added | Open Water's route in every Arc state |
+| `tool/android_component_audit_test.dart` | 20 | 21 | 10 replaced by 11 | the 13H build must now fail the audit; new mutations for a returned receiver, unexpected names and a new intent filter |
+| `app/interactive_widget_exclusion_test.dart` | — | 4 | new | no interactive source left |
+| `data/reminder_schedule_first_test.dart` | — | 43 | new | R-W6 |
+| `features/phase13i_open_water_test.dart` | — | 18 | new | navigation, one reveal, no write |
+| `features/phase13i_minimum_day_copy_test.dart` | — | 3 | new | the exact sentence, default and 2× text |
+| Six files that used the command (`w35_v1_same_second_aba`, `reminder_epoch_serialization`, `achievement_restore_integrity`, `achievement_epoch_celebration`, `clock_fallback_policy`, `phase13h_integration`) | same | same | import changed | they call the test-only driver; same names, same assertions |
+
+3,940 − 3 + 1 + 1 + 4 + 43 + 18 + 3 = **4,007**. The other files have the
+same tests. No shared tracking, Undo, migration, backup, clock or restore
+assertion was removed or weakened.
+
+## 3. JVM tests: 300 to 257
+
+| File | Before | Now | Status | Why |
+|---|---|---|---|---|
+| `CommandJobTest`, `CommandWaitsTest`, `W35SameSecondAbaTest` | 35, 8, 1 | 0 | removed | the command job, its waits and token replay |
+| `EngineQuiescenceTest` → `EngineLifetimeTest` | 10 | 2 | replaced | the headless start and its quiescence are gone; what stays is tested: one engine, only an activity creates it, never destroyed |
+| `QuickHydrationWidgetTest` | 24 | 25 | modified, 2 added | Open Water's label, sizing and refusal to show; a date is drawn whole or not at all |
+| `RobotoMetrics` (helper) | — | — | corrected | a no-break space is as wide as a space |
+| `TwoProviderRenderTest` | 8 | 6 | modified | two command-render cases removed |
+| `WidgetCommandCoordinatorTest` | 15 | 18 | modified | command cases replaced by leftover markers, old tokens and publishing |
+| `OpenWaterTest` | — | 7 | new | recognition, one request, re-creation, Recents, Flutter never sees the original intent |
+
+300 − 44 − 8 + 1 − 2 + 3 + 7 = **257**.

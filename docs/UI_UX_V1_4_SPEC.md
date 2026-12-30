@@ -698,7 +698,7 @@ updating them in the same phase.
 | E17 | "Starting begins the count today…" | `habit_setup/setup_labels.dart:175-177` | **C (consent)** | keep | `setup_control_flow_test.dart:922` |
 | E18 | "Earlier days won't count against you. The season ends…" | `habit_setup/setup_labels.dart:183-186` | **C (consent)** | keep | `setup_control_flow_test.dart:718` |
 | E19 | "Tap to log it for today's check-in" + bedtime dialog | `today/widgets/time_before_tile.dart:171-177`, `:216-233` | C (hint) + B (the dialog is already contextual) | keep | `phase10a_flow_test.dart:349`, `:385`, `:429`, `:456` |
-| E20 | "Having a rough day? Keep your streaks alive with a Minimum Day." | `today/widgets/minimum_day.dart:29-34` | C (entry point) | keep | eight files (§ 5.5) |
+| E20 | "Having a rough day? A Minimum Day still counts as a full day." (13I-B, owner choice MD-COPY option B; before: "Keep your streaks alive with a Minimum Day.") | `today/widgets/minimum_day.dart:29-34` | C (entry point) | reworded | eight files (§ 5.5) |
 | E21 | "Today can be smaller." / "…Consistency beats intensity on hard days." | `today/widgets/minimum_day.dart:158-164` | K | keep | `phase2_flow_test.dart:218` |
 | E22 | "Your progress so far is kept… not Perfect Days…" | `today/widgets/minimum_day.dart:191-197` | **C (consent)** | keep | — |
 | E23 | "Keep moving, even if today is smaller." "Consistency beats intensity." | `today/widgets/minimum_day.dart:80-90` | A (2nd sentence, repeat of E21) | remove the repeat | `phase2_flow_test.dart:232` |

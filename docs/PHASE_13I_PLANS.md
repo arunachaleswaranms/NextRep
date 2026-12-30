@@ -1,6 +1,8 @@
 # Phase 13I: release and physical qualification plans
 
-**Status: PROPOSED.** Neither plan is authorized. Nothing here has
+**Status: PROPOSED.** Steps B to E are done in checkpoint 13I-B
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). Steps F onward
+and every phone check still need their own authorization. Nothing here has
 touched the owner's phone, the signing key or a release.
 
 ## 1. Release qualification plan
@@ -96,3 +98,74 @@ text is recorded, and screenshots are cropped to NextRep.
 P-04 and P-15, about 55 minutes. They cover what is new in v1.4.0 and what
 emulators can't show. P-16 follows separately, once a signed candidate has
 passed step K.
+
+### 2.1 What each check needs (13I-B)
+
+Every row is **NOT RUN** for the Open Water build. The Phase 13H phone
+session tested the interactive build, and its results stay recorded
+against that build only.
+
+"QA package" is a separate app with its own name, signer and synthetic
+data. "Candidate" says whether the row waits for the signed build.
+
+| ID | Clause that requires it | Acceptance of NOT RUN | Candidate? | QA package enough? | Why, and safety |
+|---|---|---|---|---|---|
+| P-01 | spec § 9.1, § 9.3 RO1; 13E2 § 34.1 | owner, § 3 below | no | yes | placement doesn't depend on the signer |
+| P-02 | spec § 6.10, § 9.3 RO1, T7 | owner, § 3 | no | yes | new in v1.4.0 |
+| P-03 | spec § 9.1, § 9.3 RO5 | owner, § 3 | no | yes | privacy: see § 3 for why this is the one to run |
+| P-04 | RO9, U-2 | widgets: owner, § 3; app: no clause | no | yes | restore TalkBack afterwards |
+| P-05 | U-1 | no clause; precedent for v1.3.0 only | no | yes | media sound |
+| P-06 | RC-36 | no clause | no | yes | four display settings, each restored |
+| P-07 | RC-37 | no clause | no | yes, for behaviour | Usage Access is granted per package, so the real app's own grant isn't tested |
+| P-08 | J1–J5 (not mandatory), Q15 in part | Q15 part: owner, § 3 | no | yes | battery mode of the QA package only |
+| P-09 | RO8 | owner, § 3 | no | yes | one reboot; the owner's other apps restart too |
+| P-10 | none mandatory | not needed | no | yes, minified | synthetic data |
+| P-11 | RO8 / Q15 | owner, § 3 | no | yes | none |
+| P-12 | M10 | not needed | no | yes | the owner's M10 approval doesn't make this PASS |
+| P-13 | 13H-12I-05, U-4 | no clause | no | yes | media volume restored |
+| P-14 | none mandatory | not needed | no | yes | vibration setting restored |
+| P-15 | RC-31 | no clause | **yes** for the release row; a QA run is information only | no | reads no personal data |
+| P-16 | RC-27 to RC-30, WF-A12 | no clause | **yes** | **no: it is the real package** | changes the owner's data from schema 7 to 8, one way |
+
+## 3. Which clause governs the phone checks (F3)
+
+Nothing is decided here, and no wording was changed to make a check
+optional.
+
+| Clause | What it says | Date |
+|---|---|---|
+| ANDROID_WIDGET_SPEC § 9.1 | Q13's OxygenOS lock-screen check is **required before interactive logging ships**. "Every other physical item (RO1 and RO5 on OxygenOS, Q5, Q8 and Q15 on the phone, …, TalkBack, …) needs either that run or the owner's explicit acceptance of NOT RUN at Gate 13I" | 13E1 review |
+| § 9.3 verdict | a physical item still NOT RUN at 13I is listed as NOT RUN, "and the owner either authorizes it or explicitly accepts it at Gate 13I" | 13E1 |
+| § 9.4 | applies to **interactive** logging only. "Open Water" is qualified by § 9.3 plus T7 (§ 6.10) | 13E1 |
+| PHASE_13E2 § 34.1, item 4 | "every outstanding requirement is retained … Still NOT RUN and **still required before a release carries the widget**": placement, resize, launcher, lock screen and hub, force-stop, reboot, TalkBack, device transfer | owner decision, 9 December 2026 |
+| V1_4_ROADMAP 13I | physical results are "reported as run or NOT RUN, never inferred"; the signed in-place upgrade needs explicit owner authorization | 13A, updated |
+| RELEASE_CHECKLIST | phone rows are listed unticked, with no rule for leaving one unticked | 13E2, 13E3 |
+
+Each check falls in one of these groups:
+
+| Group | Checks |
+|---|---|
+| A. Emulator evidence is enough by the clause | RO2, RO3, RO4, RO6, RO7, T7 |
+| B. Phone run, or explicit acceptance of NOT RUN | RO1, RO5, RO8, RO9 on OxygenOS: P-01 to P-04, P-09, P-11 |
+| C. Phone run with no acceptance clause | P-05, P-06, P-07, P-13, P-15: leaving one unrun would be a recorded deviation |
+| D. Needs the signed candidate | P-15, P-16 |
+| E. Needs the real package | P-16 |
+| F. Not mandatory | P-08 except Q15's part, P-10, P-12, P-14 |
+| G. No longer applicable | Q5, Q8 and the interactive half of Q13 and Q15 |
+
+**The conflict.** § 9.1 and § 9.3 allow the owner to accept NOT RUN. § 34.1
+is later, is an owner decision, and says "still required before a release".
+
+**Recommended interpretation.** Read them together: § 34.1 says nobody may
+treat the checks as waived, and § 9.1 and § 9.3 say what discharges them,
+a run or the owner's explicit acceptance, **item by item**, at Gate 13I.
+On that reading nothing is waived today, and silence never counts as
+acceptance.
+
+**One exception we recommend not accepting: P-03**, the lock-screen and hub
+check. It is the only privacy check in the group, takes about 3 minutes,
+and Phase 13H's PASS was for a different widget build. Until it is run, the
+physical privacy of Open Water is **NOT RUN**.
+
+**Owner decision still needed (PHYS):** confirm this reading or the
+stricter one, where every § 34.1 item must be run before release.

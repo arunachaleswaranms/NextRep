@@ -273,7 +273,7 @@ Phase 13E2 qualified the read-only widget on emulators
 ([PHASE_13E2.md](PHASE_13E2.md)). A release carrying it re-verifies these
 on its own candidate; nothing here is ticked for a release yet.
 
-- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **22** components (20 with the Arc Progress widget alone, Phase 13E2; 22 since the Quick Hydration widget, Phase 13E3, corrected in Phase 13H), `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
+- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **21** components (22 in development builds with the interactive widget, Phases 13E3–13H; 21 since it was removed in 13I-B), `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
 - [ ] `tool/release/prepare_android_release.sh` runs the same audit on the signed APK
 - [ ] Minified (R8) release build on an emulator: add the widget, publish, render, tap opens NextRep; no crash
 - [ ] A16: time forward, past the horizon, before generation, back; a time zone to the next and the previous date; each re-renders from the existing snapshot with the process cold, and reschedules midnight
@@ -285,26 +285,33 @@ on its own candidate; nothing here is ticked for a release yet.
 - [ ] 1.0×, 1.3× and 2× text at 2×1, 4×1, 4×2 and 2×2: no clipped row; every render dated
 - [ ] **Physical (owner's phone, OxygenOS):** home-screen placement, resize, launcher behaviour, lock screen and hub never offer the widget; force-stop and reboot behaviour
 - [ ] **Physical TalkBack:** the widget's single spoken label (title, date, detail) and the tap action
-- [ ] Interactive Quick Hydration widget: **absent** unless Gate 13E3 is approved (see the next section)
+- [ ] Interactive Water widget: **absent** (see the next section)
 
-## Android Quick Hydration widget (from v1.4.0, Phase 13E3, if Gate 13E3 approves it)
+## Android NextRep Water widget (from v1.4.0, Phase 13I-B)
 
-Phase 13E3 qualified the interactive widget on emulators
-([PHASE_13E3.md](PHASE_13E3.md)). A release carrying it re-verifies these
-on its own candidate; nothing here is ticked for a release yet.
+Read-only: today's Water and an "Open Water" button. It replaced the
+interactive widget of Phase 13E3, which isn't in the app
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). A release
+carrying it re-verifies these on its own signed candidate; nothing here is
+ticked for a release yet.
 
-- [ ] CI "Release component and widget audit" green: exactly **22** components, **4** exported (unchanged), `QuickHydrationWidgetProvider` and `WidgetActionReceiver` not exported, `WidgetActionReceiver` with no intent filter; seven permissions unchanged
-- [ ] The same audit on the signed APK (`tool/release/prepare_android_release.sh`)
-- [ ] No fault hook in the candidate: no `Fault13E3` (13E3's out-of-tree fault patch) in the source or the release dex; no debug receiver; the receiver's trace silent in release
-- [ ] Minified (R8) signed candidate on an emulator: add the widget, tap "+1" cold and warm: one glass each, Today shows it, rapid taps on one render commit once
-- [ ] Shell uid 2000 and an unprivileged app: explicit broadcasts to `WidgetActionReceiver` never delivered; APPWIDGET_* refused; database and widget files unchanged
-- [ ] W58 on the candidate: force-stop and clear data with a held render; restore with kept ids: old token never revives
-- [ ] Signed upgrade rehearsal (v1.3.0 → candidate): first tap after the update with the database still at the old version is refused `needsUpdate`, nothing written; opening NextRep migrates and restores the widget
+- [ ] CI "Release component and widget audit" green: exactly **21** components by name, **4** exported (unchanged), seven permissions unchanged, `QuickHydrationWidgetProvider` not exported, `WidgetActionReceiver` absent, `MainActivity` filtering on MAIN only
+- [ ] The same audit on the signed APK (`tool/release/prepare_android_release.sh`), and the CI search of dex and `libapp.so` for the interactive path
+- [ ] No fault hook in the candidate: no `fault13ib` or `NextRepFault` in the source or the APK
+- [ ] Minified (R8) signed candidate on an emulator: add the widget, tap Open Water cold and warm: Today opens at the Water card, nothing is written
+- [ ] The shell and an unprivileged app send `OPEN_WATER` with hostile extras: NextRep opens Today, database unchanged
+- [ ] After Force stop: taps write nothing; opening NextRep restores widgets and reminders
+- [ ] Signed upgrade rehearsal (v1.3.0 → candidate): widgets work after the first launch
 - [ ] Backup exclusion: `bmgr` backup holds no `widgets/` file; the export holds no widget field
 - [ ] Zero network for the app's UID across widget taps
-- [ ] Text 1.0×, 1.3× and 2× and display size: "+1" never below 48 dp, withheld rather than clipped after a render (see 13E3 § 17 on the gap until the next render)
-- [ ] **Physical (owner's phone, OxygenOS, Phase 13H):** cold and warm taps, rapid taps, freezer/battery-saver behaviour, reboot with a held render, launcher resize; no second glass in any case
-- [ ] **Physical TalkBack (13H):** the card's spoken summary and the "Log one glass of water, N of M today" action
+- [ ] Text 1.0×, 1.3× and 2× and Larger display: "Open Water" never below 48 dp, withheld rather than clipped
+- [ ] **Physical (owner's phone, OxygenOS):** placement, resize, cold and warm taps, lock screen and hub never offer it, reboot, force-stop
+- [ ] **Physical TalkBack:** "NextRep Water…" and the "Open Water in NextRep" action
+
+## Android reminders (from v1.4.0, Phase 13I-B)
+
+- [ ] A process killed while re-planning reminders on a cold start leaves reminders pending, on the candidate; the next launch restores the exact plan
+- [ ] Release notes carry the time-zone, force-stop and interrupted re-plan limits
 
 ## iOS
 

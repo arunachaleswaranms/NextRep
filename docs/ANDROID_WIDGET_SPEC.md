@@ -1,5 +1,13 @@
 # Android home-screen widgets specification (NextRep v1.4.0)
 
+> **v1.4.0 ships the read-only fallback of § 6.10** (owner decision OW-1
+> to OW-7, checkpoint 13I-B). The Water widget is "NextRep Water": it shows
+> today's Water and has an **Open Water** button that only opens NextRep.
+> Everything below about "+1 glass", commands, tokens, markers and the
+> headless engine describes the interactive design that was built in 13E3
+> and removed in 13I-B. It is kept as the record, and as the starting point
+> if a later version takes it up again. RR16, F3 and F5 stay FAIL for it.
+
 Two separate widgets:
 
 1. **Arc Progress** (read-only): the current Arc day, progress through
@@ -117,6 +125,12 @@ a narrow, debug-only re-probe on disposable emulators; marked
 ---
 
 ## 1. Scope and status
+
+**(Phase 13I-B, 28–29 December 2026)** NextRep Water is read-only.
+`WidgetActionReceiver`, the command path, the render token, the marker
+writer and the headless engine start are deleted, not switched off.
+Release baseline: **21 components, 4 exported, 7 permissions**. Evidence:
+[PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md).
 
 | Widget | Phase | Status |
 |---|---|---|
@@ -979,6 +993,7 @@ before the next starts.
 | Restore, Restart, deletion | snapshot invalidated first; old `sessionId` refused |
 | Interrupted command | uncertain until a coordinator job recovers it from the database (§ 6.6, § 6.6.1) |
 | Force-stop | **(13E1, corrected; re-probe)** The approved text ("Android delivers nothing to a stopped app: taps do nothing until NextRep is opened") is wrong as a general rule. Force-stop doesn't reliably disable the widget, and it is **never** a safety mechanism: nothing relies on the stopped state. Every write check (H2 including the binding, the marker, the token, `generatedOn`, H7, H8) is enforced by the receiver and the coordinator from durable state, the same as after any process death. **PLATFORM, by API.** On API 24, 26 and 31 a live PendingIntent survives a force-stop, and a tap is delivered, starts NextRep and clears the stopped state (P7; re-probe on 31). On API 36 force-stop **removes every NextRep PendingIntent**: a "+1" shown before the stop does nothing, without "Logging…", until NextRep renders again. Force-stop also removes the midnight alarm, and a stopped package receives no broadcasts, so in practice that render comes at the next launch. API 34 wasn't measured. Renders still show their date. **By token** (re-probe, real `am force-stop`, external holder, API 31 and 36, 3 runs each): (a) **current, unconsumed:** delivered and logs **exactly one** glass (API 31); `CANCELED` by the platform (API 36), and the same token sent app-side logs exactly one. (b) **consumed** (marker outstanding, or after recovery): **0 transactions**. `CANCELED` where M8 or a later render cancelled it; where still live (M8 off, API 31) delivered and refused (`markerPresent`, then `tokenNotCurrent` after recovery). (c) **superseded or cancelled:** `CANCELED`; app-side `tokenNotCurrent`; 0 transactions. (d) **removed instance:** `CANCELED` (M8 in `onDeleted`); if still live, delivered and `DROPPED (H2) … not bound`; 0 transactions. (e) **data clear (`pm clear`):** no snapshot, marker or database remains. The platform did **not** cancel the current PendingIntent on either API: it was delivered to the cleared app and refused (`noSnapshot`); 0 transactions. Restoring a backup doesn't revive any old token, and a new render's token logs one glass. W58 is the production test |
+| Force-stop, read-only widgets | **(13I-B, corrects the row above for API 36)** Two different things were tested. A PendingIntent *held* from before the stop is cancelled on API 36: sending it does nothing. A *real tap on the launcher's widget* isn't inert: Android has replaced the widget with a grey icon, and the tap wakes NextRep and redraws both widgets without opening the app; the next tap opens it. On API 24 to 34 the first tap opens NextRep. No tap writes anything, on any version. The midnight alarm and the reminders are gone until then. User wording: "Force-stopping NextRep may interrupt reminders and widget updates. Open NextRep again to restore normal operation." |
 | Reboot | the launcher shows the last render; P7 decides how it refreshes |
 | Offline | no network at any point |
 
@@ -1010,6 +1025,34 @@ recovers (M5, R-W10).
   `set-standby-bucket rare` / `restricted` was ignored while bound.
 
 ### 6.10 Fallback if 13E1 is NO-GO (labelled)
+
+**(13I-B) This is what v1.4.0 ships.** As built:
+
+- Picker name "NextRep Water"; description "Today's Water at a glance. Open
+  Water takes you to it in NextRep." The provider class keeps its name,
+  because launchers store it.
+- **Open Water** is offered only beside today's count, goal reached
+  included, and only where a 48 dp button fits unclipped. Everywhere else
+  the whole widget opens NextRep.
+- Where the smallest cell and 2× text leave no room, the widget tightens
+  its text to 12 sp, drops extra words, shows the drop instead of "Water",
+  then uses one row. **The count and the whole date always stay.**
+- One immutable activity PendingIntent: `MainActivity`, action
+  `com.nextrep.nextrep.action.OPEN_WATER`, no data URI, **no extras**, no
+  new intent filter. It carries no session, date, value or token, so an old
+  render has no stale authority.
+- NextRep takes the request once per tap, resolves everything from storage
+  and scrolls to the Water card when Today has loaded. With no Water card
+  to go to (Water off, paused, no Arc) it opens that state's own screen. It
+  never turns Water on or starts anything.
+- "It needs no marker" means **no marker is ever created** (OW-7). A
+  `command.json` left by a development build is still honoured: whatever
+  its date or content, today's Water is uncertain and no button shows,
+  until NextRep's next publish deletes it. `renderToken` in the snapshot is
+  always `null`, and a value left by a development build is ignored.
+- The shared engine is kept (OW-6). Only an activity creates it.
+
+The original text:
 
 **"Open Water"**: the widget shows today's Water from the snapshot and a
 button labelled **"Open Water"**, which opens NextRep on Today scrolled
@@ -1065,12 +1108,12 @@ user as solved.
 | R-W3 | The render version can recur (V1–V3, § 6.5) | staleness detection only: a render that is accurate again is accepted. Not a replay path under S3, because a consumed token is never current again. Under S1 alone it would be one, which is why S1 alone isn't offered | G7a |
 | R-W4 | An interrupted command keeps today's counts uncertain until the app is opened or a later coordinator job recovers it. After a process death, the tapped instance shows "Logging…" until the next render | uncertain or "Logging…", never wrong and never with "+1"; **(13E1)** a marker no longer expires by date (C7): it stays until recovery | G7b |
 | R-W5 | An in-app commit followed by a process death or publish failure, before its snapshot write, leaves a render one action older (dated) | the next launch, resume, pause or widget command republishes; a "+1" from it is refused (H7) | G6, G7b |
-| R-W6 | A failed reminder reconciliation after a widget commit (F2) leaves the earlier plan until the next reconcile. **(13E1)** A process death inside `reconcile` (K7) can leave the plugin's pending list **empty** until then. **(13E1 review)** A process's first `schedule` cancels everything, then schedules the plan (`local_notification_scheduler.dart`), and a cold widget command always runs in a new process. While the list is empty, **no NextRep reminder fires**, including after a reboot (the plugin restores from that list). That means no daily reminder and no reflection reminder (planned 14 days ahead) and no Hydration Coach nudge (planned 7 days ahead). The same window exists for the app's own cold launch, which is v1.3.0 behaviour. The widget adds cold reconciles and the freezer path (R-W10) | The glass, its XP and the widget's data are unaffected, and the list is never corrupt. Reminders return at the next reconcile: the app's launch or resume, midnight with the app open, a preference change, or the next widget command that commits or recovers. **There is no upper bound** if none of these happens: a user who relies on reminders and doesn't open NextRep can miss all of them. Observed in 1 of 3 K7 runs; the plan was restored within about 14 s of the next launch (3 of 3) | G7b; **explicit acceptance at Gate 13E1 (E14) and again at Gate 13I** with the production fault-injection result (W59) |
+| R-W6 | A failed reminder reconciliation after a widget commit (F2) leaves the earlier plan until the next reconcile. **(13E1)** A process death inside `reconcile` (K7) can leave the plugin's pending list **empty** until then. **(13E1 review)** A process's first `schedule` cancels everything, then schedules the plan (`local_notification_scheduler.dart`), and a cold widget command always runs in a new process. While the list is empty, **no NextRep reminder fires**, including after a reboot (the plugin restores from that list). That means no daily reminder and no reflection reminder (planned 14 days ahead) and no Hydration Coach nudge (planned 7 days ahead). The same window exists for the app's own cold launch, which is v1.3.0 behaviour. The widget adds cold reconciles and the freezer path (R-W10) | The glass, its XP and the widget's data are unaffected, and the list is never corrupt. Reminders return at the next reconcile: the app's launch or resume, midnight with the app open, a preference change, or the next widget command that commits or recovers. **There is no upper bound** if none of these happens: a user who relies on reminders and doesn't open NextRep can miss all of them. Observed in 1 of 3 K7 runs; the plan was restored within about 14 s of the next launch (3 of 3) | G7b; **explicit acceptance at Gate 13E1 (E14) and again at Gate 13I** with the production fault-injection result (W59) **(13I-B)** Corrected for the app's cold start: the first `schedule` of a process now schedules the new plan **before** it cancels what is obsolete, so an interruption no longer empties the list. It isn't atomic: until the next reconcile the pending reminders can be a **mix** of the old and the new plan, so a reminder may repeat, be missing or be out of date ([PHASE_13I_QUALIFICATION.md § 4](PHASE_13I_QUALIFICATION.md#4-r-w6-reminders-survive-an-interruption)). The widget path no longer exists |
 | R-W7 | Launcher-specific token handling (double dispatch, stale tokens, one-shot) | P20 and P22 per tested launcher; RG holds whatever the launcher does (H5, M7). With `FLAG_UPDATE_CURRENT`, an outdated view can log one glass on the stored value | 13E1 |
 | R-W8 | Physical-device and OEM behaviour (OxygenOS launcher, lock screen, hub, battery manager) | NOT RUN until the owner authorizes each device; never recorded as PASS. **(13E1 review)** Stage R evidence only (§ 9.1) | 13E1 (authorization), 13H (run), 13I (accepted or required) |
 | R-W9 | A command that dies after its marker consumed the token logs nothing or one glass; if nothing, the tap is lost | never two; shown as uncertain, then as the stored value; the user taps the new render again | G7a |
 | R-W10 | A command's job that outlives the broadcast's time limit may be frozen or killed by the system | the marker stays; uncertain until recovery (M5); never repeated. **(13E1)** observed: soft timeout → guard → freeze (API 36) or kill (API 34, contended host); no write lost or doubled | 13E1 (P3) |
-| R-W11 | **(13E1 review; re-probe)** Force-stop doesn't reliably disable the widget, and its effect depends on the Android version. Where the platform keeps the PendingIntent (API 24, 26, 31), a tap on an up-to-date render after a force-stop starts NextRep and logs one glass. On API 36 the platform cancels every NextRep PendingIntent at force-stop, so the visible "+1" does nothing until NextRep renders again (in practice its next launch) | a deliberate tap on a current render, with every write check enforced as after any process death. Consumed, superseded, cancelled and removed-instance tokens are refused or not delivered (W58; re-probe: 0 transactions in every such run). A user who expects force-stop to freeze the widget is surprised on older versions. On API 36 a tap after a force-stop silently does nothing. No data is wrong in either case | G7b; Gate 13E1 (E15) |
+| R-W11 | **(13E1 review; re-probe)** Force-stop doesn't reliably disable the widget, and its effect depends on the Android version. Where the platform keeps the PendingIntent (API 24, 26, 31), a tap on an up-to-date render after a force-stop starts NextRep and logs one glass. On API 36 the platform cancels every NextRep PendingIntent at force-stop, so the visible "+1" does nothing until NextRep renders again (in practice its next launch) | a deliberate tap on a current render, with every write check enforced as after any process death. Consumed, superseded, cancelled and removed-instance tokens are refused or not delivered (W58; re-probe: 0 transactions in every such run). A user who expects force-stop to freeze the widget is surprised on older versions. On API 36 a tap after a force-stop silently does nothing. No data is wrong in either case | G7b; Gate 13E1 (E15) **(13I-B)** The logging half doesn't apply to a read-only widget. The rest is accepted by the owner as an Android platform limitation. "Does nothing until NextRep renders again" holds for a held PendingIntent on API 36, not for a real tap: § 6.8 |
 | R-W12 | **(13E1 review)** A command accepted (its marker written) just before its instance is removed still completes (§ 6.5) | at most one glass, from a tap made on a bound instance; never repeated; the remaining instances re-render | G7b |
 
 ## 8. Lifecycle and stale states (both widgets)
@@ -1403,6 +1446,12 @@ the feasibility evidence only. It never replaces the I and R tests, and
 | RR17 | An interrupted reminder reconciliation: the commit stands, no false failure, no retry, uncertain until a safe refresh, and the plan rebuilt by the next reconcile; the pending list old, new or empty, never corrupt | K7 (empty in 1 of 3), K7recoveryEmpty (restored 3 of 3), F2 3 of 3 | W31, W59 (13E3) | 13H matrix, minified; R-W6 accepted at Gate 13I |
 
 ## 12. Release audit and documentation changes (13E2)
+
+**(13I-B)** The baseline is 21 components by exact name, 4 exported, 7
+permissions; the audit fails if `WidgetActionReceiver` exists, if
+`MainActivity` filters on anything but MAIN, or if any name is unexpected
+or missing. CI also searches the dex files and `libapp.so` for the
+interactive path. The 13E2 text:
 
 - CI "Release permission audit": add an **exported-component allowlist**
   (the four exported components of v1.3.0, plus the providers only if P1

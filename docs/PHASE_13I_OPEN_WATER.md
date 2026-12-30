@@ -1,6 +1,8 @@
 # Phase 13I: Open Water implementation proposal and component inventory
 
-**Status: PROPOSAL. Nothing here is implemented.** The owner selected
+**Status: approved and implemented in 13I-B** (as built:
+[PHASE_13I_QUALIFICATION.md § 2](PHASE_13I_QUALIFICATION.md#2-open-water)).
+This is the proposal as reviewed. The owner selected
 Option B: v1.4.0 ships the labelled "Open Water" fallback of
 [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) § 6.10, not interactive
 hydration logging. Implementation starts only after the checkpoint 13I-A
