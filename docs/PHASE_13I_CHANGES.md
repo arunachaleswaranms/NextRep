@@ -76,3 +76,31 @@ assertion was removed or weakened.
 | `OpenWaterTest` | — | 7 | new | recognition, one request, re-creation, Recents, Flutter never sees the original intent |
 
 300 − 44 − 8 + 1 − 2 + 3 + 7 = **257**.
+
+## 4. Corrections after the review (B-F1, B-F4)
+
+Baseline: the reviewed head `c8f5f97`. Its §§ 1 to 3 above stay as reviewed.
+
+| File | Why | What changed |
+|---|---|---|
+| `lib/app/draft_guard.dart` | B-F1 | new: knows whether unsaved input is on screen or a save is running |
+| `lib/app/app.dart` | B-F1 | Open Water asks it twice; gives it to the editors |
+| `lib/app/runtime.dart` | B-F1 | a new activity opened by Open Water keeps the UI instead of restarting it while something is held |
+| `habit_edit_sheet`, `habit_form_sheet`, `reflection_editor`, `active_hours_sheet`, `restart_screen`, `delete_arc_screen`, `new_arc_screen`, `focus_guard_app_picker_screen`, `focus_guard_settings_screen` (daily limit), `weekly_focus_sheet`, `clock_time_picker` | B-F1 | each says when it holds unsaved input. No layout, wording or saving changed |
+| `habits_controller`, `habit_setup_controller`, `new_arc_controller`, `backup_controller`, `focus_guard_controller`, `arc_removal`, `pause_actions` | B-F1 | their saves are counted while they run |
+| `lib/features/habits/habits_screen.dart` | found by the new tests | after the Pause sheet, the screen refreshes only if it is still open |
+| `res/layout/arc_widget_preview.xml`, `res/values/widget_strings.xml` | B-F4 | a preview that fits the smallest picker cell. Used only by the picker; the placed widget's layouts are untouched |
+| `.github/workflows/flutter-ci.yml` | B-F1 | runs the two new test files in the 13I step |
+
+Not touched: the reminder scheduler, every F2 file, Kotlin, the manifest,
+the database, backups, dependencies, the version.
+
+**Flutter tests: 4,007 to 4,043**, compared by file and name.
+
+| File | Before | Now | What |
+|---|---|---|---|
+| `features/phase13i_draft_protection_test.dart` | — | 35 | new |
+| `app/open_water_attach_test.dart` | — | 1 | new: a new activity opened by Open Water over unsaved input. Added because the mutation that breaks this was at first caught only on emulators |
+| `features/phase13i_open_water_test.dart` | 18 | 18 | two cases changed. "An unsaved habit edit: not saved" pinned the loss that B-F1 corrects; it now checks that Open Water keeps the edit and that a reminder tap still drops it. The setup case says that nothing was unsaved |
+
+No other test was added, removed or changed. JVM tests: 257, unchanged.

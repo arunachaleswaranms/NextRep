@@ -1,16 +1,17 @@
 # Phase 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-B, for independent verification.** Open Water, the
-reminder correction (R-W6) and the approved wording are implemented and
-qualified on emulators:
-[PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). The version,
+**Status: checkpoint 13I-B, corrected after its review (B-F1 to B-F4), for
+independent verification.** Open Water, the reminder correction (R-W6) and
+the approved wording are implemented and qualified on emulators:
+[PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). What still blocks
+the release: [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md). The version,
 signing, phone, tags and releases are untouched. Phase 13I is **not ready
 to merge or release**.
 
 | Checkpoint | State |
 |---|---|
 | 13I-A, preflight and proposals | accepted; the owner's answers are in [PHASE_13I_OWNER_DECISIONS.md](PHASE_13I_OWNER_DECISIONS.md) § 0 |
-| 13I-B, implementation and pre-signing qualification | this one: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md) |
+| 13I-B, implementation and pre-signing qualification | this one: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md), [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
 | 13I-C | not started, not authorized |
 
 The rest of this page is the 13I-A record, kept as it was reviewed.
@@ -66,7 +67,7 @@ logging.
 | # | Conflict | Proposed reading |
 |---|---|---|
 | 1 | ANDROID_WIDGET_SPEC § 6.10 says the fallback "needs no marker"; RO3, A3 and A17 require a read-only widget to honour one | no marker is ever created; the reader stays (OW-7) |
-| 2 | ANDROID_WIDGET_SPEC § 9.1 lets phone checks be accepted as NOT RUN at Gate 13I; PHASE_13E2 § 34.1 says they are still required before release | owner to say which governs (PHYS) |
+| 2 | ANDROID_WIDGET_SPEC § 9.1 lets phone checks be accepted as NOT RUN at Gate 13I; PHASE_13E2 § 34.1 says they are still required before release | settled on 30 December 2026: [PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3) |
 | 3 | R-W6's and R-W11's re-acceptance is written as a condition for *interactive logging*. The risks partly remain without it | decide them for the selected configuration ([PHASE_13I_RISKS.md](PHASE_13I_RISKS.md)) |
 | 4 | ANDROID_WIDGET_SPEC § 6.8 says API 36 widgets do nothing after Force stop; a real tap wakes NextRep, writing nothing | correct the spec in 13I-B |
 | 5 | RELEASE_CHECKLIST expects exactly 22 components | 21 once Open Water is implemented (OW-2) |
@@ -107,4 +108,5 @@ wasn't uploaded. All 13H evidence is untouched.
 | 5 | Copy and earlier gates: 13G-COPY, G13G-1, I1–I8, C13, M10, D12, RC-43 | approve or confirm |
 | 6 | PHYS: which phone checks to run, and which clause governs the rest | the short session of the plan, then decide the rest |
 
-Answered on 28 December 2026 (the "PHYS" clause question is still open).
+Answered on 28 December 2026; the "PHYS" clause question on 30 December. The
+phone checks themselves are still undecided.

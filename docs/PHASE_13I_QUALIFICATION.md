@@ -1,6 +1,9 @@
 # Phase 13I-B: Open Water, reminder correction and pre-signing qualification
 
-**Status: for independent verification.** Not the signing checkpoint. The
+**Status: corrected after the independent review (B-F1 to B-F4), for
+independent verification.** §§ 1 to 9 are the checkpoint as reviewed, on
+build `de96759`; the corrections and everything run on the final build are in
+[§ 11](#11-corrections-after-the-review-b-f1-to-b-f4). Not the signing checkpoint. The
 version is still `1.3.0+4`; no signing key, production candidate, phone,
 tag or release was touched. PR #44 stays a draft.
 
@@ -9,7 +12,8 @@ tag or release was touched. PR #44 stays a draft.
 | Owner decisions | [PHASE_13I_OWNER_DECISIONS.md § 0](PHASE_13I_OWNER_DECISIONS.md#0-owner-decisions-28-december-2026) |
 | Every changed production file, and test counts reconciled by name | [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md) |
 | Phone plan and the clause conflict (F3) | [PHASE_13I_PLANS.md § 2.1, § 3](PHASE_13I_PLANS.md) |
-| Raw evidence | `~/nextrep-qualification/13i/checkpoint-13i-b/`, `index.html` |
+| Current release matrix, 290 rows | [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
+| Raw evidence | `~/nextrep-qualification/13i/checkpoint-13i-b/`, `index.html`; corrections in `corrections-b-f1-f4/` |
 
 ## 1. Verdicts
 
@@ -65,7 +69,8 @@ and by the last case, where both launches complete the Arc.
   is Flutter's default deep-link handling.
 - A half-filled habit or setup form is discarded when Open Water goes to
   Today, exactly as when a reminder is tapped. An open sheet over Today
-  stays, with its draft.
+  stays, with its draft. **Corrected for Open Water after the review**
+  (§ 11.1); a tapped reminder still does it.
 
 ## 3. The interactive widget is gone
 
@@ -193,7 +198,7 @@ build.
 |---|---|---|---|---|
 | **F1** | schedule-first alone doesn't make an interrupted change of plan correct | seven axes judged separately; every reminder compared by id, time and text, not by count; changed plans, delivery, reboot and iOS capacity added | § 4; `reminder_schedule_first_test.dart`; 10 of 10 mutations caught | the mix of two plans remains and is documented. **Addressed**, for verification |
 | **F2** | removing the interactive path must not disturb shared tracking code | the three services and their tests untouched | `git diff cf379c3` on them is empty | **Addressed** |
-| **F3** | two clauses disagree about the phone checks | reconciled clause by clause; no wording changed | [PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3) | **Owner decision still needed** |
+| **F3** | two clauses disagree about the phone checks | reconciled clause by clause; no wording changed | [PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3) | **Settled**, 30 December 2026: the reading is approved; no phone check is passed or waived by it |
 | **F4** | the force-stop wording claimed too much | "Force-stopping NextRep may interrupt reminders and widget updates. Open NextRep again to restore normal operation." in README, release notes and spec § 6.8 | § 6, `force_stopped` | **Addressed** |
 
 ## 6. Widgets on emulators
@@ -221,8 +226,9 @@ build.
 2. **Water's preview in Android 12's picker** was cut to "3 /" and "Open".
    Redrawn to fit.
 
-**Seen, not changed:** Arc Progress's preview in the same picker cuts its
-third line. The widget itself doesn't. It was there before 13I.
+**Seen here, corrected after the review (§ 11.4):** Arc Progress's preview in
+the same picker cut its third line. The widget itself doesn't. It was there
+before 13I.
 
 The display size "Larger" and landscape were checked in a test host, since
 the emulator launchers stay in portrait.
@@ -291,6 +297,145 @@ listed with the reason (`INVALID_RUNS.md`, `invalid-host-views/WHY.md`).
 
 | # | Item | Needs |
 |---|---|---|
-| 1 | PHYS / F3 | the owner's reading of the two clauses, then a run or an explicit acceptance per check |
-| 2 | Release blockers in the applicability register that need a phone or the signed build | checkpoint 13I-C or later, separately authorized |
-| 3 | Version, signing, signed upgrade, tag, publication | separate authorization |
+| 1 | Phone checks | a run, or an individual acceptance where the spec allows one ([PHASE_13I_PLANS.md § 3.1](PHASE_13I_PLANS.md#31-the-read-only-widget-checks-one-by-one)) |
+| 2 | The signed upgrade on a phone | an owner decision ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) |
+| 3 | Every other release blocker | listed in [PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release) |
+| 4 | Version, signing, signed upgrade, tag, publication | separate authorization |
+| 5 | An occasional Flutter crash in accessibility code when Insights opens | an owner decision ([A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)) |
+
+## 11. Corrections after the review (B-F1 to B-F4)
+
+Everything in this section was run on the final source and the build below,
+unless a line says otherwise. Earlier green results weren't reused.
+
+| | |
+|---|---|
+| Final build | `1ac79e9`, minified, debug-signed, SHA-256 `702b95b0…9ef5`. Later commits change tests, CI and documents only |
+| Against the reviewed build | same manifest, the same 11,920 dex classes and members, no file added or removed. Changed: Dart code, the preview resources, and what the build derives from them |
+
+| Finding | Correction | State, for verification |
+|---|---|---|
+| **B-F1** unsaved input lost to Open Water | it stays; Open Water is dropped | corrected for Open Water. A tapped reminder or Focus Guard nudge still leaves an unsaved edit, as in v1.3.0 |
+| **B-F2** no current record of what is proven | [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md), generated and checked by scripts | corrected |
+| **B-F3** reminder wording too mild | the wording; R-W6's limits accepted by the owner | corrected; the scheduler is unchanged |
+| **B-F4** Arc Progress's preview cut off | the preview redrawn | corrected; the placed widget is unchanged |
+
+### 11.1 B-F1: unsaved input
+
+The rule, what counts as unsaved, and why requests are dropped rather than
+kept: [PHASE_13I_OPEN_WATER.md § 10](PHASE_13I_OPEN_WATER.md#10-unsaved-input-b-f1).
+
+**On emulators, with real taps on the widget on the emulator's own home
+screen.** Each case has a control (leave and come back without a tap), then
+three taps, then a comparison of every word and field on screen and of the
+whole database.
+
+| In the middle of | Reviewed build (Android 7.0, 16) | Final build (Android 7.0, 8.0, 12, 14, 16) |
+|---|---|---|
+| Editing a habit | **lost** | kept |
+| Typing RESTART | **lost** | kept |
+| A new activity opened over an edited habit, as another app can do | **lost** | kept |
+| Writing in the Journal | sent to Today; the text stayed on its tab | kept, still on the Journal |
+| Choosing a Weekly Focus | kept: its sheet lies over Today | kept |
+| Creating a habit in setup ¹ | **lost** (run on Android 12) | kept |
+| Turning the phone with an edit open | not run | kept, and nothing navigates afterwards |
+| NextRep ended by Android | not run | the unsaved edit is gone, as always; the tap opens Water |
+| After Save, and with an untouched sheet | not run | nothing jumps by itself after Save; the next tap opens Water |
+
+Nothing was written to the database in any of them. On the reviewed build,
+editing a habit was lost on Android 12 too. ¹ There is no Arc yet,
+so the widget has no button. The request was sent the way another app could.
+
+**In tests:** 35 for the editors, saves in flight, failures, repeated taps,
+the race while Arcs are read, a restored or ended Arc and reduced motion; one
+for the new activity; the 18 of § 2, of which two changed
+([PHASE_13I_CHANGES.md § 4](PHASE_13I_CHANGES.md#4-corrections-after-the-review-b-f1-b-f4)).
+Saves in flight are timed only here, not on emulators.
+
+**Mutations:** 22 deliberate faults, all caught. One, restarting the UI for a
+new activity, was first caught only on emulators; a test was added for it.
+
+**Open Water itself, run again on the final build:**
+
+| Case | Android |
+|---|---|
+| Cold, warm, from a tab, from a full page, repeated, rotated, Recents, process death | 7.0, 16 |
+| Cold, warm, another app's false extras, the matched control, an old "+1" and old markers | 7.0, 8.0, 12, 14, 16 |
+| Every widget state, layouts, instances, privacy and network, zone and clock changes, Restart, no wake-ups, other apps aiming at the widgets, contrast, Force stop | 7.0, 16 |
+| Both widgets placed from the launcher's picker and resized | 7.0, 16 |
+| A simulated phone transfer holds no widget file | 16 |
+
+All passed, but the matched control failed once on Android 12 and once on 16
+before it did. It opens the same data by the icon and by Open Water and
+compares the database and the reminders. In both failures the databases were
+identical and one side's reminder list was still empty: once after the icon,
+once after Open Water. The check had read it before NextRep finished
+scheduling. It now waits for the list to settle, and an empty list still
+fails. Repeated on a quieter Mac: 3 of 3 on Android 12, 1 of 1 on 16.
+
+**Speed.** Open Water on Android 12, reviewed against final build, 36 starts
+each, builds alternating: median 658 and 653 ms cold, 299 and 299 ms warm. An
+earlier, shorter run on a busy Mac had the final build slower (977 against
+854 ms cold); it is kept in the evidence. Emulator times only.
+
+### 11.2 B-F2: the release matrix
+
+290 rows: the 260 of 13H, unchanged, and 30 new ones. The validator finds
+nothing wrong and catches all 14 faults planted to test it.
+
+| | Rows |
+|---|---|
+| Apply fully, in part, not | 212, 20, 58 |
+| PASS on this source | 108 |
+| FAIL | 0 |
+| INCONCLUSIVE | 1, an optional iOS row (A11Y-1) |
+| NOT RUN | 93 |
+| Decided by the owner | 30 |
+| Block the release | 47 |
+
+**The 65 interactive rows, reconciled.** 13I-A had called all 65 not
+applicable. That was too broad: 47 have no subject left, and 18 also cover
+something that still ships, so that half still applies and was checked.
+
+### 11.3 B-F3: reminders
+
+The scheduler wasn't touched, and § 4 stands. The release notes no longer say
+"a few" reminders, because one badly timed interruption can affect up to 63.
+They now read: "If NextRep is interrupted while updating reminders, some
+reminders may repeat, be missed or arrive at an outdated time until you open
+NextRep again." The owner accepted what remains for v1.4.0
+([record](PHASE_13I_RISKS.md#r-w6-acceptance-record-30-december-2026)). The
+reminder checks on the signed candidate are still owed.
+
+### 11.4 B-F4: the preview in the widget picker
+
+Android 12's picker gives a 2×1 widget about 114 × 81 dp. The preview reused
+the placed widget's look and lost its third line. It now has its own small
+layout: the name, "Day 30 of 92", the bar and "4 of 6 habits".
+
+| Checked in the system's own picker | Result |
+|---|---|
+| Android 12, 14 and 16, at 1×, 1.3× and 2× text | whole, both previews |
+| Android 7.0 and 8.0 | their pickers show the app icon; NextRep supplies no picture, as before |
+| Placed Arc Progress | layouts and code identical to the reviewed build; placed and resized again on 7.0 and 16 |
+
+### 11.5 Tests and audits
+
+| Check | Result |
+|---|---|
+| Format, analyze, `git diff --check` | clean |
+| Flutter | 4,043 passed, 0 failed, 0 skipped: 36 more than the reviewed build, reconciled by name |
+| JVM | 257 passed, 0 failed, 0 skipped |
+| Debug and minified builds | both succeed; a clean minified build of `2c38ca1` is byte-identical to the final build |
+| Components, exported, permissions | 21 / 4 / 7, by name |
+| Interactive path in the final APK | absent; the 13H build, searched the same way, has it |
+| Fault or test hooks in the final APK | none |
+| iOS | simulator and unsigned release builds succeed; eight of nine smokes pass. `phase6` fails now and then, on the reviewed source too ([A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)) |
+| CI | in the pull request, on the final commit |
+
+**Not repeated on this build:** midnight and TalkBack on an Android 16
+emulator, the reminder interruption runs, the iOS 64-reminder test, and the
+time-zone tests on Android 7.0 and 7.1. Nothing they cover has changed since
+§§ 4 to 8. **No phone and no signed build were used.**
+
+Runs that were invalid are kept with their reason in the evidence folder.
