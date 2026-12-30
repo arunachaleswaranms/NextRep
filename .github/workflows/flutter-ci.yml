@@ -238,6 +238,7 @@ jobs:
           flutter test
           test/features/phase13i_open_water_test.dart
           test/features/phase13i_draft_protection_test.dart
+          test/app/open_water_attach_test.dart
           test/app/app_routes_test.dart
           test/app/interactive_widget_exclusion_test.dart
           test/data/reminder_schedule_first_test.dart
