@@ -1,8 +1,10 @@
 # Phase 13I: release and physical qualification plans
 
 **Status: PROPOSED.** Steps B to E are done in checkpoint 13I-B
-([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). Steps F onward
-and every phone check still need their own authorization. Nothing here has
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). Which clause
+governs the phone checks was settled on 30 December 2026 (§ 3); **no phone
+check has been run or accepted**. Steps F onward and every phone check still
+need their own authorization. Nothing here has
 touched the owner's phone, the signing key or a release.
 
 ## 1. Release qualification plan
@@ -48,10 +50,9 @@ the 13H session (45 minutes for its partial set).
 "May it stay NOT RUN?" cites the clause or says there is none:
 
 - **[W]** ANDROID_WIDGET_SPEC § 9.1 and § 9.3 allow explicit acceptance of
-  NOT RUN at Gate 13I. PHASE_13E2 § 34.1 item 4 says the same checks are
-  "still required before a release carries the widget". The two disagree
-  (PHASE_13H § 2, item 5), so accepting NOT RUN also needs you to say the
-  spec's clause governs.
+  NOT RUN at Gate 13I, one check at a time. PHASE_13E2 § 34.1 item 4 keeps
+  every one of them owed until then. The owner approved reading the two
+  together this way (§ 3).
 - **[P]** Precedent only: Gate I accepted or waived the like for v1.3.0,
   and said so "for v1.3.0" (PHASE_12I § W). It carries nothing over.
 - **[—]** No clause found that allows it. Leaving it unrun is a decision
@@ -74,16 +75,17 @@ the 13H session (45 minutes for its partial set).
 | P-13 | Perfect Day sound; wired headphones | 13H-12I-05, U-4 | yes | [P] | media volume | 10 min |
 | P-14 | Completion vibration | 13H-AUD-01 | no | not needed | vibration on | 2 min |
 | P-15 | Smoke test of the v1.4 screens | RC-31 | yes | [—] | none | 15 min |
-| P-16 | **Signed in-place upgrade** of the real installation | RC-27 to RC-30, WF-A12 | yes | [—]; the roadmap allows it only with explicit authorization | replaces v1.3.0 with v1.4.0 | 20 min |
+| P-16 | **Signed in-place upgrade on a phone** | RC-27 to RC-30, WF-A12 [device] | listed as mandatory; see § 4 | [—]; the roadmap allows it only with explicit authorization | replaces v1.3.0 with v1.4.0 on whichever phone is used | 20 min |
 
 **Data safety.** P-01 to P-15 use a separate package with its own name,
 signer and synthetic data (`com.nextrep.nextrep.qualification`), as in
 13H. The real NextRep is never opened, stopped, read or changed. An item
 that needs the real app name can't be proven this way and is recorded so.
 
-**P-16 is different.** It upgrades the owner's real data from schema 7 to
-8, and v1.3.0 can't be put back over it. It needs all of: steps G to K
-passed; a fresh v1.3.0 backup exported by the owner and copied off the
+**P-16 is different.** § 4 separates what must be proven from whose phone
+proves it. If the owner chooses their own installation, it upgrades their
+real data from schema 7 to 8, and v1.3.0 can't be put back over it. That
+needs all of: steps G to K passed; a fresh v1.3.0 backup exported by the owner and copied off the
 phone; explicit authorization naming the APK's SHA-256; `adb install -r`
 only, with no uninstall, downgrade or data clear. Stop if the signer
 differs.
@@ -125,12 +127,30 @@ data. "Candidate" says whether the row waits for the signed build.
 | P-13 | 13H-12I-05, U-4 | no clause | no | yes | media volume restored |
 | P-14 | none mandatory | not needed | no | yes | vibration setting restored |
 | P-15 | RC-31 | no clause | **yes** for the release row; a QA run is information only | no | reads no personal data |
-| P-16 | RC-27 to RC-30, WF-A12 | no clause | **yes** | **no: it is the real package** | changes the owner's data from schema 7 to 8, one way |
+| P-16 | RC-27 to RC-30, WF-A12 [device] | no clause | **yes** | **no**: it needs the real package name and signer, but not the owner's own installation (§ 4) | on the owner's phone it changes their data from schema 7 to 8, one way |
 
 ## 3. Which clause governs the phone checks (F3)
 
-Nothing is decided here, and no wording was changed to make a check
-optional.
+**Settled on 30 December 2026.** The owner approved this reading:
+
+> The outstanding physical requirements remain tracked. For read-only widget
+> requirements where the governing specification explicitly permits owner
+> acceptance of NOT RUN, an individual recorded acceptance at Gate 13I may
+> discharge that requirement.
+
+It is not a waiver. Five things stay separate:
+
+| | State |
+|---|---|
+| Which clause governs (F3) | **settled**: the reading above |
+| The documents agree with it | **done** in this correction cycle |
+| Phone checks actually run on this build | **none** |
+| Individual acceptances of NOT RUN | **none** |
+| Ready for production | **no** |
+
+A check without an acceptance clause stays mandatory if its own requirement
+says so. No wording was changed to make a check optional. How the reading
+was reached:
 
 | Clause | What it says | Date |
 |---|---|---|
@@ -156,7 +176,7 @@ Each check falls in one of these groups:
 **The conflict.** § 9.1 and § 9.3 allow the owner to accept NOT RUN. § 34.1
 is later, is an owner decision, and says "still required before a release".
 
-**Recommended interpretation.** Read them together: § 34.1 says nobody may
+**The approved interpretation.** Read them together: § 34.1 says nobody may
 treat the checks as waived, and § 9.1 and § 9.3 say what discharges them,
 a run or the owner's explicit acceptance, **item by item**, at Gate 13I.
 On that reading nothing is waived today, and silence never counts as
@@ -167,5 +187,64 @@ check. It is the only privacy check in the group, takes about 3 minutes,
 and Phase 13H's PASS was for a different widget build. Until it is run, the
 physical privacy of Open Water is **NOT RUN**.
 
-**Owner decision still needed (PHYS):** confirm this reading or the
-stricter one, where every § 34.1 item must be run before release.
+**Still needed from the owner, one check at a time, at or before Gate 13I:**
+authorize the run, or record an acceptance where the table below allows one.
+
+### 3.1 The read-only widget checks, one by one
+
+All are mandatory and **NOT RUN** for this build. "New evidence" is needed
+for every row: the 13H phone session tested another build. A QA package is a
+separate app with synthetic data. None of these rows needs the owner's own
+installation.
+
+| Requirement | Clause | May NOT RUN be accepted? | QA package enough? | Signed candidate also needed? |
+|---|---|---|---|---|
+| Arc Progress: placement and resize (P-01) | spec § 9.3 RO1; 13E2 § 34.1 item 4 | yes, § 9.1 | yes | on emulators: step K |
+| NextRep Water: placement and resize (P-02) | spec § 6.10, § 9.3 RO1 | yes, § 9.1 | yes | on emulators: step K |
+| Open Water: button and body taps, cold and warm (P-02) | spec § 6.10, T7, C5 (RO1) | yes, § 9.1 | yes | on emulators: step K |
+| Lock screen and hub never offer either widget (P-03) | spec § 9.1, § 9.3 RO5, T11 | yes, § 9.1. **We recommend running it before publication instead** | yes | no: the manifest entry is the same |
+| TalkBack on both widgets (P-04) | spec § 9.1, § 9.3 RO9 | yes, § 9.1, for the widgets. The app's own screens (U-2) have no such clause | yes | no |
+| Midnight (P-09) | spec § 9.3 RO8, A17 | yes, § 9.1 | yes | no |
+| Reboot (P-09) | spec § 9.3 RO1, RO8; 13E2 § 34.1 item 4 | yes, § 9.1 | yes | on emulators: step K |
+| Force stop (P-09) | spec § 6.8; 13E2 § 34.1 item 4 | yes, § 9.1 | yes | on emulators: step K |
+| Battery use (P-11) | spec § 9.3 RO8; Q15's shared half | yes, § 9.1 | yes | no |
+| Backup and phone-to-phone transfer | spec § 9.3 RO6, A7; 13E2 § 34.1 item 4 | yes, § 9.1. A simulated transfer passes on an emulator | yes, with a second phone | on emulators: step K |
+
+**Q13** as a gate for interactive logging doesn't apply: that feature isn't
+in the app. The privacy it protected does, for both widgets, as RO5 and T11.
+
+## 4. The signed upgrade: what is owed, and on whose phone (P-16)
+
+Four different things were written as one before:
+
+| | What | Mandatory? | State |
+|---|---|---|---|
+| **A** | Signed upgrade rehearsal: published v1.3.0 with synthetic data, then the signed v1.4.0 over it, **on disposable emulators** (step I) | **yes**: V1_4_ROADMAP 13I, RELEASE_CHECKLIST, 13H-RC-17 | NOT RUN, needs the signed candidate |
+| **B** | A signed upgrade **on a physical phone** | listed as mandatory, with a conflict: next table | NOT RUN |
+| **C** | Using the owner's **own installation** for B | **no clause requires it**. It is a choice; v1.1 to v1.3 were done that way | not chosen |
+| **D** | The owner's authorization before their own installation is changed | always, whatever B and C say | not given |
+
+A doesn't need C, and passing A doesn't tick B.
+
+| Source | What it says about B |
+|---|---|
+| 13H-RC-27 to RC-30 (13H matrix) | mandatory, "BLOCKING (13I)": phone identity, a backup first, `adb install -r` of the signed candidate, a real v7 to v8 migration "on owner data" |
+| ANDROID_WIDGET_SPEC § 9.1 | names "the signed in-place upgrade in 13I" as release-stage phone evidence |
+| WF-A12; PHASE_13F § 6.1 (WF-A12 [device]) | WF-A12 itself asks for a correct migration, on any device. 13F plans the rehearsal "then the physical OnePlus", separately authorized |
+| V1_4_ROADMAP 13I | "Physical OnePlus signed in-place upgrade only after explicit owner authorization": a condition for doing it, not a statement that it may be skipped |
+| RELEASE_CHECKLIST | the v1.4 sections list the rehearsal and no phone upgrade. The ticked phone upgrades belong to v1.1 to v1.3 |
+| DIRECT_DISTRIBUTION | asks for no phone upgrade before publication |
+| 13H-RC-31 | a smoke test of the signed build on a phone (P-15); it needs no upgrade of personal data |
+
+**How we treat it: B stays mandatory and blocks the release**, because the
+matrix says so and no clause allows NOT RUN to be accepted for it.
+
+**B doesn't need the owner's phone.** A separate test phone with the
+published v1.3.0, synthetic data and the signed candidate would cover RC-27
+to RC-29, WF-A12 [device] and the migration itself. Only RC-30's words "on
+owner data" would then be unmet.
+
+**Open owner decision (REL-P16-CONFLICT), for Gate 13I:** run B on a separate
+test phone and accept synthetic data for RC-30; run it on the owner's own
+installation, with D; or record a deviation for not running it. Nothing is
+authorized now.

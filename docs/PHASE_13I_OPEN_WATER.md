@@ -2,7 +2,7 @@
 
 **Status: approved and implemented in 13I-B** (as built:
 [PHASE_13I_QUALIFICATION.md § 2](PHASE_13I_QUALIFICATION.md#2-open-water)).
-This is the proposal as reviewed. The owner selected
+§ 10 was added on 30 December 2026. The rest is the proposal as reviewed. The owner selected
 Option B: v1.4.0 ships the labelled "Open Water" fallback of
 [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) § 6.10, not interactive
 hydration logging. Implementation starts only after the checkpoint 13I-A
@@ -171,3 +171,48 @@ fixed. The row-by-row result is in
 | OW-5 | When the button shows | whenever today's Water count shows, goal reached included. Other states already say "Open NextRep" and have no Water card to go to |
 | OW-6 | Keep the shared engine (§ 4) | keep |
 | OW-7 | Read § 6.10's "no marker" as "never created", keeping the reader (§ 4) | approve |
+
+## 10. Unsaved input (B-F1)
+
+**The finding.** Open Water took the route of a tapped reminder, which
+replaces the whole screen stack. An unsaved habit edit, a half-filled form
+or a typed confirmation was thrown away.
+
+**The rule now.** If the user is in the middle of something that leaving
+would lose, Open Water brings NextRep to the front **exactly as it was**.
+The request is dropped.
+
+| | |
+|---|---|
+| Never | saves a draft, discards one, asks a question, or navigates later |
+| Why dropped, not kept for later | every editor ends in its own way, so there is no one moment when it would be safe. A jump some time after Save or Cancel would surprise the user, and could reach the next editor. The widget is one tap away |
+| Several taps | each is dropped on its own; nothing is counted or queued |
+| How long it holds | only while the unsaved input is on screen or the save is running. Undoing the change, saving, cancelling or closing frees it at once |
+| Kept where | in memory, inside the running UI. Nothing is stored, and there is no listener, timer or database read. After process death the unsaved input is gone, as before, and Open Water works normally |
+| Asked when | twice per tap: on arrival, and again after the Arcs are read, because an editor can open in between. A new activity over a running NextRep asks too, before it would restart the UI |
+
+**How.** `lib/app/draft_guard.dart`. Each editor states in one line what
+"unsaved" means for it. Saves that outlive their sheet are counted while
+they run. There is no new dependency, table, component or permission.
+
+**What was looked at**
+
+| Kind | Where | Open Water |
+|---|---|---|
+| Unsaved input | habit edit (name, goal, minimum); custom habit form in setup; the clock pickers for goals, reminders and active hours; active hours; Weekly Focus choice; Journal text; New Arc kind; typed words of Restart and Delete; Focus Guard apps and daily limit | dropped while anything differs from what was opened. A clock picker holds for as long as it is open, because it can't say whether it was touched |
+| A save in flight | habit edit, setup changes, starting an Arc, cancelling setup, New Arc, Restart, Delete, pause and resume actions, Weekly Focus, active hours, daily limit, restore | dropped until it settles, also when it fails |
+| Saved at once, nothing to lose | reminder, Hydration Coach, sound and Focus Guard switches; saved setup | works normally |
+| A question without input | Pause, Resume, Minimum Day, restore, cancel-setup and remove-habit dialogs; the list of ready-made habits | works normally: the dialog closes, nothing was decided or saved |
+| Input that isn't work | search text, share-preview switches, the system's file picker | works normally |
+| Unchanged editors | any of the above, just opened | works normally, as before |
+| Journal text on a tab that isn't shown | Journal | works normally: the tab keeps the text |
+
+**Not changed.** A tapped **reminder or Focus Guard nudge** still leaves an
+unsaved edit, as in v1.3.0. Changing that wasn't authorized; it is recorded
+as an open question (REL-DRAFT-REMINDER in
+[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md)).
+
+**One neighbour fixed.** The new tests showed that closing the Pause sheet
+by navigation made the Habits screen use a closed screen's state, which
+threw an error in the background. It now checks first. A tapped reminder
+could cause it too.

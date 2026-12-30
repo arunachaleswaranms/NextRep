@@ -46,9 +46,11 @@ might go back."
 
 - The Minimum Day, custom habit, achievement and share sheets announce
   their titles as headings to screen readers (Phase 13H).
-- **Reminders** (Phase 13I): if Android stopped NextRep while it was
-  re-planning reminders, none could be left until it was opened again.
-  NextRep now schedules the new ones before it removes the old ones.
+- **Reminders** (Phase 13I): NextRep used to remove every reminder before
+  setting the new ones, so an interruption at that moment could leave none
+  until it was opened again. It now sets the new ones first and removes the
+  old ones last. An interruption can still leave some reminders wrong (see
+  Known limits).
 
 ### Known limits
 
@@ -56,8 +58,9 @@ might go back."
   the new local time.
 - Force-stopping NextRep may interrupt reminders and widget updates. Open
   NextRep again to restore normal operation.
-- If Android stops NextRep in the middle of re-planning reminders, a few
-  may repeat, be missing or be out of date until NextRep is next opened.
+- If NextRep is interrupted while updating reminders, some reminders may
+  repeat, be missed or arrive at an outdated time until you open NextRep
+  again.
 
 ## 1.3.0 — 2026
 

@@ -1,9 +1,30 @@
 # Phase 13I: H5, R-W6 and R-W11 decision records
 
-**Status: decided on 28 December 2026.** R-W6 is corrected
-([PHASE_13I_QUALIFICATION.md § 4](PHASE_13I_QUALIFICATION.md#4-r-w6-reminders-survive-an-interruption));
-H5 and R-W11 are accepted limitations. Below is the 13I-A investigation as
+**Status: decided.** H5 and R-W11 are accepted limitations (28 December
+2026). R-W6 is corrected, and what remains of it is accepted (30 December
+2026): see the record below. After that comes the 13I-A investigation as
 reviewed, when nothing was implemented.
+
+## R-W6 acceptance record (30 December 2026)
+
+> R-W6 — Original avoidable cancel-all reconciliation gap corrected. The
+> remaining non-atomic mixed-plan, missing, duplicate and
+> obsolete-reminder limitations, Android plugin-list/reboot limitation and
+> iOS delivered-notification cancellation limitation are accepted for
+> v1.4.0 as documented, subject to final mandatory release qualification.
+
+| | |
+|---|---|
+| **Original defect** | the first re-plan of a process cancelled every reminder, then scheduled the new ones. Killed in between, NextRep had no reminder at all until it was opened. The 13I-A measurements below stay as recorded |
+| **Approved correction** | schedule first, then cancel only what is obsolete (13I-B). Unchanged since the 13I-B review |
+| **What remains** | it isn't atomic. An interruption leaves a mix of two plans until NextRep is next opened. Measured at each single interruption point, the worst cases are: next day 5 repeated, 7 missing, 7 obsolete; a week later 7, 49 and 49; zone changed 61 missing, 63 obsolete; paused up to 56 obsolete; Arc ended or deleted, or reminders off, up to 63 obsolete. These are counts of reminders left behind **by one interruption at the worst moment**, not a rate or a daily loss |
+| **Two related limits** | Android: the reminder plugin's saved list can lag behind the real alarms, and a reboot re-arms from that list. iOS: cancelling an id also removes its delivered notification |
+| **What the acceptance covers** | those limits, for v1.4.0 |
+| **What it doesn't** | the reminder checks on the signed candidate are still owed, and no redesign of the scheduler is authorized |
+| **Possible later** | an atomic plan switch, or ids that belong to a date; neither is planned |
+
+## The 13I-A investigation
+
 Configuration assessed: Arc Progress plus "Open Water", no logging from a
 widget. Emulators only, synthetic data. Raw records:
 `~/nextrep-qualification/13i/04-reminder-risk-investigation/`.
@@ -191,3 +212,20 @@ in checkpoint 13I-B.
 
 Open Water's own button isn't built. The body tap tested here uses the
 same kind of PendingIntent, so the same result is expected, not proven.
+
+## A11Y-1: a Flutter crash when Insights opens (found 30 December 2026)
+
+| | |
+|---|---|
+| **What happens** | now and then, Flutter throws "Null check operator used on a null value" in its accessibility code (`_buildSemanticsSubtree`) just after History and then Insights are opened |
+| **How it was found** | the iOS smoke `phase6` failed. Flutter tests always run with accessibility on |
+| **How often** | reviewed source: 1 of 10 runs. Corrected source: 5 of 25. Too few runs to call that a difference |
+| **Is it new?** | not from the B-F1 to B-F4 corrections, since the reviewed source does it too. Insights has not changed in 13I. Whether v1.3.0 does it wasn't tested |
+| **Who could meet it** | people using a screen reader or another accessibility service, on Android too, as the code is Flutter's. Not reproduced on Android; TalkBack on Insights wasn't tested |
+| **Effect** | not known for a release build. No data is involved: it happens while drawing |
+| **State** | **open, not fixed**: outside this correction cycle. The iOS smoke row 13H-IOS-01 is INCONCLUSIVE, not PASS |
+| **Recommended** | check Insights with TalkBack on the release build before the release, then decide |
+
+One more `phase6` run failed for another reason: the test taps OK in the
+time picker while the keyboard is still sliding in. That is the test, not
+NextRep.
