@@ -401,10 +401,11 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-B (29 December 2026), for independent
-verification.** The read-only "Open Water" widget is implemented and the
-interactive one removed; reminders are scheduled before obsolete ones are
-cancelled; H5 and R-W11 are accepted as documented limitations. Version,
+**Status: checkpoint 13I-B, corrected after its review (30 December 2026),
+for independent verification.** The read-only "Open Water" widget is
+implemented and the interactive one removed; Open Water never discards
+unsaved input; reminders are scheduled before obsolete ones are cancelled.
+H5, R-W11 and what remains of R-W6 are accepted as documented limitations. Version,
 signing and publication haven't started: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
@@ -429,7 +430,9 @@ signing and publication haven't started: see [PHASE_13I.md](PHASE_13I.md).
   with synthetic data (a real v7 → v8 migration if 13F shipped, else no
   migration and every table byte-identical).
 - Physical OnePlus signed in-place upgrade only after explicit owner
-  authorization.
+  authorization. The rehearsal above is mandatory by itself and doesn't
+  depend on it; which phone and whose data is an open owner decision
+  ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)).
 - Release notes `docs/releases/v1.4.0.md`; README, CHANGELOG, PRIVACY,
   DIRECT_DISTRIBUTION, RELEASE_CHECKLIST, PROJECT_STATE.
 - Independent PR review → owner merge → **separate publication

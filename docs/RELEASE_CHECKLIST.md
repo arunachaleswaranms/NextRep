@@ -299,9 +299,12 @@ ticked for a release yet.
 - [ ] The same audit on the signed APK (`tool/release/prepare_android_release.sh`), and the CI search of dex and `libapp.so` for the interactive path
 - [ ] No fault hook in the candidate: no `fault13ib` or `NextRepFault` in the source or the APK
 - [ ] Minified (R8) signed candidate on an emulator: add the widget, tap Open Water cold and warm: Today opens at the Water card, nothing is written
+- [ ] With an unsaved habit edit open, a tap on Open Water brings NextRep back with the edit still there, and nothing is saved; after Cancel, the next tap opens Today
+- [ ] Both previews are whole in Android 12's widget picker
 - [ ] The shell and an unprivileged app send `OPEN_WATER` with hostile extras: NextRep opens Today, database unchanged
 - [ ] After Force stop: taps write nothing; opening NextRep restores widgets and reminders
-- [ ] Signed upgrade rehearsal (v1.3.0 → candidate): widgets work after the first launch
+- [ ] Signed upgrade rehearsal on a disposable emulator with synthetic data (v1.3.0 → candidate): widgets work after the first launch
+- [ ] Signed upgrade on a phone: **owner decision open** ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)); the emulator rehearsal doesn't tick this
 - [ ] Backup exclusion: `bmgr` backup holds no `widgets/` file; the export holds no widget field
 - [ ] Zero network for the app's UID across widget taps
 - [ ] Text 1.0×, 1.3× and 2× and Larger display: "Open Water" never below 48 dp, withheld rather than clipped
@@ -311,7 +314,7 @@ ticked for a release yet.
 ## Android reminders (from v1.4.0, Phase 13I-B)
 
 - [ ] A process killed while re-planning reminders on a cold start leaves reminders pending, on the candidate; the next launch restores the exact plan
-- [ ] Release notes carry the time-zone, force-stop and interrupted re-plan limits
+- [ ] Release notes carry the time-zone, force-stop and interrupted re-plan limits (accepted for v1.4.0: H5, R-W11, R-W6)
 
 ## iOS
 

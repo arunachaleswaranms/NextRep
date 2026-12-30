@@ -1,7 +1,8 @@
 # Phase 13I: owner decision register
 
 **Status: answered.** The owner decided every row below in the checkpoint
-13I-B brief (28 December 2026), § 0. §§ 1 to 9 are the register as it was
+13I-B brief (28 December 2026), § 0, and added the decisions of § 0.1 on 30
+December 2026. §§ 1 to 9 are the register as it was
 put to the owner at 13I-A, kept unchanged as the record of what each
 approval covers. Wording there is copied from `cf379c3`.
 
@@ -38,8 +39,31 @@ approval covers. Wording there is copied from `cf379c3`.
 | MD-COPY | **Option B** | the line is now "A Minimum Day still counts as a full day." |
 | J6, J7 | **Stay deferred** | not in v1.4.0 |
 | RC-47 | **OWNER CONFIRMED: two secure backups of the permanent signing key** | the owner's statement. The backups weren't inspected |
-| PHYS | **Deferred** | no phone check is authorized or waived. Which clause governs is still open ([PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3)) |
+| PHYS | **Deferred**, then the clause question settled on 30 December (§ 0.1) | no phone check is authorized or waived |
 | Gate P | separate | publication isn't authorized |
+
+### 0.1 Owner decisions, 30 December 2026
+
+| ID | Decision | What it doesn't mean |
+|---|---|---|
+| B-F1 | protect unsaved input from Open Water, in memory, without saving or discarding for the user | reminder and Focus Guard taps aren't changed |
+| B-F3, R-W6 | the schedule-first correction and **its documented limits are accepted for v1.4.0**, subject to final mandatory release qualification ([record](PHASE_13I_RISKS.md#r-w6-acceptance-record-30-december-2026)) | the signed candidate's reminder checks are still owed |
+| B-F4 | correct Arc Progress's preview in the widget picker | the placed widget isn't changed |
+| PHYS, clause (F3) | the reading in [PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3): an acceptance of NOT RUN is possible only where the spec allows it, one check at a time | **no check is accepted or passed by it** |
+
+### 0.2 Still open
+
+| ID | Question | When |
+|---|---|---|
+| Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one | by Gate 13I |
+| REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | by Gate 13I |
+| REL-DRAFT-REMINDER | a tapped reminder or Focus Guard nudge still leaves an unsaved edit, as in v1.3.0: change it later, or keep it | doesn't block the release |
+| A11Y-1 | Flutter sometimes crashes in its accessibility code when Insights opens ([record](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)): look into it before the release, or accept it | before Gate 13I; no listed requirement makes it a blocker |
+| Signing, version, signed upgrade, publication | each needs its own authorization | 13I-C and Gate P |
+
+**Read with care:** M10's approval is about the design; the phone motion
+check stays NOT RUN. RC-47 is the owner's statement; nobody inspected the
+backups. RC-43 closes Gate 13H; it isn't Gate 13I's review.
 
 ## 1. Summary
 
