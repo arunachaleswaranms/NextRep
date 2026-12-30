@@ -376,8 +376,21 @@ void main() {
       );
     });
 
-    testWidgets('an unsaved habit edit: not saved', (tester) async {
-      await compare(tester, () async {
+    // 13I-B correction B-F1: this test used to expect Open Water to drop the
+    // draft, as a reminder does. It is kept now; a reminder is unchanged.
+    // Every editor: phase13i_draft_protection_test.dart.
+    testWidgets('except over an unsaved habit edit, which stays', (
+      tester,
+    ) async {
+      newApp();
+      await startRolling(app, _day1);
+      final before = await snapshotAll(app.db);
+      for (final (payload, kept) in [
+        (openWaterTapPayload, true),
+        (ReminderKind.hydration.payload, false),
+      ]) {
+        await boot(tester);
+        await clearCelebrations(tester);
         await chooseFromTodayMore(tester, 'Edit habits');
         final edit = find.text('Water Intake').last;
         await tester.ensureVisible(edit);
@@ -387,7 +400,17 @@ void main() {
         expect(find.byType(HabitEditSheet), findsOneWidget);
         await tester.enterText(find.byType(TextField).first, 'Draft name');
         await tester.pump();
-      }, () => expect(find.text('Draft name'), findsNothing));
+        taps.add(payload);
+        await tester.pumpAndSettle();
+        final draft = find.widgetWithText(TextField, 'Draft name');
+        expect(draft, kept ? findsOneWidget : findsNothing);
+        expect(
+          find.byType(TodayScreen).hitTestable(),
+          kept ? findsNothing : findsOneWidget,
+        );
+        await done(tester);
+        expect(await snapshotAll(app.db), before, reason: '$payload wrote');
+      }
     });
 
     testWidgets('a sheet open over Today, with an unsaved Weekly Focus '
@@ -412,8 +435,8 @@ void main() {
     });
   });
 
-  testWidgets('a setup draft typed but not added is not saved, and no Arc '
-      'starts', (tester) async {
+  testWidgets('Habit Setup with nothing unsaved leads to the saved setup, and '
+      'no Arc starts', (tester) async {
     newApp();
     at(app, _day1);
     await app.winterArc.beginSetup();
