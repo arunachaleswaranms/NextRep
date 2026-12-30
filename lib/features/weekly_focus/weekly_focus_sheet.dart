@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/draft_guard.dart';
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/app_failure.dart';
@@ -124,7 +125,10 @@ class WeeklyFocusSheet extends StatefulWidget {
 
 enum _Busy { none, saving, clearing }
 
-class _WeeklyFocusSheetState extends State<WeeklyFocusSheet> {
+class _WeeklyFocusSheetState extends State<WeeklyFocusSheet> with KeepsDraft {
+  @override
+  bool get unsaved => _inFlight || _draft != _model.initialDraft;
+
   late String? _draft = widget.model.initialDraft;
   _Busy _busy = _Busy.none;
   String? _message;

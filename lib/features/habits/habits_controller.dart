@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/arc_refresh.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/error_reporter.dart';
@@ -31,7 +32,7 @@ class HabitsController extends AsyncNotifier<HabitSettings> {
     // controller disposed) while the commit is still running.
     final service = ref.read(habitTrackingServiceProvider);
     final arcRefresh = ref.read(arcRefreshProvider.notifier);
-    return _queue.run(() async {
+    final saved = _queue.run(() async {
       final ActionResult<HabitEditOutcome> result = shownDate == null
           ? const ActionFailure<HabitEditOutcome>(
               DomainFailure(DomainRule.noActiveSession, 'Habits not loaded'),
@@ -58,5 +59,6 @@ class HabitsController extends AsyncNotifier<HabitSettings> {
       if (ref.mounted) state = next;
       return result;
     });
+    return ref.read(draftGuardProvider).during(saved);
   }
 }

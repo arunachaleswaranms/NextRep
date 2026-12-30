@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/draft_guard.dart';
 import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
@@ -38,7 +39,21 @@ class HabitFormSheet extends StatefulWidget {
   State<HabitFormSheet> createState() => _HabitFormSheetState();
 }
 
-class _HabitFormSheetState extends State<HabitFormSheet> {
+class _HabitFormSheetState extends State<HabitFormSheet> with KeepsDraft {
+  /// Everything the form holds, to tell an untouched one from a draft.
+  (String, String, HabitType, String, int, int) get _draft =>
+      (_title.text, _unit.text, _type, _icon, _target, _minimum);
+  late final (String, String, HabitType, String, int, int) _opened;
+
+  @override
+  bool get unsaved => _draft != _opened;
+
+  @override
+  void initState() {
+    super.initState();
+    _opened = _draft;
+  }
+
   late final _title = TextEditingController(text: widget.habit?.title ?? '');
   late final _unit = TextEditingController(
     text: widget.habit?.type == HabitType.count ? widget.habit?.unit : '',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/draft_guard.dart';
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
@@ -63,7 +64,11 @@ class ActiveHoursSheet extends StatefulWidget {
   State<ActiveHoursSheet> createState() => _ActiveHoursSheetState();
 }
 
-class _ActiveHoursSheetState extends State<ActiveHoursSheet> {
+class _ActiveHoursSheetState extends State<ActiveHoursSheet> with KeepsDraft {
+  @override
+  bool get unsaved =>
+      _saving || _start != widget.initial.start || _end != widget.initial.end;
+
   late ReminderTime _start = widget.initial.start;
   late ReminderTime _end = widget.initial.end;
   String? _error;

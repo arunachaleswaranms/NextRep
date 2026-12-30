@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../app/router/app_router.dart';
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
@@ -622,7 +623,10 @@ class _BudgetDialog extends StatefulWidget {
   State<_BudgetDialog> createState() => _BudgetDialogState();
 }
 
-class _BudgetDialogState extends State<_BudgetDialog> {
+class _BudgetDialogState extends State<_BudgetDialog> with KeepsDraft {
+  @override
+  bool get unsaved => _field.text != '${widget.initial}';
+
   static const _presets = [15, 30, 45, 60, 90, 120, 180, 240];
 
   late final _field = TextEditingController(text: '${widget.initial}');

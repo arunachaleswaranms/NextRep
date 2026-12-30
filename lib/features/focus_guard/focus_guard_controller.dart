@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/arc_refresh.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/error_reporter.dart';
@@ -75,8 +76,9 @@ class FocusGuardSettingsController
   Future<ActionResult<FocusGuardToggle>> setEnabled(bool enabled) =>
       _run((service) => service.setEnabled(enabled));
 
-  Future<ActionResult<void>> setDailyBudget(int minutes) =>
-      _run((service) => service.setDailyBudget(minutes));
+  Future<ActionResult<void>> setDailyBudget(int minutes) => ref
+      .read(draftGuardProvider)
+      .during(_run((service) => service.setDailyBudget(minutes)));
 
   Future<ActionResult<void>> setSelectedApps(List<String> packages) =>
       _run((service) => service.setSelectedApps(packages));

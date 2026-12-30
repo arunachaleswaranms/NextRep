@@ -19,6 +19,7 @@ import 'arc_refresh.dart';
 import 'arc_status.dart';
 import 'day_change.dart';
 import 'dependencies.dart';
+import 'draft_guard.dart';
 import 'open_water.dart';
 import 'router/app_router.dart';
 import 'theme/winter_theme.dart';
@@ -205,12 +206,17 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
   /// tapped while the app was running. Its destination is resolved against
   /// the arcs as they are now, so a stale one never opens a writable screen
   /// of an arc that has closed.
+  ///
+  /// "Open Water" never takes the user away from unsaved input or a save in
+  /// flight ([DraftGuard]): it is dropped, not kept for later. Asked again
+  /// after the arcs are read, as an editor can open meanwhile.
   Future<void> _openReminder(String? payload) async {
+    if (_keepsEditor(payload)) return;
     try {
       final resolution = await ref
           .read(arcResolutionProvider.notifier)
           .reconcile();
-      if (!mounted) return;
+      if (!mounted || _keepsEditor(payload)) return;
       final location = AppRoutes.forReminder(payload, resolution);
       _router.go(location);
       _revealWater(payload, location);
@@ -221,6 +227,9 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
       );
     }
   }
+
+  bool _keepsEditor(String? payload) =>
+      payload == openWaterTapPayload && ref.read(draftGuardProvider).isHeld;
 
   /// "Open Water" that leads to Today brings its Water card into view, once.
   /// Without an active arc it leads home, and nothing is left waiting.
@@ -269,7 +278,10 @@ class _RoutedAppState extends ConsumerState<_RoutedApp> {
     scaffoldMessengerKey: _messenger,
     // Perfect Day, level-up and achievement cards, one at a time, above
     // every route.
-    builder: (context, child) => CelebrationOverlay(child: child!),
+    builder: (context, child) => DraftGuardScope(
+      guard: ref.read(draftGuardProvider),
+      child: CelebrationOverlay(child: child!),
+    ),
   );
 }
 

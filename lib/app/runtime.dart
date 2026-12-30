@@ -21,6 +21,7 @@ import '../features/arc_widget/arc_widget_snapshot.dart';
 import 'app.dart';
 import 'app_restart.dart';
 import 'dependencies.dart';
+import 'draft_guard.dart';
 import 'open_water.dart';
 
 /// The app's one run in its engine (13E3, architecture A2,
@@ -36,7 +37,8 @@ import 'open_water.dart';
 /// * **"Open Water"** on the widget (Phase 13I-B): Kotlin holds the
 ///   request until it is taken here, once: by the start or relaunch it
 ///   opened the app with, or, in a running app, as a tap routed like a
-///   reminder's. It only navigates.
+///   reminder's. It only navigates, and never away from unsaved input
+///   ([DraftGuard]): that UI stays, and the request is dropped.
 ///
 /// Every step runs in order on one chain, so an attach that arrives
 /// during the start waits for it.
@@ -135,9 +137,17 @@ final class NextRepRuntime {
     if (!launch) return; // A configuration change: the UI stays.
     final epoch = _container!.read(appEpochProvider.notifier);
     try {
-      epoch.relaunch(payload: await _launchPayload());
+      final payload = await _launchPayload();
+      // Android can deliver "Open Water" to a new activity while the UI
+      // still holds an unfinished edit (another app can ask for one): the
+      // UI moves to it as it is, as after a configuration change.
+      if (payload == openWaterTapPayload &&
+          _container!.read(draftGuardProvider).isHeld) {
+        return;
+      }
+      epoch.relaunch(payload: payload);
     } finally {
-      epoch.cancelRelaunch(); // No-op after the relaunch.
+      epoch.cancelRelaunch(); // No-op after a relaunch.
     }
   }
 
