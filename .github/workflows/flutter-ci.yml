@@ -233,7 +233,7 @@ jobs:
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
 
-      - name: Phase 13I-B tests (Open Water navigation and reveal, unsaved input kept, nothing written, the interactive widget excluded, reminders scheduled before obsolete ones are cancelled, Minimum Day copy)
+      - name: Phase 13I-B tests (Open Water navigation and reveal, unsaved input kept, nothing written, the interactive widget excluded, reminders scheduled before obsolete ones are cancelled, Minimum Day copy, accessibility tree intact behind the keyboard and on Insights)
         run: >-
           flutter test
           test/features/phase13i_open_water_test.dart
@@ -244,6 +244,8 @@ jobs:
           test/data/reminder_schedule_first_test.dart
           test/app/reminder_epoch_serialization_test.dart
           test/features/phase13i_minimum_day_copy_test.dart
+          test/features/phase13i_hidden_journey_test.dart
+          test/features/phase13i_insights_accessibility_test.dart
 
       - name: Phase 13F tests (Weekly Focus persistence - schema v8, evidence guard and every rollback scenario, clock read inside the transaction, format 5, genuine v1.3.0 file, native schema gate parity)
         run: >-

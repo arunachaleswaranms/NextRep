@@ -129,6 +129,13 @@ final class JourneyPathLayout {
 
 /// The 92 days as a winding trail up the mountain, Day 1 at the bottom and
 /// the summit on top. Opens centred on today.
+///
+/// The list depends on the width, not the height, and is kept when only the
+/// height changes. Besides saving work, this avoids a Flutter 3.47 defect
+/// (flutter/flutter#195316, A11Y-1): each tab stays alive, so the keyboard
+/// opening over another tab resizes this one behind it; rebuilding its
+/// markers there, while the accessibility tree leaves them out, could throw
+/// in `PipelineOwner.flushSemantics` and leave that tree out of date.
 class JourneyPath extends StatefulWidget {
   const JourneyPath({super.key, required this.journey});
 
@@ -162,9 +169,17 @@ class _JourneyPathState extends State<JourneyPath> {
   @override
   Widget build(BuildContext context) {
     final journey = widget.journey;
+    // The list for [builtWidth], for as long as this build is current: a new
+    // journey, theme or text size builds again and starts afresh.
+    double? builtWidth;
+    Widget? list;
     return LayoutBuilder(
-      builder: (context, constraints) {
+      // Reads the theme and the text size through this state's own context,
+      // so that a change to them builds again.
+      builder: (_, constraints) {
         final width = constraints.maxWidth;
+        if (list case final list? when width == builtWidth) return list;
+        builtWidth = width;
         final layout = JourneyPath.layoutOf(context, journey.days, width);
         final todayIndex = journey.days.indexWhere((d) => d.isToday);
         // The walked trail ends at today's marker, or at the summit once
@@ -217,7 +232,7 @@ class _JourneyPathState extends State<JourneyPath> {
             constraints.maxHeight,
           ),
         );
-        return ListView.builder(
+        return list = ListView.builder(
           controller: _controller,
           reverse: true,
           itemCount: layout.items.length,

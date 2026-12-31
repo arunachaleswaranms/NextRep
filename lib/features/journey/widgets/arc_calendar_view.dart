@@ -114,9 +114,15 @@ class _ArcCalendarViewState extends State<ArcCalendarView> {
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final joinDay = widget.journey.session.joinDayNumber;
     final blocks = _calendar.blocks;
+    // Kept when only the height changes, like the path's list and for the
+    // same reasons (see [JourneyPath]).
+    double? builtWidth;
+    Widget? weeks;
     return LayoutBuilder(
-      builder: (context, constraints) {
+      builder: (_, constraints) {
         final width = math.min(constraints.maxWidth, ArcCalendarView.maxWidth);
+        if (weeks case final weeks? when width == builtWidth) return weeks;
+        builtWidth = width;
         final perLine = ArcCalendarView.daysPerLine(width, textScale);
         final cell = ((width - 2 * ArcCalendarView.gutter) / perLine)
             .floorToDouble();
@@ -135,7 +141,7 @@ class _ArcCalendarViewState extends State<ArcCalendarView> {
         );
         final before = blocks.sublist(0, _initialWeek - 1).reversed.toList();
         final after = blocks.sublist(_initialWeek - 1);
-        return CustomScrollView(
+        return weeks = CustomScrollView(
           controller: _controller,
           center: _centerKey,
           slivers: [
