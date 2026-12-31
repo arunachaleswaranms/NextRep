@@ -402,7 +402,8 @@ not production qualification:
 ### 13I: v1.4.0 release qualification
 
 **Status: checkpoints 13I-A and 13I-B and the A11Y-1 correction are
-accepted; signing checkpoint 13I-C is authorized (31 December 2026).** The read-only "Open Water" widget is
+accepted; signing checkpoint 13I-C is done and waits for independent review (1 January
+2027).** The read-only "Open Water" widget is
 implemented and the interactive one removed; Open Water never discards
 unsaved input; reminders are scheduled before obsolete ones are cancelled.
 H5, R-W11 and what remains of R-W6 are accepted as documented limitations. The

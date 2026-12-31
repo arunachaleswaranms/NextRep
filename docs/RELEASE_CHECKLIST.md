@@ -23,24 +23,25 @@ Nothing is carried over from v1.3.0. Tick an item only with evidence for
 
 Source and identity
 
-- [ ] `pubspec.yaml` `1.4.0+5`; `appVersion` `1.4.0`; planned tag `v1.4.0` (not created)
-- [ ] `applicationId` `com.nextrep.nextrep`, minSdk 24, targetSdk 36; no suffix in the source
-- [ ] Schema **v8**, backup write **5** / read 1 to 5; 32 achievements; dependencies and Flutter 3.47.5 unchanged
-- [ ] The signing checkout's `key.properties` is git-ignored, mode 600, never read or printed; the key wasn't rotated
+- [x] `pubspec.yaml` `1.4.0+5`; `appVersion` `1.4.0`; planned tag `v1.4.0` (not created)
+- [x] `applicationId` `com.nextrep.nextrep`, minSdk 24, targetSdk 36; no suffix in the source
+- [x] Schema **v8**, backup write **5** / read 1 to 5; 32 achievements; dependencies and Flutter 3.47.5 unchanged
+- [x] The signing checkout's `key.properties` is git-ignored, mode 600, never read or printed; the key wasn't rotated
 
 Automated, on the candidate's source
 
-- [ ] Format, analyze, full `flutter test`, JVM tests, every focused CI suite
-- [ ] iOS simulator and unsigned release builds, live simulator smokes
-- [ ] Both CI jobs on the candidate's commit
+- [x] Format, analyze, full `flutter test`, JVM tests, every focused CI suite
+- [x] iOS simulator and unsigned release builds, live simulator smokes
+- [x] Both CI jobs on the candidate's commit
 
 Signed candidate
 
-- [ ] Published v1.3.0 authenticated: checksum, signer, 1.3.0 (4)
-- [ ] One signer `65:B7:0C:D0:…:F0:BA`, `com.nextrep.nextrep` 1.4.0 (5), not debuggable
-- [ ] 21 components, 4 exported, 7 permissions; no interactive path, no diagnostic hook
-- [ ] Two clean builds byte-identical
-- [ ] Fresh installs on disposable emulators, Android 7.0 to 16
+- [x] Published v1.3.0 authenticated: checksum, signer, 1.3.0 (4)
+- [x] One signer `65:B7:0C:D0:…:F0:BA`, `com.nextrep.nextrep` 1.4.0 (5), not debuggable
+- [x] 21 components, 4 exported, 7 permissions; no interactive path, no diagnostic hook
+- [x] Two clean builds byte-identical
+- [x] Fresh installs on disposable emulators, Android 7.0, 7.1, 8.0, 12, 14 and 16
+- [ ] **Check for updates** gets an answer on every supported version: **fails on Android 7.0**; the owner decides ([why](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027))
 
 Upgrade (checkpoint 13I-D)
 

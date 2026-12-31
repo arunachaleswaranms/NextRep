@@ -1,7 +1,8 @@
 # Phase 13I: v1.4.0 release qualification
 
 **Status: checkpoints 13I-A and 13I-B and the A11Y-1 correction are
-accepted. Checkpoint 13I-C, the signed release candidate, is in progress:
+accepted. Checkpoint 13I-C, the signed release candidate, is ready for
+independent review, with one open finding on Android 7.0:
 [PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md).** Open Water, the reminder correction (R-W6) and
 the approved wording are implemented and qualified on emulators:
 [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). What still blocks
@@ -14,7 +15,7 @@ to merge or release**.
 | 13I-A, preflight and proposals | accepted; the owner's answers are in [PHASE_13I_OWNER_DECISIONS.md](PHASE_13I_OWNER_DECISIONS.md) § 0 |
 | 13I-B, implementation and pre-signing qualification | accepted by the owner on 31 December 2026: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md), [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
 | A11Y-1, before signing | accepted by the owner on 31 December 2026: [the finding](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026), [what was run](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1) |
-| 13I-C, version and signed candidate | authorized on 31 December 2026: [PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md), [what was run before the freeze](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze) |
+| 13I-C, version and signed candidate | done, waiting for independent review: [the candidate](PHASE_13I_CANDIDATE.md), [what was run](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze). It is local and not published |
 | 13I-D, signed upgrade | not started, not authorized |
 
 The rest of this page is the 13I-A record, kept as it was reviewed.

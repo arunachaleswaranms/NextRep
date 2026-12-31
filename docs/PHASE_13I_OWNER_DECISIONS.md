@@ -65,6 +65,9 @@ approval covers. Wording there is copied from `cf379c3`.
 
 | ID | Question | When |
 |---|---|---|
+| REL-UPDATE-API24 | "Check for updates" fails on Android 7.0: accept it and say so in the release notes (recommended), or authorize a source change and a new candidate ([record](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027)) | before 13I-D: a new candidate would repeat it |
+| The unreliable test | correct `open_water_attach_test.dart`, a test only ([why](PHASE_13I_QUALIFICATION.md#141-the-test-that-stopped-build-b)). It can stop CI or a rebuild by chance, but the correction is a commit after the freeze | before the merge |
+| 13H-F7 | accept 13H's clock comparison plus the signed file's own times as its evidence ([proposal](PHASE_13I_CANDIDATE.md#5-what-is-still-owed)) | by Gate 13I |
 | Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one | by Gate 13I |
 | REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | by Gate 13I |
 | Flutter version with the fix for A11Y-1 | deferred to a later, separately qualified release (§ 0.4) | after v1.4.0; doesn't block it |
