@@ -44,6 +44,20 @@ import '../test/support/ui.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  // A simulator always turns accessibility on, but only once its first screen
+  // has appeared. If that comes after `testWidgets` has counted the open
+  // semantics handles, the test fails at its end for a handle it never took.
+  // A phone without VoiceOver never turns it on, so the wait has a limit.
+  setUpAll(() async {
+    for (
+      var i = 0;
+      Platform.isIOS && !binding.semanticsEnabled && i < 50;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  });
+
   Widget app(AppDatabase db, FakeClock clock, FakeBackupFiles files) =>
       ProviderScope(
         overrides: [
@@ -88,13 +102,9 @@ void main() {
     matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
   );
 
-  // The picker opens as the dial or, where the dial wouldn't fit the window
-  // or the turned window (a phone's status and navigation bars included;
-  // Phase 13H final corrections H4), as the compact picker, which is typing
-  // already. Both have the hour and then the minute field.
-  /// The phone slides its keyboard in on its own clock, so the picker can still
-  /// be moving when `pumpAndSettle` returns, and a tap on OK would miss it.
-  /// Waits until the keyboard has held still for half a second.
+  /// The phone slides its keyboard in on its own clock, so a sheet or the
+  /// picker can still be moving when `pumpAndSettle` returns, and a tap would
+  /// miss. Waits until the keyboard has held still for half a second.
   Future<void> settleKeyboard(WidgetTester tester) async {
     var inset = tester.view.viewInsets.bottom;
     var still = 0;
@@ -108,6 +118,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The picker opens as the dial or, where the dial wouldn't fit the window
+  // or the turned window (a phone's status and navigation bars included;
+  // Phase 13H final corrections H4), as the compact picker, which is typing
+  // already. Both have the hour and then the minute field.
   Future<void> pickTime(WidgetTester tester, int hour, int minute) async {
     final keyboardToggle = find.byIcon(Icons.keyboard_outlined);
     if (keyboardToggle.evaluate().isNotEmpty) await tap(tester, keyboardToggle);
@@ -174,12 +188,14 @@ void main() {
     await scrollTo(tester, find.text('Create your own'), last: true);
     await tap(tester, find.text('Create your own'));
     await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Pages');
+    await settleKeyboard(tester);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Count'));
     await tap(tester, find.widgetWithText(ChoiceChip, 'Count'));
     await tester.enterText(
       find.widgetWithText(TextField, 'Unit (e.g. pages, glasses)'),
       'pages',
     );
-    await tester.pumpAndSettle();
+    await settleKeyboard(tester);
     await tester.ensureVisible(find.text('Add habit'));
     await tap(tester, find.text('Add habit'));
     expect(find.text('Pages added'), findsOneWidget);
