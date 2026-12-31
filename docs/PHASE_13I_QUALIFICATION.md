@@ -578,14 +578,39 @@ built. Build A had passed all 4,073 on the same source.
   has no such plugin. All the test's own checks pass, but the plugin's error
   sometimes arrives just after, and the runner then counts the test as
   failed. On a phone the plugin is there.
-- **How often:** 15 of 200 copies run at once had the late error. With a
-  change to the test only, 0 of 200.
+- **How often:** 15 of 200 copies run at once had the late error.
 - **What was done:** build B was run again on the unchanged frozen source
-  with every gate on, and passed all 4,073. The correction **isn't in the
-  source**: it would have been a new commit after the freeze.
-- **What stays open:** until the test is corrected, it can stop CI or a
-  later rebuild by chance. Correcting it doesn't touch the app, but it does
-  touch the frozen commit, so it waits for the owner.
+  with every gate on, and passed all 4,073.
+
+**Corrected on 1 January 2027**, in the test only, as the owner decided. The
+app is unchanged.
+
+- **Why the error came late:** the runtime opens its database by itself, and
+  nothing in the test waited for that. The test now gives the database a
+  folder of its own, waits until it is open, and closes it at the end. No
+  error is hidden: if the database can't open, the test fails. All eight
+  things it checked, it still checks.
+- **What it is worth:** 200 copies of the test per run, each in its own
+  process.
+
+| Run | Before the correction | After it |
+|---|---|---|
+| 7 at a time | 12 of 200 failed, all after passing | 0 of 200 |
+| 20 at a time | 17 of 200 failed, all after passing | 0 of 200 |
+| one after another | not run | 0 of 200 |
+
+  600 clean runs don't prove that it can never fail; they show that this
+  cause is gone.
+- **It still catches the real faults.** Each was put into a throwaway copy of
+  the app: the UI replaced although input is held, the request not taken, a
+  later safe tap refused, an ordinary launch refused. All four were caught;
+  the unchanged copy passed.
+- **Full suite:** 4,073 of 4,073, none skipped. Splitting it into thirds
+  inside the files made two older tests fail,
+  `arc_restart_delete_test.dart` (it adds up what the tests before it did)
+  and `phase11b_hydration_flow_test.dart` (one test relies on the 24-hour
+  setting an earlier one leaves behind). Both pass when their file runs
+  whole, as CI runs it. They were left as they are.
 
 ### 14.2 The signed candidate on emulators
 

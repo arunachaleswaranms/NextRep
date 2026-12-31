@@ -100,7 +100,7 @@ the database, backups, dependencies, the version.
 | File | Before | Now | What |
 |---|---|---|---|
 | `features/phase13i_draft_protection_test.dart` | — | 35 | new |
-| `app/open_water_attach_test.dart` | — | 1 | new: a new activity opened by Open Water over unsaved input. Added because the mutation that breaks this was at first caught only on emulators |
+| `app/open_water_attach_test.dart` | — | 1 | new: a new activity opened by Open Water over unsaved input. Added because the mutation that breaks this was at first caught only on emulators. Corrected on 1 January 2027 so that it owns its database ([why](PHASE_13I_QUALIFICATION.md#141-the-test-that-stopped-build-b)) |
 | `features/phase13i_open_water_test.dart` | 18 | 18 | two cases changed. "An unsaved habit edit: not saved" pinned the loss that B-F1 corrects; it now checks that Open Water keeps the edit and that a reminder tap still drops it. The setup case says that nothing was unsaved |
 
 No other test was added, removed or changed. JVM tests: 257, unchanged.
