@@ -635,7 +635,15 @@ class _SegmentLabel extends StatelessWidget {
           spacing: WinterSpacing.sm - WinterSpacing.xs * scale,
           children: [
             Icon(icon, size: 18, color: color),
-            Flexible(child: Text(label)),
+            // One line always: where the label doesn't fit (2× text on a
+            // 320 dp phone, or in the side-by-side header's column) it
+            // shrinks a little rather than break inside "Calendar".
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, softWrap: false),
+              ),
+            ),
           ],
         ),
       );

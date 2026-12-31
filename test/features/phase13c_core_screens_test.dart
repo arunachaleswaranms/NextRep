@@ -1022,19 +1022,37 @@ void main() {
     // v1.3's segments, built as they were.
     final app = _newApp();
     await _activeDay4(app);
-    Future<(double, double)> room() async {
-      final label = tester.renderObject<RenderParagraph>(find.text('Calendar'));
-      return (
-        label.constraints.maxWidth,
-        tester.getSize(find.text('Calendar')).height,
+    // Since Phase 13I-C the label shrinks where it doesn't fit, so its room
+    // is that of the box it shrinks in; v1.3's label has no such box.
+    double room() {
+      final box = find.ancestor(
+        of: find.text('Calendar'),
+        matching: find.byType(FittedBox),
       );
+      return tester
+          .renderObject<RenderBox>(
+            box.evaluate().isEmpty ? find.text('Calendar') : box,
+          )
+          .constraints
+          .maxWidth;
+    }
+
+    /// The label's height on one line at this text size.
+    double oneLine() {
+      final label = tester.renderObject<RenderParagraph>(find.text('Calendar'));
+      return label.getMaxIntrinsicHeight(double.infinity);
     }
 
     for (final scale in [1.0, 2.0]) {
       _phone(tester);
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       await _launch(tester, app, AppRoutes.journey);
-      final ours = await room();
+      final ours = room();
+      expect(
+        tester.getSize(find.text('Calendar')).height,
+        closeTo(oneLine(), 0.01),
+        reason: '$scale×: one line',
+      );
       await _close(tester);
 
       await tester.pumpWidget(
@@ -1074,9 +1092,8 @@ void main() {
           ),
         ),
       );
-      final v13 = await room();
-      expect(ours.$1, closeTo(v13.$1, 0.01), reason: '$scale×: label width');
-      expect(ours.$2, closeTo(v13.$2, 0.01), reason: '$scale×: label lines');
+      final v13 = room();
+      expect(ours, closeTo(v13, 0.01), reason: '$scale×: label width');
       await _close(tester);
     }
     tester.platformDispatcher.clearTextScaleFactorTestValue();
