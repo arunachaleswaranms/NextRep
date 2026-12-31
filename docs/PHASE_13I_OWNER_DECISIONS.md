@@ -65,14 +65,11 @@ approval covers. Wording there is copied from `cf379c3`.
 
 | ID | Question | When |
 |---|---|---|
-| REL-UPDATE-API24 | "Check for updates" fails on Android 7.0: accept it and say so in the release notes (recommended), or authorize a source change and a new candidate ([record](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027)) | before 13I-D: a new candidate would repeat it |
-| The unreliable test | correct `open_water_attach_test.dart`, a test only ([why](PHASE_13I_QUALIFICATION.md#141-the-test-that-stopped-build-b)). It can stop CI or a rebuild by chance, but the correction is a commit after the freeze | before the merge |
-| 13H-F7 | accept 13H's clock comparison plus the signed file's own times as its evidence ([proposal](PHASE_13I_CANDIDATE.md#5-what-is-still-owed)) | by Gate 13I |
 | Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one | by Gate 13I |
 | REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | by Gate 13I |
 | Flutter version with the fix for A11Y-1 | deferred to a later, separately qualified release (§ 0.4) | after v1.4.0; doesn't block it |
 | A keyboard height below zero, iOS | deferred (§ 0.4); not fixed ([record](PHASE_13I_RISKS.md#a-keyboard-height-below-zero-found-31-december-2026)) | after v1.4.0; doesn't block it |
-| Signed upgrade rehearsal, publication | each needs its own authorization; version and signing are authorized (§ 0.4) | 13I-D and Gate P |
+| Publication | needs its own authorization | Gate P |
 
 ### 0.4 Owner decisions, 31 December 2026: signing checkpoint 13I-C
 
@@ -90,6 +87,16 @@ approval covers. Wording there is copied from `cf379c3`.
 | Signed upgrade v1.3.0 → v1.4.0 | reserved for checkpoint **13I-D** | not run |
 | Phone checks, REL-P16-CONFLICT | **deferred** again | nothing waived or passed |
 | Gate P | **not authorized** | no tag, upload or publication |
+
+### 0.5 Owner decisions, 1 January 2027: 13I-C closure and 13I-D
+
+| ID | Decision | What it doesn't mean |
+|---|---|---|
+| REL-UPDATE-API24 | **accepted as a documented limitation** (`accept_documented`), with the release-note text in [the record](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027) | not fixed, and the failed check stays FAIL. No change to the update check's code, certificates or requests |
+| The unreliable test | **correct the test only** (`correct_test_only`) | no production change; every check in the test stays |
+| 13H-F7 | **13H's clock comparison plus the signed file's own times are accepted as equivalent evidence** (`accept_equivalent_evidence`, [record](PHASE_13I_CANDIDATE.md#5-what-is-still-owed)) | the comparison never ran in the signed APK, and its row isn't an executed PASS |
+| 13I-C closure, then 13I-D | the signed upgrade v1.3.0 → v1.4.0 is **authorized on disposable emulators only**, once every closure condition passes | no phone, no merge, tag, upload or publication; 13I-E isn't started |
+| Phone checks, REL-P16-CONFLICT, Gate P | unchanged: deferred, separate | nothing waived or passed |
 
 **Read with care:** M10's approval is about the design; the phone motion
 check stays NOT RUN. RC-47 is the owner's statement; nobody inspected the

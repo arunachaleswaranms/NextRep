@@ -92,7 +92,8 @@ data. No phone was used, and it was never installed over v1.3.0.
 
 **One finding: on Android 7.0, "Check for updates" always fails.** GitHub's
 new certificate relies on a root that Android 7.0 doesn't have. NextRep's code
-for it is the same as v1.3.0's. The owner decides:
+for it is the same as v1.3.0's. The owner **accepted it as a documented
+limitation** on 1 January 2027; the check stays FAIL:
 [PHASE_13I_RISKS.md](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027).
 No other defect in the candidate was found.
 
@@ -108,16 +109,17 @@ signed build.
 | Of the 59 | Rows |
 |---|---|
 | Done in 13I-C, on the signed file or in the signing checkout | 57: 14 and 43 |
-| Gate 13I | 13H-F7, by the proposal below |
+| Accepted by the owner, not run on the signed file | 13H-F7, below |
 | After the owner's merge | REL-SOURCE-LINK: the merged source rebuilds this file |
 | Kept for a last signed check (13I-E) | none now. A new candidate would need all of them again |
 
-**13H-F7 needs a decision.** It compares two clocks inside one build, which
-only a special build can do; a signed one can't. Proposal: keep 13H's
-measurement as the evidence for the clock itself, because that code hasn't
-changed since (`lib/core/time` is identical), and use the signed file's own
-times (§ 14.2) for how fast it feels. Until the owner accepts that, it is
-**NOT RUN** and blocks the release.
+**13H-F7: equivalent evidence accepted, 1 January 2027.** It compares two
+clocks inside one build, which only a special build can do; a signed one
+can't. The owner accepted 13H's measurement as the evidence for the clock
+itself, together with the signed file's own times (§ 14.2) for how fast it
+feels. The clock code, the locked packages and the Flutter version haven't
+changed since 13H. **The comparison itself never ran in the signed file**, and
+13H measured on emulators only.
 
 34 rows still block the release
 ([PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release)):

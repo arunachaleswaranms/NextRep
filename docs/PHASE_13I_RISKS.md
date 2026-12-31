@@ -333,8 +333,9 @@ decision.
 
 ## "Check for updates" fails on Android 7.0 (found 1 January 2027)
 
-**Open: the owner decides.** Found on the signed candidate. The candidate
-wasn't changed.
+**OWNER ACCEPTED DOCUMENTED LIMITATION, 1 January 2027. Not fixed.** Found on
+the signed candidate, which wasn't changed. The failed check stays recorded
+as FAIL.
 
 - **What:** on Android 7.0 (API 24), tapping **Check for updates** always
   ends in "Couldn't check for updates. Check your connection and try again."
@@ -350,12 +351,26 @@ wasn't changed.
 - **Our own record was wrong at first:** the network check looked only at how
   many bytes moved, and called this a pass.
 
+- **Which devices:** the failure was seen on Android 7.0 (API 24), and the
+  check worked on Android 7.1 (API 25), both on emulators. Some older 7.1
+  phones may have fewer certificates and be affected too; that is possible,
+  not seen.
+- **What still works:** the official Releases page can be opened by hand, and
+  checking an APK's signature doesn't depend on this button.
+
+**In the release notes:** "On Android 7.0 and some older Android 7.1
+installations, Check for updates may be unavailable because of system
+certificate compatibility. You can still check the official NextRep GitHub
+Releases page manually."
+
+The owner chose A:
+
 | Option | What it means |
 |---|---|
-| **A. Accept for v1.4.0 and say so in the release notes** (recommended) | the candidate stays as it is. People on Android 7.0 look at the releases page themselves |
+| **A. Accept for v1.4.0 and say so in the release notes** (chosen) | the candidate stays as it is. People on Android 7.0 look at the releases page themselves |
 | **B. Carry the missing root in NextRep** | a source change: new tests, a new freeze, two new signed builds, and the signed checks again. It helps only until GitHub changes its certificates again |
 
-A is recommended because the cause is outside NextRep, one optional button on
+A was recommended because the cause is outside NextRep, one optional button on
 one Android version is affected, and no data is involved.
 
 Evidence: `~/nextrep-qualification/13i/checkpoint-13i-c/09-signed-candidate/UPDATE_CHECK_API24.md`.
