@@ -316,6 +316,11 @@ ticked for a release yet.
 - [ ] A process killed while re-planning reminders on a cold start leaves reminders pending, on the candidate; the next launch restores the exact plan
 - [ ] Release notes carry the time-zone, force-stop and interrupted re-plan limits (accepted for v1.4.0: H5, R-W11, R-W6)
 
+## Accessibility behind the keyboard (from v1.4.0, A11Y-1)
+
+- [ ] On the signed candidate, on an emulator with TalkBack on: open Journey (path, then calendar), write in the Journal and type a bedtime; every screen is still spoken afterwards
+- [ ] When Flutter is next upgraded: check that the version has [flutter#192724](https://github.com/flutter/flutter/pull/192724), then run `test/features/phase13i_hidden_journey_test.dart`
+
 ## iOS
 
 - [x] `flutter build ios --simulator`

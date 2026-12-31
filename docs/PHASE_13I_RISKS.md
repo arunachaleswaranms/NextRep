@@ -213,19 +213,135 @@ in checkpoint 13I-B.
 Open Water's own button isn't built. The body tap tested here uses the
 same kind of PendingIntent, so the same result is expected, not proven.
 
-## A11Y-1: a Flutter crash when Insights opens (found 30 December 2026)
+## A11Y-1: a Flutter accessibility error behind the keyboard (found 30 December 2026)
+
+**Verdict: CLOSED, narrow framework workaround qualified** (31 December
+2026). The defect is Flutter's. NextRep no longer does what set it off in
+every way we know. The defect itself stays until NextRep moves to a Flutter
+version with the fix.
+
+**This replaces our first record, which was wrong.** We had said that the
+error comes when Insights opens. It doesn't. The test framework keeps an
+error and prints it only when the test ends, and Insights was simply the last
+screen. Traced as it happens, it comes about ten seconds earlier, when the
+keyboard slides in over the bedtime picker.
+
+### What happens
 
 | | |
 |---|---|
-| **What happens** | now and then, Flutter throws "Null check operator used on a null value" in its accessibility code (`_buildSemanticsSubtree`) just after History and then Insights are opened |
-| **How it was found** | the iOS smoke `phase6` failed. Flutter tests always run with accessibility on |
-| **How often** | reviewed source: 1 of 10 runs. Corrected source: 5 of 25. Too few runs to call that a difference |
-| **Is it new?** | not from the B-F1 to B-F4 corrections, since the reviewed source does it too. Insights has not changed in 13I. Whether v1.3.0 does it wasn't tested |
-| **Who could meet it** | people using a screen reader or another accessibility service, on Android too, as the code is Flutter's. Not reproduced on Android; TalkBack on Insights wasn't tested |
-| **Effect** | not known for a release build. No data is involved: it happens while drawing |
-| **State** | **open, not fixed**: outside this correction cycle. The iOS smoke row 13H-IOS-01 is INCONCLUSIVE, not PASS |
-| **Recommended** | check Insights with TalkBack on the release build before the release, then decide |
+| **Error** | "Null check operator used on a null value", in `_RenderObjectSemantics._buildSemanticsSubtree` (`rendering/object.dart:6271`), called from `PipelineOwner.flushSemantics` (line 1636). On the calendar also from `_produceSemanticsNode` |
+| **Class** | **C, a Flutter defect**, set off by the way NextRep rebuilt a hidden screen |
+| **When** | a screen reader or another accessibility service is on, Journey has been opened, and the keyboard then opens over another tab or a dialog there |
+| **Why** | every visited tab stays alive. The keyboard makes all of them shorter, so Journey, hidden, built all its days again. Flutter then used an out-of-date note of where those hidden days sit in the accessibility tree |
+| **Does NextRep close?** | no. Flutter catches the error after the frame is drawn. The process, the screen, taps and Back keep working |
+| **What a screen reader loses** | that update of the accessibility tree isn't sent, so it can lag behind the screen until the next change |
+| **Data** | none involved |
 
-One more `phase6` run failed for another reason: the test taps OK in the
-time picker while the keyboard is still sliding in. That is the test, not
-NextRep.
+### Since when, and who fixes it
+
+- **v1.3.0 has it too**, with the same Flutter (3.47.5). In the same test,
+  the published source failed 17 of 245 times with the path and 110 of 207
+  with the calendar; `main` 12 of 219 and 94 of 186.
+- Reported to Flutter by others as
+  [flutter#195316](https://github.com/flutter/flutter/issues/195316) and
+  fixed by [flutter#192724](https://github.com/flutter/flutter/pull/192724)
+  on 24 November 2026. The fix is in Flutter's beta, not in its stable
+  version.
+- Flutter's own test for the fix fails on our version. With only that fix
+  added to a private copy of our version, it passes, and NextRep's unchanged
+  source no longer fails (0 of 165).
+
+### The correction
+
+Journey's path, its calendar and the frame around them are built again for a
+new width, text size, theme or data, and no longer for a new height. Three
+files, no change in looks, wording, motion or labels
+([PHASE_13I_CHANGES.md § 5](PHASE_13I_CHANGES.md#5-before-signing-a11y-1)).
+Flutter wasn't changed, upgraded or patched, no error is caught or hidden,
+and nothing was removed from the accessibility tree.
+
+### Evidence
+
+Attempts, not proof that it can never happen. The computer tests slide the
+keyboard over every scroll position they try; "before" is the accepted source
+`99d5a3c`.
+
+Failures of attempts:
+
+| Where | Before | After |
+|---|---|---|
+| Computer: journal, after Journey's path | 19 of 228 | 0 of 235 |
+| Computer: bedtime picker, after the path | 7 of 131 | 0 of 144 |
+| Computer: bedtime picker, typing and OK | 6 of 102 | 0 of 187 |
+| Computer: journal, after the calendar | 84 of 157 | 0 of 369 |
+| Computer: writing and saving a reflection | 7 of 130 | 0 of 201 |
+| Computer: all tabs visited, in any order | 78 of 273 | 0 of 354 |
+| Computer: other tabs, without Journey | 0 of 528 | 0 of 527 |
+| Computer: the habits page, after Journey | 0 of 512 | 0 of 784 |
+| Android 16 emulator, TalkBack on | 5 of 33 | 0 of 101 |
+| Android 7 emulator, accessibility on | 6 of 134 | 0 of 190 |
+| iOS simulator, whole `phase6` test, as it was | 5 of 25 | — |
+| iOS simulator, whole `phase6` test, corrected (both versions of the wait) | 10 of 34 | 0 of 72 |
+
+Our first version of the correction left the calendar out and still failed
+168 of 339 times there; that is why the calendar is part of it.
+
+### Ruled out
+
+Each was tried and never failed: the time Insights takes to load or to slide
+in, going to Insights and back again and again, restoring a backup and then
+opening Insights, closing the app on Insights, a message at the bottom of the
+screen, leaving Journey without a keyboard, turning the phone, and the picker
+without Journey.
+
+### What remains
+
+- **Another hidden screen could set off the same defect.** In our sweeps
+  only Journey did: Today, Journal and History without it never failed, not
+  even on the old source. That is a sweep, not a proof for every screen.
+- A Flutter version with the fix should be taken in a later release. That is
+  a toolchain change and needs its own decision.
+- TalkBack was tried on an emulator only. A phone, and VoiceOver, weren't.
+
+### Also seen, not changed
+
+At 2× text, the start of Journey's path is 16 pixels too short for its text
+in some of the computer tests, before and after the correction alike. Those
+tests use a stand-in font. On an Android 16 emulator, 392 dp wide, with the
+real one, the text fits at 2×. Narrower screens weren't looked at.
+
+## The Phase 6 test's own failures (found 30 and 31 December 2026)
+
+None of these is A11Y-1. Nothing the test checks was weakened.
+
+| Failure | Seen | Cause | Now |
+|---|---|---|---|
+| tapped OK in the time picker and missed | 1 of 25, accepted source | the keyboard was still sliding in | the test waits until it has stood still for half a second |
+| tapped "Count" in the add-habit sheet and missed | 1 of 24, accepted source | the same, one step earlier | the same wait |
+| "A SemanticsHandle was active at the end of the test", after every check had passed | 1 of 40 corrected, 1 of 24 accepted source | the simulator turned accessibility on after the test had counted what was on | the test first waits until it is on |
+| an error in the add-habit sheet while the keyboard moved | 1 of 24, accepted source | a keyboard height below zero, next section | not changed |
+
+About the third: neither NextRep nor the test asks for such a handle, so only
+the simulator can have. Turning accessibility on late on purpose gives the
+same failure, and waiting for it removes it. We didn't catch the simulator
+being late: in 100 starts of a small probe it was always in time.
+
+## A keyboard height below zero (found 31 December 2026)
+
+Open, small, and **not changed**: it isn't part of A11Y-1.
+
+- **What:** the sheets for adding and editing a habit leave room for the
+  keyboard by its height, as Flutter reports it. In one run on the simulator,
+  with the accepted source, that height was below zero for a moment, and
+  Flutter's check for it stopped the test.
+- **For a person:** that check exists only in test builds. By Flutter's code,
+  a released NextRep would lay the sheet out slightly too tall for one frame.
+  No data is involved. We haven't seen it in a release build.
+- **Why:** probably Flutter's iOS keyboard animation. Its formula goes below
+  zero when a frame is timed about 30 ms before the keyboard starts to close.
+  That fits, but wasn't caught in the act.
+- **Since when:** v1.3.0 has the same two lines.
+- **A correction** would be one line in each sheet, treating a height below
+  zero as zero. It needs its own decision
+  ([PHASE_13I_OWNER_DECISIONS.md § 0.3](PHASE_13I_OWNER_DECISIONS.md#03-still-open)).

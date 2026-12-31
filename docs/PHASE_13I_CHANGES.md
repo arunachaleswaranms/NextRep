@@ -104,3 +104,32 @@ the database, backups, dependencies, the version.
 | `features/phase13i_open_water_test.dart` | 18 | 18 | two cases changed. "An unsaved habit edit: not saved" pinned the loss that B-F1 corrects; it now checks that Open Water keeps the edit and that a reminder tap still drops it. The setup case says that nothing was unsaved |
 
 No other test was added, removed or changed. JVM tests: 257, unchanged.
+
+## 5. Before signing: A11Y-1
+
+Baseline: the accepted head `99d5a3c`. Its §§ 1 to 4 above stay as accepted.
+
+| File | Kind | What changed |
+|---|---|---|
+| `lib/features/journey/widgets/journey_path.dart` | narrow correction | the list of days is kept when only the height changes |
+| `lib/features/journey/widgets/arc_calendar_view.dart` | narrow correction | the same for the calendar's weeks |
+| `lib/features/journey/journey_screen.dart` | narrow correction | the header and the two views are built once per change of data, not once per size |
+| `integration_test/phase6_smoke_test.dart` | test harness | waits for the keyboard to stop before tapping OK in the time picker and in the add-habit sheet, and, on iOS, for accessibility to be on before the test starts |
+| `.github/workflows/flutter-ci.yml` | test | runs the two new test files in the 13I step |
+
+Why: [PHASE_13I_RISKS.md, A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026). Each of
+the three is needed: putting any one back brings the error back in tests.
+
+Looks, wording, motion, labels, scrolling and the landscape layout are the
+same. In the built app only the compiled Dart code differs from the accepted
+build; manifest, resources and Kotlin are identical. Not touched: Insights,
+the time picker, Open Water, unsaved-input protection, reminders, tracking,
+the database, backups, dependencies, Flutter, the version.
+
+**Flutter tests: 4,043 to 4,056.** Two new files, nothing else added, removed
+or changed. JVM tests: 257, unchanged.
+
+| File | Tests | What |
+|---|---|---|
+| `features/phase13i_hidden_journey_test.dart` | 8 | the keyboard over a hidden Journey, at many scroll positions, path and calendar, usual and 2× text, Journal and bedtime picker; Journey unchanged afterwards; what makes the days build again |
+| `features/phase13i_insights_accessibility_test.dart` | 5 | every heading, figure, habit, chart and reflection on Insights is spoken in order, on every visit, at 2× text and with reduced motion; loading, failure, retry, empty; after a restore |

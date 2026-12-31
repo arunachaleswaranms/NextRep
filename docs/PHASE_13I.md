@@ -1,6 +1,7 @@
 # Phase 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-B, corrected after its review (B-F1 to B-F4), for
+**Status: checkpoint 13I-B accepted with its corrections (B-F1 to B-F4). The
+accessibility error A11Y-1 is investigated and corrected before signing, for
 independent verification.** Open Water, the reminder correction (R-W6) and
 the approved wording are implemented and qualified on emulators:
 [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). What still blocks
@@ -11,7 +12,8 @@ to merge or release**.
 | Checkpoint | State |
 |---|---|
 | 13I-A, preflight and proposals | accepted; the owner's answers are in [PHASE_13I_OWNER_DECISIONS.md](PHASE_13I_OWNER_DECISIONS.md) § 0 |
-| 13I-B, implementation and pre-signing qualification | this one: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md), [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
+| 13I-B, implementation and pre-signing qualification | accepted by the owner on 31 December 2026: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md), [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
+| A11Y-1, before signing | this one: [the finding](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026), [what was run](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1) |
 | 13I-C | not started, not authorized |
 
 The rest of this page is the 13I-A record, kept as it was reviewed.

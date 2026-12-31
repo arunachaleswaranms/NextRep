@@ -2,7 +2,7 @@
 
 **Status: answered.** The owner decided every row below in the checkpoint
 13I-B brief (28 December 2026), § 0, and added the decisions of § 0.1 on 30
-December 2026. §§ 1 to 9 are the register as it was
+and § 0.2 on 31 December 2026. §§ 1 to 9 are the register as it was
 put to the owner at 13I-A, kept unchanged as the record of what each
 approval covers. Wording there is copied from `cf379c3`.
 
@@ -51,14 +51,24 @@ approval covers. Wording there is copied from `cf379c3`.
 | B-F4 | correct Arc Progress's preview in the widget picker | the placed widget isn't changed |
 | PHYS, clause (F3) | the reading in [PHASE_13I_PLANS.md § 3](PHASE_13I_PLANS.md#3-which-clause-governs-the-phone-checks-f3): an acceptance of NOT RUN is possible only where the spec allows it, one check at a time | **no check is accepted or passed by it** |
 
-### 0.2 Still open
+### 0.2 Owner decisions, 31 December 2026
+
+| ID | Decision | What it doesn't mean |
+|---|---|---|
+| B-F1, B-F2, B-F3, B-F4 | **Accepted**, as corrected in checkpoint 13I-B | the signed candidate still repeats its checks |
+| A11Y-1 | investigation authorized, and a narrow correction if the evidence supports one. Outcome: a Flutter defect; NextRep no longer sets it off ([record](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026)) | no Flutter upgrade, and no phone TalkBack check |
+| REL-DRAFT-REMINDER | REL-DRAFT-REMINDER — OWNER DEFERRED; future improvement. | not fixed: a tapped reminder or Focus Guard nudge still leaves an unsaved edit, as in v1.3.0 |
+| Phone checks, the signed upgrade on a phone | deferred again | nothing is waived or passed |
+| R-W6, H5, R-W11, RC-47, the clause reading (F3) | unchanged | |
+
+### 0.3 Still open
 
 | ID | Question | When |
 |---|---|---|
 | Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one | by Gate 13I |
 | REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | by Gate 13I |
-| REL-DRAFT-REMINDER | a tapped reminder or Focus Guard nudge still leaves an unsaved edit, as in v1.3.0: change it later, or keep it | doesn't block the release |
-| A11Y-1 | Flutter sometimes crashes in its accessibility code when Insights opens ([record](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)): look into it before the release, or accept it | before Gate 13I; no listed requirement makes it a blocker |
+| Flutter version with the fix for A11Y-1 | take it in a later release, once it is in Flutter's stable version | after v1.4.0; doesn't block it |
+| A keyboard height below zero, iOS | correct the two habit sheets now or later ([record](PHASE_13I_RISKS.md#a-keyboard-height-below-zero-found-31-december-2026)). Recommendation: later; one frame, no data | after v1.4.0; doesn't block it |
 | Signing, version, signed upgrade, publication | each needs its own authorization | 13I-C and Gate P |
 
 **Read with care:** M10's approval is about the design; the phone motion

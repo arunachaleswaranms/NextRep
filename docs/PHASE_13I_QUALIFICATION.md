@@ -1,9 +1,11 @@
 # Phase 13I-B: Open Water, reminder correction and pre-signing qualification
 
-**Status: corrected after the independent review (B-F1 to B-F4), for
-independent verification.** §§ 1 to 9 are the checkpoint as reviewed, on
-build `de96759`; the corrections and everything run on the final build are in
-[§ 11](#11-corrections-after-the-review-b-f1-to-b-f4). Not the signing checkpoint. The
+**Status: accepted with its corrections (B-F1 to B-F4) on 31 December 2026;
+the accessibility error A11Y-1 is corrected since, for independent
+verification.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
+[§ 11](#11-corrections-after-the-review-b-f1-to-b-f4) is the accepted
+correction cycle, on build `1ac79e9`; [§ 12](#12-before-signing-a11y-1) is
+A11Y-1 and the current build. Not the signing checkpoint. The
 version is still `1.3.0+4`; no signing key, production candidate, phone,
 tag or release was touched. PR #44 stays a draft.
 
@@ -301,7 +303,7 @@ listed with the reason (`INVALID_RUNS.md`, `invalid-host-views/WHY.md`).
 | 2 | The signed upgrade on a phone | an owner decision ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) |
 | 3 | Every other release blocker | listed in [PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release) |
 | 4 | Version, signing, signed upgrade, tag, publication | separate authorization |
-| 5 | An occasional Flutter crash in accessibility code when Insights opens | an owner decision ([A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)) |
+| 5 | A Flutter version that fixes A11Y-1 itself | a later release ([A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026)) |
 
 ## 11. Corrections after the review (B-F1 to B-F4)
 
@@ -430,7 +432,7 @@ layout: the name, "Day 30 of 92", the bar and "4 of 6 habits".
 | Components, exported, permissions | 21 / 4 / 7, by name |
 | Interactive path in the final APK | absent; the 13H build, searched the same way, has it |
 | Fault or test hooks in the final APK | none |
-| iOS | simulator and unsigned release builds succeed; eight of nine smokes pass. `phase6` fails now and then, on the reviewed source too ([A11Y-1](PHASE_13I_RISKS.md#a11y-1-a-flutter-crash-when-insights-opens-found-30-december-2026)) |
+| iOS | simulator and unsigned release builds succeed; eight of nine smokes pass. `phase6` failed now and then, on the reviewed source too; explained and corrected in [§ 12](#12-before-signing-a11y-1) |
 | CI | in the pull request, on the final commit |
 
 **Not repeated on this build:** midnight and TalkBack on an Android 16
@@ -439,3 +441,76 @@ time-zone tests on Android 7.0 and 7.1. Nothing they cover has changed since
 §§ 4 to 8. **No phone and no signed build were used.**
 
 Runs that were invalid are kept with their reason in the evidence folder.
+
+## 12. Before signing: A11Y-1
+
+What it was, since when, and what remains:
+[PHASE_13I_RISKS.md](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026).
+What changed: [PHASE_13I_CHANGES.md § 5](PHASE_13I_CHANGES.md#5-before-signing-a11y-1).
+
+| | |
+|---|---|
+| Current build | `ec9544a`, minified, debug-signed, not a release candidate, SHA-256 `6166b8f3…adb5` |
+| Against the accepted build | only the compiled Dart code differs. Same manifest, resources, other files, and the same 11,920 dex classes and members |
+| Not used | a phone, a signed build, Flutter's own fix |
+
+### 12.1 On emulators
+
+Android 7.0 and 16. To see the error, some runs used the accepted and the
+corrected source with one added line that logs it; those builds aren't in the
+branch.
+
+| What | Result |
+|---|---|
+| Keyboard over a hidden Journey, with the logging builds | Android 16 with TalkBack: 5 of 33 before, 0 of 101 after. Android 7: 6 of 134 before, 0 of 190 after |
+| After the error, on the accepted source | NextRep keeps running; Journal, Today, History, Insights and Journey were all still readable |
+| TalkBack 16.0.0, Android 16, by touch | all 67 items touched on History, Insights and Journey got TalkBack's focus and made it speak, also after the keyboard had been over a visited Journey. One item at the edge of the list had a smaller focus frame than its own area |
+| Insights, both Android versions | cold, warm, repeated visits, Back, app in the background, process killed, 2× text, landscape and back, reduced motion: every figure readable. With one Arc on both; with two Arcs on Android 16 |
+| Restore of a two-Arc backup, then Insights, both versions | both Arcs counted. With TalkBack on, the achievements card stays until it is tapped |
+| Journey, accepted against current build, Android 16 | 12 views identical to the pixel: path, its start, calendar and landscape; the path and its start also at 1.3×, and all of them at 2× text |
+| Open Water and unsaved input, current build, both versions | every case passes: 13 for opening, 7 for unsaved input |
+
+Runs that prove nothing are kept and explained in the evidence folder, among
+them four on Android 16 where the emulator's keyboard dropped all typed text,
+with the accepted build as well, until the emulator was restarted.
+
+### 12.2 On the iOS simulator
+
+iPhone 17e simulator, iOS 27.0, one run after another. The simulator always
+has accessibility on.
+
+| What | Result |
+|---|---|
+| Builds | simulator and unsigned release: both end normally |
+| `day_one`, `phase2`, `phase3`, `phase4`, `phase5`, `phase7_release`, `phase11d_about`, `phase11e_ios` | each passes, one run each |
+| `phase6`, before the correction, with the test as it was | 5 of 25 runs failed with A11Y-1, one more on a missed tap |
+| `phase6`, corrected source, with the wait for OK only (`ec9544a`) | **0 of 41 with A11Y-1**; 40 pass, 1 failed for a reason in the test |
+| `phase6`, corrected source, final test (`b139cfa`) | **0 of 31 with A11Y-1; all 31 pass** |
+| `phase6`, accepted source, with the wait for OK only: the control | 8 of 24 with A11Y-1; 13 pass, 3 failed for other reasons |
+| `phase6`, accepted source, final test: the control | 2 of 10 with A11Y-1; 8 pass |
+
+So `phase6` wasn't clean at the first try after the correction. The failures
+that aren't A11Y-1, and what was done about them, are in
+[PHASE_13I_RISKS.md](PHASE_13I_RISKS.md#the-phase-6-tests-own-failures-found-30-and-31-december-2026).
+Only the test changed after `ec9544a`, so the other eight weren't run again.
+
+### 12.3 Tests and audits
+
+| | |
+|---|---|
+| Flutter | **4,056 pass**, 0 fail, 0 skipped, in 194 files (4,043 before; 13 added, none removed) |
+| One run to know about | the first full run passed the same 4,056 tests, but the test runner ended with an error code and named no test. Not explained; the Mac was very busy. The repeat, in two halves, ended normally, and so did CI on `ec9544a` |
+| JVM | 257 pass |
+| Deliberate faults | 6, all caught |
+| Audits | 21 components, 4 exported, 7 permissions, unchanged. No interactive water logging, no diagnostic hook, no signing file |
+| Unchanged | dependencies, Flutter 3.47.5, schema 8, backup format 5, version `1.3.0+4` |
+
+### 12.4 What isn't proven
+
+- No phone was used, and no VoiceOver. TalkBack was used by touch
+  exploration on an Android 16 emulator; its swipe order can't be driven
+  there, and it doesn't exist on our Android 7 emulator, where another
+  accessibility connection stood in for it.
+- Repeats that never fail make a failure unlikely, not impossible.
+- Rows that this change can't affect weren't run again. They keep the
+  accepted build's result, and the matrix says so.
