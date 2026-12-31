@@ -544,3 +544,121 @@ Android 7 with the ordinary minified build.
 
 The records and screenshots, invalid runs included, are in
 `~/nextrep-qualification/13i/checkpoint-13i-c/02-journey-real-font/`.
+
+### 13.2 Tests on the frozen source
+
+All on `5069ed4`, before anything was signed.
+
+| | |
+|---|---|
+| Flutter | 4,073 of 4,073, none skipped: 4,056 before 13I-C, 6 new for the label and 11 more, net, for the version |
+| JVM | 257 of 257 |
+| iOS simulator | the build and all 9 live smokes; the unsigned release build too |
+| Format, analyzer, secret scan | clean |
+| CI, run `52971664742` | both jobs passed; the logs were read: 4,073 tests, 21 components, 4 exported, 7 permissions |
+
+An early partial run, 2,070 tests, ended with a failure code although every
+test in it passed. Its log holds no error, and its repeat passed. **The
+cause isn't known.** § 14.1 describes a fault with a similar look, but that
+one leaves an error in the log, so it isn't claimed as the explanation.
+
+## 14. Checkpoint 13I-C, the signed candidate
+
+The file, how it was built and what is inside it:
+[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md).
+
+### 14.1 The test that stopped build B
+
+The first attempt at build B ended at the script's test gate: 4,072 passed
+and 1 failed, `test/app/open_water_attach_test.dart` from 13I-B. No file was
+built. Build A had passed all 4,073 on the same source.
+
+- **It is the test, not the app.** The test starts the app's real runtime,
+  which opens the database, which asks a phone plugin for a folder. A test
+  has no such plugin. All the test's own checks pass, but the plugin's error
+  sometimes arrives just after, and the runner then counts the test as
+  failed. On a phone the plugin is there.
+- **How often:** 15 of 200 copies run at once had the late error. With a
+  change to the test only, 0 of 200.
+- **What was done:** build B was run again on the unchanged frozen source
+  with every gate on, and passed all 4,073. The correction **isn't in the
+  source**: it would have been a new commit after the freeze.
+- **What stays open:** until the test is corrected, it can stop CI or a
+  later rebuild by chance. Correcting it doesn't touch the app, but it does
+  touch the frozen commit, so it waits for the owner.
+
+### 14.2 The signed candidate on emulators
+
+The file `d6d42118…6ce972`, freshly installed on six Android versions, 31
+December 2026 and 1 January 2027. Made-up data, one named emulator per
+command, no phone.
+
+| On all six | |
+|---|---|
+| Install and start | 1.4.0 (5), the same bytes as the file, the 7 permissions, none asked for at the start, no crash |
+| The app | a new Arc, logging and Undo, Journey, Weekly Review, Weekly Focus, Insights, Settings, About; data kept after a restart |
+| Widgets, on the real home screen | both placed from the picker; names; NextRep Water shows the count, never adds to it, and still opens NextRep once the goal is reached |
+| The old "+1" | its receiver is gone; old requests and markers write no glass, XP or achievement |
+| Open Water | leads to the Water card, from closed and from running; another app's extras are ignored |
+| Unsaved input | kept in the habit editor, Weekly Focus and the Journal; nothing saved, dropped or opened later |
+| Reminders | the first plan, a new time, off, goal reached and a restart: NextRep's list and Android's alarms agree each time; no exact alarms |
+| Clock | Kolkata, Tokyo, Auckland and over midnight, in one running process |
+| Sound | a completion starts NextRep's own player (Android's log, not what is heard) |
+| Network | 0 bytes until **Check for updates** is tapped, then one exchange. Its answer is right on five versions; **on 7.0 it fails** ([why](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027)) |
+
+| Only on Android 7.0 and 16 | |
+|---|---|
+| Whole app | saved setup and order, Minimum Day, Perfect Day, pause, cancel and resume, restart, typed delete, backup and restore, Focus Guard |
+| Widgets | sizes, several copies, 2× text, every state, contrast, time changes, wake-ups, what they may show |
+| Open Water | from other screens, repeated, rotated, from Recents, after the process was ended |
+| Journey at narrow widths | 7 layouts each: 320 and 360 dp at 2×, 569 × 320 dp, 392 and 412 dp. "Path" and "Calendar" on one line in all |
+| A11Y-1 | the keyboard over a visited Journey, 42 times on Android 7.0 with accessibility connected and 43 on Android 16 with TalkBack: nothing went silent, and Insights was read in full. On Android 16, 46 of 46 touched items were spoken |
+
+The signed file prints no diagnostics, so A11Y-1 would show there only as
+missing speech. The error itself was counted on the builds before signing.
+**Emulator TalkBack isn't phone TalkBack, and VoiceOver wasn't tried.** Sound
+rules (off, silent, Do Not Disturb, preview) ran on Android 16 only; the
+picker's previews on 12, 14 and 16, the versions that show them.
+
+**Times, in milliseconds: middle value (worst).** Eight runs each. They are
+emulator figures on a busy computer, they vary, and they say nothing about a
+phone or its battery. There is no limit to compare them with.
+
+| Android | Icon, closed | Icon, running | Open Water, closed | Open Water, running |
+|---|---|---|---|---|
+| 7.0 | 568 (1,283) | 33 (350) | 309 (605) | 29 (47) |
+| 7.1 | 262 (333) | 33 (38) | 265 (314) | 59 (67) |
+| 8.0 | 265 (344) | 68 (92) | 241 (303) | 60 (83) |
+| 12 | 511 (613) | 74 (125) | 506 (873) | 83 (118) |
+| 14 | 648 (816) | 65 (114) | 575 (715) | 54 (93) |
+| 16 | 512 (591) | 56 (159) | 515 (649) | 55 (71) |
+
+| After a tap on Today | Android 7.0 | Android 16 |
+|---|---|---|
+| The count on the card changes, 6 runs | 85 (110), seen every 27 | 165 (210), seen every 66 |
+| Reaching the goal removes today's Water reminder from Android, 5 runs | 80 (110) | 140 (150) |
+
+### 14.3 Repeats and corrections
+
+213 cases, 246 runs: 220 passed, 12 failed and 14 were invalid. Every run is
+kept, and a later pass doesn't hide an earlier failure. One of the failures
+is the update check on Android 7.0. The others were followed to the test
+scripts, not the app, with one exception:
+
+| What | Why |
+|---|---|
+| Placing a widget on 7.1 | the script dismissed Android's own "Create widget?" question; five other cases depended on it |
+| Sound on 8.0 and 12 | those versions word or keep Android's audio log differently |
+| "Restart" and the widgets on 7.0 and 16 | the script's starting point was missing |
+| Cancelling a pause on 7.0 and 16 | the script had set the clock back, and NextRep rightly refuses then, with a message |
+| Widget sizes on 7.0 and 16 | ran just after a reboot, or beside another script of ours |
+| A11Y-1 reading on 7.0 | our own connection blocked the reading; a log overflowed |
+| The tap times | the script tapped an old position and counted old alarms |
+| **Setup order on 7.0, 1 of 6** | **cause not known.** The script read an empty list from the database copy; the screen was right. The next five runs passed |
+
+The network case first called Android 7.0 a pass, because it looked only at
+bytes. A second case now asks for the answer.
+
+Records, screenshots and scripts:
+`~/nextrep-qualification/13i/checkpoint-13i-c/09-signed-candidate/`
+(`RUNS.md` lists every repeat).

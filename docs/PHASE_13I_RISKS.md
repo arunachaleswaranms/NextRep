@@ -331,6 +331,35 @@ decision.
   label are the same.
 - **Whether v1.3.0 has it** wasn't tested.
 
+## "Check for updates" fails on Android 7.0 (found 1 January 2027)
+
+**Open: the owner decides.** Found on the signed candidate. The candidate
+wasn't changed.
+
+- **What:** on Android 7.0 (API 24), tapping **Check for updates** always
+  ends in "Couldn't check for updates. Check your connection and try again."
+  The connection is fine. On Android 7.1 and later it works.
+- **Why:** GitHub's certificate, issued on 26 December 2026, comes from Let's
+  Encrypt and relies on a root certificate, ISRG Root X1, that Android 7.0
+  doesn't have. With exactly Android 7.0's roots, Dart's TLS refuses GitHub;
+  with that one root added, it connects.
+- **What it doesn't touch:** everything else in NextRep works offline, and
+  nothing is sent or lost. New versions can still be installed by hand.
+- **Since when:** the update-check code is the same as v1.3.0's, so v1.3.0
+  should fail on Android 7.0 too. That is reasoning; v1.3.0 wasn't run.
+- **Our own record was wrong at first:** the network check looked only at how
+  many bytes moved, and called this a pass.
+
+| Option | What it means |
+|---|---|
+| **A. Accept for v1.4.0 and say so in the release notes** (recommended) | the candidate stays as it is. People on Android 7.0 look at the releases page themselves |
+| **B. Carry the missing root in NextRep** | a source change: new tests, a new freeze, two new signed builds, and the signed checks again. It helps only until GitHub changes its certificates again |
+
+A is recommended because the cause is outside NextRep, one optional button on
+one Android version is affected, and no data is involved.
+
+Evidence: `~/nextrep-qualification/13i/checkpoint-13i-c/09-signed-candidate/UPDATE_CHECK_API24.md`.
+
 ## The Phase 6 test's own failures (found 30 and 31 December 2026)
 
 None of these is A11Y-1. Nothing the test checks was weakened.
