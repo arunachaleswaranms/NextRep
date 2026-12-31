@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/app_restart.dart';
+import 'package:nextrep/app/dependencies.dart';
 import 'package:nextrep/app/draft_guard.dart';
 import 'package:nextrep/app/runtime.dart';
 
@@ -35,9 +37,23 @@ void main() {
       ),
     );
 
+    // The runtime opens its real database by itself, in a folder it asks a
+    // plugin for. Here the folder is the test's own, and the test waits
+    // until the database is open and closes it at the end. Otherwise the
+    // missing plugin's error could arrive after the test had passed.
+    final folder = Directory.systemTemp.createTempSync('open_water_attach');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    messenger.setMockMethodCallHandler(paths, (_) async => folder.path);
+    addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
+
     final runtime = NextRepRuntime(android: true);
     await runtime.start();
     final container = runtime.container!;
+    final database = container.read(appDatabaseProvider);
+    addTearDown(database.close);
+    addTearDown(container.dispose);
+    await database.customSelect('SELECT 1').get();
     Object epoch() => container.read(appEpochProvider);
     Future<void> attach({required bool openWater}) async {
       waiting = openWater;
