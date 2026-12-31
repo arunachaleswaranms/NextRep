@@ -1,15 +1,17 @@
 # Phase 13I: release and physical qualification plans
 
 **Status: PROPOSED.** Steps B to E are done in checkpoint 13I-B
-([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). Which clause
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)); steps F to H and
+fresh-install checks of the signed candidate are authorized as checkpoint
+13I-C (31 December 2026). Which clause
 governs the phone checks was settled on 30 December 2026 (§ 3); **no phone
 check has been run or accepted**, and on 31 December 2026 the owner deferred
 them again, the signed upgrade on a phone included. The accessibility error
 A11Y-1 was investigated and corrected before signing
 ([PHASE_13I_QUALIFICATION.md § 12](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1));
-it needs no phone, and P-04 stays as it is. Steps F onward and every phone check still
-need their own authorization. Nothing here has
-touched the owner's phone, the signing key or a release.
+it needs no phone, and P-04 stays as it is. Step I onward and every phone
+check still need their own authorization. Nothing here has touched the
+owner's phone or a release.
 
 ## 1. Release qualification plan
 

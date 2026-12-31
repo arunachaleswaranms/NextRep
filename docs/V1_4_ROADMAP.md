@@ -4,8 +4,8 @@ Planned in Phase 13A ([PHASE_13A.md](PHASE_13A.md)). Feature rules are in
 [UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md),
 [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) and
 [WEEKLY_FOCUS_SPEC.md](WEEKLY_FOCUS_SPEC.md). This roadmap is a plan.
-**v1.4.0 is not released and no implementation phase is authorized.** The
-published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
+**v1.4.0 is not released.** Its features are built and frozen; release
+qualification is in Phase 13I, checkpoint by checkpoint. The published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
 
 **Status of this revision:** everything below is **proposed**.
 Revision 2 applies the independent review's corrections F1–F4
@@ -401,12 +401,13 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoint 13I-B, corrected after its review (30 December 2026),
-for independent verification.** The read-only "Open Water" widget is
+**Status: checkpoints 13I-A and 13I-B and the A11Y-1 correction are
+accepted; signing checkpoint 13I-C is authorized (31 December 2026).** The read-only "Open Water" widget is
 implemented and the interactive one removed; Open Water never discards
 unsaved input; reminders are scheduled before obsolete ones are cancelled.
-H5, R-W11 and what remains of R-W6 are accepted as documented limitations. Version,
-signing and publication haven't started: see [PHASE_13I.md](PHASE_13I.md).
+H5, R-W11 and what remains of R-W6 are accepted as documented limitations. The
+version is `1.4.0+5`. The signed upgrade (13I-D), phone checks, Gate 13I and
+Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze

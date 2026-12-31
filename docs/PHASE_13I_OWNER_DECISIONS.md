@@ -2,7 +2,7 @@
 
 **Status: answered.** The owner decided every row below in the checkpoint
 13I-B brief (28 December 2026), § 0, and added the decisions of § 0.1 on 30
-and § 0.2 on 31 December 2026. §§ 1 to 9 are the register as it was
+and §§ 0.2 and 0.4 on 31 December 2026. §§ 1 to 9 are the register as it was
 put to the owner at 13I-A, kept unchanged as the record of what each
 approval covers. Wording there is copied from `cf379c3`.
 
@@ -67,9 +67,26 @@ approval covers. Wording there is copied from `cf379c3`.
 |---|---|---|
 | Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one | by Gate 13I |
 | REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | by Gate 13I |
-| Flutter version with the fix for A11Y-1 | take it in a later release, once it is in Flutter's stable version | after v1.4.0; doesn't block it |
-| A keyboard height below zero, iOS | correct the two habit sheets now or later ([record](PHASE_13I_RISKS.md#a-keyboard-height-below-zero-found-31-december-2026)). Recommendation: later; one frame, no data | after v1.4.0; doesn't block it |
-| Signing, version, signed upgrade, publication | each needs its own authorization | 13I-C and Gate P |
+| Flutter version with the fix for A11Y-1 | deferred to a later, separately qualified release (§ 0.4) | after v1.4.0; doesn't block it |
+| A keyboard height below zero, iOS | deferred (§ 0.4); not fixed ([record](PHASE_13I_RISKS.md#a-keyboard-height-below-zero-found-31-december-2026)) | after v1.4.0; doesn't block it |
+| Signed upgrade rehearsal, publication | each needs its own authorization; version and signing are authorized (§ 0.4) | 13I-D and Gate P |
+
+### 0.4 Owner decisions, 31 December 2026: signing checkpoint 13I-C
+
+| ID | Decision | What it doesn't mean |
+|---|---|---|
+| A11Y-1 | the narrow correction in NextRep is **accepted** | Flutter's own defect isn't fixed; NextRep only no longer sets it off |
+| Flutter upgrade | **deferred** to a later qualified release; v1.4.0 is built with Flutter 3.47.5 | |
+| Keyboard height below zero, iOS | **deferred** | not fixed |
+| REL-DRAFT-REMINDER | stays **deferred** | not fixed; reminder and Focus Guard taps are unchanged |
+| Journey at narrow widths, real font | qualification **authorized** | no redesign |
+| "Calendar" broken mid-word in Journey's switch at 2× text (found by that qualification) | **correct it before signing**: one line that shrinks where it doesn't fit | nothing else in Journey changes ([record](PHASE_13I_RISKS.md#calendar-broken-mid-word-found-31-december-2026)) |
+| Version `1.4.0+5` | **authorized** | |
+| Signing with the permanent key, two independent clean builds | **authorized**, in the signing checkout only | the signed APK isn't uploaded or published |
+| Signed candidate on disposable emulators, fresh installs, synthetic data | **authorized** | a fresh install proves nothing about the upgrade |
+| Signed upgrade v1.3.0 → v1.4.0 | reserved for checkpoint **13I-D** | not run |
+| Phone checks, REL-P16-CONFLICT | **deferred** again | nothing waived or passed |
+| Gate P | **not authorized** | no tag, upload or publication |
 
 **Read with care:** M10's approval is about the design; the phone motion
 check stays NOT RUN. RC-47 is the owner's statement; nobody inspected the

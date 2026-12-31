@@ -86,12 +86,14 @@ analytics and no cloud sync. Everything stays on your phone.
 All offline, with no new permission. Details: [CHANGELOG.md](CHANGELOG.md)
 and the [v1.3.0 release notes](docs/releases/v1.3.0.md).
 
-**In development for v1.4.0 (not in any release yet):**
+**Prepared for v1.4.0 (release candidate, not published yet):**
 
 - **Weekly Focus**: pick one habit to give extra attention for the current
   Arc week, from Today or the week's review; Today marks it and the Weekly
   Review shows how the week went for it. A suggestion is offered, never
-  chosen for you. Backups made by v1.4.0 can't be restored into v1.3.0.
+  chosen for you.
+- **Backups made by v1.4.0 can't be restored into v1.3.0.** Keep a backup made
+  before updating if you might go back.
 - **A refreshed Winter design**, a **Settings hub** (Reminders, Hydration
   Coach, Sound & Feedback, Focus Guard, Data & Backup, About) and **"About
   …" help sheets** on the screens that need explaining. In landscape, the

@@ -1,13 +1,14 @@
-# Phase 13I-B: Open Water, reminder correction and pre-signing qualification
+# Phase 13I: Open Water, reminder correction and pre-signing qualification
 
-**Status: accepted with its corrections (B-F1 to B-F4) on 31 December 2026;
-the accessibility error A11Y-1 is corrected since, for independent
-verification.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
+**Status: §§ 1 to 12 are accepted by the owner (31 December 2026);
+[§ 13](#13-checkpoint-13i-c-before-the-freeze) is checkpoint 13I-C, for
+independent verification.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
 [§ 11](#11-corrections-after-the-review-b-f1-to-b-f4) is the accepted
 correction cycle, on build `1ac79e9`; [§ 12](#12-before-signing-a11y-1) is
-A11Y-1 and the current build. Not the signing checkpoint. The
-version is still `1.3.0+4`; no signing key, production candidate, phone,
-tag or release was touched. PR #44 stays a draft.
+A11Y-1. All of those ran on version `1.3.0+4`, without a signing key. The
+signed candidate has its own record:
+[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md). No phone, tag or release was
+touched. PR #44 stays a draft.
 
 | Record | Where |
 |---|---|
@@ -514,3 +515,32 @@ Only the test changed after `ec9544a`, so the other eight weren't run again.
 - Repeats that never fail make a failure unlikely, not impossible.
 - Rows that this change can't affect weren't run again. They keep the
   accepted build's result, and the matrix says so.
+
+## 13. Checkpoint 13I-C, before the freeze
+
+Version `1.4.0+5`. What changed:
+[PHASE_13I_CHANGES.md § 6](PHASE_13I_CHANGES.md#6-checkpoint-13i-c-version-and-the-label-correction).
+
+### 13.1 Journey at narrow widths, with the real font
+
+Why: in some computer tests the start of the path is 16 pixels too short for
+its text, with a stand-in font. This measured it with the phone's own font,
+on emulators: Android 16 with a build that reports where each text is drawn,
+Android 7 with the ordinary minified build.
+
+| | |
+|---|---|
+| Widths | 320, 360, 392 (for 393) and 412 dp |
+| Text | 1×, 1.3× and 2×; 2× with bold text and at a larger display size; reduced motion |
+| Shapes | portrait; landscape side by side; 569 × 320 dp, too narrow for two columns |
+| Checked each time | every text on the path inside its row; the start of the path in full and spoken once; day markers; Path / Calendar reachable; the scroll position kept after Calendar and after the keyboard |
+
+| Result | |
+|---|---|
+| Start of the path | **fits everywhere.** At 2× its text takes 64 of 112 dp on Android 16. Android 7 was judged from the screenshots |
+| Positive control, 3× on Android 16 | fails, as it must: 144 dp of text in 112 |
+| "Calendar" on Android 7 at 2× | **broken mid-word** at 320 dp in portrait and landscape, and at 360 dp in landscape. The runs stopped here for the owner, who chose to correct it |
+| The same layouts on the corrected build | one line in all of them |
+
+The records and screenshots, invalid runs included, are in
+`~/nextrep-qualification/13i/checkpoint-13i-c/02-journey-real-font/`.

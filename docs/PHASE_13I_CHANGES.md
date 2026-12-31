@@ -1,4 +1,4 @@
-# Phase 13I-B: changed files and test reconciliation
+# Phase 13I: changed files and test reconciliation
 
 Companion to [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md).
 Baseline: the 13I-A head `30b5863`, whose code equals `main` `cf379c3`.
@@ -133,3 +133,28 @@ or changed. JVM tests: 257, unchanged.
 |---|---|---|
 | `features/phase13i_hidden_journey_test.dart` | 8 | the keyboard over a hidden Journey, at many scroll positions, path and calendar, usual and 2× text, Journal and bedtime picker; Journey unchanged afterwards; what makes the days build again |
 | `features/phase13i_insights_accessibility_test.dart` | 5 | every heading, figure, habit, chart and reflection on Insights is spoken in order, on every visit, at 2× text and with reduced motion; loading, failure, retry, empty; after a restore |
+
+## 6. Checkpoint 13I-C: version and the label correction
+
+Baseline: the accepted head `5b7fd2b`. Its §§ 1 to 5 above stay as accepted.
+
+| File | Kind | What changed |
+|---|---|---|
+| `pubspec.yaml`, `lib/app/app_info.dart` | version | `1.3.0+4` to `1.4.0+5`. No dependency changed; `pubspec.lock` is identical |
+| `lib/features/journey/journey_screen.dart` | narrow correction, authorized | "Path" and "Calendar" stay on one line and shrink where they don't fit ([why](PHASE_13I_RISKS.md#calendar-broken-mid-word-found-31-december-2026)) |
+| `integration_test/phase11d_about_smoke_test.dart`, `integration_test/phase11e_ios_smoke_test.dart` | test | expect 1.4.0, Build 5 |
+| `.github/workflows/flutter-ci.yml` | test | runs the two new test files; the identity step is named for 1.4.0+5 |
+
+Nothing else under `lib`, `android`, `ios`, `assets` or `tool` changed.
+
+**Flutter tests: 4,056 to 4,073.**
+
+| File | Before | Now | What |
+|---|---|---|---|
+| `app/phase13i_release_test.dart` | — | 17 | new: the release identity checks, moved on to 1.4.0+5, with v1.3.0 as the published release and v1.4.1, v1.5.0 and v1.10.0 as later ones |
+| `app/phase12i_release_test.dart` | 17 | 11 | keeps what is true of an installed v1.3.0. The checks that read this source's version moved to the file above |
+| `features/phase13i_journey_switch_test.dart` | — | 6 | new: both labels on one line in five layouts at 2×, and at full size at 1×. Without the correction, five of these tests fail |
+| `features/phase13c_core_screens_test.dart` | same | same | one test changed: it compared the label's room and height with v1.3's switch. The room still has to match; the height must now be one line, because v1.3's could be two |
+| `features/phase11d_about_flow_test.dart` | same | same | expects 1.4.0, Build 5 |
+
+No test was skipped. JVM tests: 257, unchanged.

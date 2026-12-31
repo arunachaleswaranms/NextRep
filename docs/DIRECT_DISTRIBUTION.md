@@ -79,7 +79,8 @@ moves from schema v6 to v7 on first launch, adding to it and changing
 nothing already stored). Going back to an older version isn't supported:
 Android refuses a lower version over a newer one, and an older version
 can't read a newer backup (v1.2.0 refuses a v1.3.0 format-4 backup without
-changing anything).
+changing anything). v1.4.0, not published yet, moves from schema v7 to v8 in
+the same way and writes format 5, which v1.3.0 refuses.
 
 If Android ever says an update conflicts with the installed app or that the
 package is invalid, **don't uninstall to force it.** That means the APK

@@ -308,8 +308,28 @@ without Journey.
 
 At 2× text, the start of Journey's path is 16 pixels too short for its text
 in some of the computer tests, before and after the correction alike. Those
-tests use a stand-in font. On an Android 16 emulator, 392 dp wide, with the
-real one, the text fits at 2×. Narrower screens weren't looked at.
+tests use a stand-in font. With the real font it fits: measured in
+checkpoint 13I-C at 320, 360, 392 and 412 dp, up to 2× and bold text, with
+48 of its 112 dp to spare at 2×
+([PHASE_13I_QUALIFICATION.md § 13](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze)).
+Nothing was changed for it.
+
+## "Calendar" broken mid-word (found 31 December 2026)
+
+Found while measuring the above; **corrected before signing** by the owner's
+decision.
+
+- **What:** in Journey's Path / Calendar switch, at 2× text on Android 7, the
+  label read "Calenda / r": on a 320 dp wide phone, and in landscape on 320
+  and 360 dp phones, where the switch sits in a narrow column. Nothing was
+  cut off, the switch worked, and it was spoken correctly.
+- **Where not:** Android 16 at the same settings, whose 2× enlarges this text
+  less; every other width and text size measured. Phase 13C had corrected
+  the same break at 360 dp in portrait.
+- **Correction:** the label stays on one line and shrinks a little only where
+  it doesn't fit. Its room, size elsewhere, colours, focus ring and spoken
+  label are the same.
+- **Whether v1.3.0 has it** wasn't tested.
 
 ## The Phase 6 test's own failures (found 30 and 31 December 2026)
 

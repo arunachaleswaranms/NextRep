@@ -4,7 +4,8 @@ _Last updated: 30 November 2026 (NextRep 1.3.0, published on 30 November
 2026: pauses, Arcs ended early and completion-sound settings, with no new
 permission or network request). Applies to NextRep 1.3.0; to 1.2.0, which
 adds Hydration Coach, Focus Guard and a manual update check; and to the
-earlier 1.0.0 and 1.1.0 (Winter Arc)._
+earlier 1.0.0 and 1.1.0 (Winter Arc). The two sections marked 1.4.0 describe
+the release candidate, which isn't published yet._
 
 NextRep is a local-first app that works offline. Everything you put into it
 stays on your device, in the app's own storage, unless you choose to move
@@ -27,7 +28,7 @@ In short:
 access at all: their Android APKs don't request the `INTERNET` permission.
 NextRep 1.2.0 requests `INTERNET` for the manual update check, and for
 nothing else. NextRep 1.3.0 requests exactly the same permissions as 1.2.0
-and adds no network request.
+and adds no network request. Neither does 1.4.0, which isn't published yet.
 
 This page describes what the app actually does, as built. It applies to
 the official Android APKs published on this repository's GitHub Releases
@@ -278,7 +279,7 @@ streamed or uploaded, and nothing about the sounds leaves your device.
   order, saved setup, Pause and Resume, Restart and deletion): they all
   work on data already on your device.
 
-## Arc Progress home-screen widget (Android, in development for 1.4.0)
+## Arc Progress home-screen widget (Android, from 1.4.0, not published yet)
 
 Not in any published release yet. If you add the Arc Progress widget to
 your home screen:
@@ -306,7 +307,7 @@ your home screen:
 - **Nothing is sent:** no network request, analytics or new permission
   comes with the widget.
 
-## NextRep Water home-screen widget (Android, in development for 1.4.0)
+## NextRep Water home-screen widget (Android, from 1.4.0, not published yet)
 
 Not in any published release yet. If you add the NextRep Water widget:
 

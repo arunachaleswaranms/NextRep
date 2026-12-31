@@ -13,6 +13,47 @@
 > with both assets attached, or the in-app check reports it as not ready
 > ([DIRECT_DISTRIBUTION.md](DIRECT_DISTRIBUTION.md#checking-for-updates-from-the-app)).
 
+## Direct distribution: v1.4.0 (Phase 13I)
+
+A fresh record for v1.4.0, started in checkpoint 13I-C on 2026-12-31.
+Nothing is carried over from v1.3.0. Tick an item only with evidence for
+**this** release's source, in
+[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md) or
+[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md).
+
+Source and identity
+
+- [ ] `pubspec.yaml` `1.4.0+5`; `appVersion` `1.4.0`; planned tag `v1.4.0` (not created)
+- [ ] `applicationId` `com.nextrep.nextrep`, minSdk 24, targetSdk 36; no suffix in the source
+- [ ] Schema **v8**, backup write **5** / read 1 to 5; 32 achievements; dependencies and Flutter 3.47.5 unchanged
+- [ ] The signing checkout's `key.properties` is git-ignored, mode 600, never read or printed; the key wasn't rotated
+
+Automated, on the candidate's source
+
+- [ ] Format, analyze, full `flutter test`, JVM tests, every focused CI suite
+- [ ] iOS simulator and unsigned release builds, live simulator smokes
+- [ ] Both CI jobs on the candidate's commit
+
+Signed candidate
+
+- [ ] Published v1.3.0 authenticated: checksum, signer, 1.3.0 (4)
+- [ ] One signer `65:B7:0C:D0:…:F0:BA`, `com.nextrep.nextrep` 1.4.0 (5), not debuggable
+- [ ] 21 components, 4 exported, 7 permissions; no interactive path, no diagnostic hook
+- [ ] Two clean builds byte-identical
+- [ ] Fresh installs on disposable emulators, Android 7.0 to 16
+
+Upgrade (checkpoint 13I-D)
+
+- [ ] Published v1.3.0 with its own synthetic data → `adb install -r` of the candidate: real v7 → v8, every row kept
+- [ ] Reminders, sound, Hydration Coach and Focus Guard settings kept
+- [ ] Formats 1 to 5 restore; v1.3.0 refuses a format 5 file and changes nothing
+
+Phone, Gate 13I and Gate P
+
+- [ ] Phone checks P-01 to P-16, one by one ([PHASE_13I_PLANS.md § 2](PHASE_13I_PLANS.md#2-physical-qualification-plan))
+- [ ] Independent review, owner merge, post-merge CI; the merged tree's build inputs match the candidate's
+- [ ] Gate P: tag, release with both assets, public download checked
+
 ## Direct distribution: v1.3.0 (Phase 12I)
 
 A fresh record for v1.3.0, started in Phase 12I on 2026-11-25. Nothing is
