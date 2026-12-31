@@ -92,6 +92,22 @@ void main() {
   // or the turned window (a phone's status and navigation bars included;
   // Phase 13H final corrections H4), as the compact picker, which is typing
   // already. Both have the hour and then the minute field.
+  /// The phone slides its keyboard in on its own clock, so the picker can still
+  /// be moving when `pumpAndSettle` returns, and a tap on OK would miss it.
+  /// Waits until the keyboard has held still for half a second.
+  Future<void> settleKeyboard(WidgetTester tester) async {
+    var inset = tester.view.viewInsets.bottom;
+    var still = 0;
+    for (var i = 0; still < 5 && i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final now = tester.view.viewInsets.bottom;
+      still = now == inset ? still + 1 : 0;
+      inset = now;
+    }
+    expect(still, 5, reason: 'the keyboard is still moving after 5 seconds');
+    await tester.pumpAndSettle();
+  }
+
   Future<void> pickTime(WidgetTester tester, int hour, int minute) async {
     final keyboardToggle = find.byIcon(Icons.keyboard_outlined);
     if (keyboardToggle.evaluate().isNotEmpty) await tap(tester, keyboardToggle);
@@ -101,6 +117,7 @@ void main() {
     );
     await tester.enterText(fields.at(0), hour.toString().padLeft(2, '0'));
     await tester.enterText(fields.at(1), minute.toString().padLeft(2, '0'));
+    await settleKeyboard(tester);
     await tap(tester, find.text('OK'));
   }
 
