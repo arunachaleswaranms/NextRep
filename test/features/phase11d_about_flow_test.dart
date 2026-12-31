@@ -515,7 +515,7 @@ void main() {
       await _shutDown(tester);
     });
 
-    testWidgets('this build: Version 1.3.0, Build 4', (tester) async {
+    testWidgets('this build: Version 1.4.0, Build 5', (tester) async {
       // What Android reports for this source: pubspec.yaml's version name
       // and build number (versionName / versionCode).
       final (name, build) = pubspecVersion();
@@ -527,8 +527,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Version 1.3.0'), findsOneWidget);
-      expect(find.text('Build 4'), findsOneWidget);
+      expect(find.text('Version 1.4.0'), findsOneWidget);
+      expect(find.text('Build 5'), findsOneWidget);
       await _shutDown(tester);
     });
 
