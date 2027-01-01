@@ -1,18 +1,18 @@
 # Phase 13I: release and physical qualification plans
 
-**Status: PROPOSED.** Steps B to E are done in checkpoint 13I-B
-([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)); steps F to H and
-fresh-install checks of the signed candidate are authorized as checkpoint
-13I-C (31 December 2026). Which clause
-governs the phone checks was settled on 30 December 2026 (§ 3); **no phone
-check has been run or accepted**, and on 31 December 2026 the owner deferred
-them again, the signed upgrade on a phone included. The accessibility error
-A11Y-1 was investigated and corrected before signing
-([PHASE_13I_QUALIFICATION.md § 12](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1));
-it needs no phone, and P-04 stays as it is. Steps I and J are done on
-emulators in checkpoint 13I-D ([PHASE_13I_QUALIFICATION.md § 16](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027)).
-Every phone check still needs its own authorization. Nothing here has touched the
-owner's phone or a release.
+**Status: steps A to K are done and accepted; L, M and Gate P are open**
+(1 January 2027, checkpoint 13I-E, planning only). The signed candidate
+exists and passed on emulators, the signed upgrade included
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). **No phone check
+has been run or accepted, and none is authorized.**
+
+| Looking for | Where |
+|---|---|
+| How each phone check is done, what it changes, how long it takes | [PHASE_13I_PHYSICAL_RUNBOOK.md](PHASE_13I_PHYSICAL_RUNBOOK.md) |
+| Which clause requires each, and whether NOT RUN can be accepted | §§ 2 and 3 |
+| The signed upgrade on a phone | § 4 and the runbook's § 9 |
+| What Gate 13I needs, and the merge | § 5 |
+| What Gate P needs, and publication | § 6 |
 
 ## 1. Release qualification plan
 
@@ -21,7 +21,7 @@ the commit and the APK's SHA-256.
 
 | Step | Work | Passes when | Owner stop |
 |---|---|---|---|
-| **A** (this one) | preflight, registers, Open Water proposal, risk investigation | — | **yes**: decisions of [PHASE_13I.md](PHASE_13I.md) § 8 |
+| **A** | preflight, registers, Open Water proposal, risk investigation | — | **yes**: decisions of [PHASE_13I.md](PHASE_13I.md) § 8 |
 | **B** Implement | "Open Water" as approved, plus only the risk corrections approved | the tests of the proposal's § 7; each removed test listed with its reason; no shared assertion weakened | — |
 | **C** Audit | components, permissions, exported list, dex and `libapp.so` scan with the 13H build as positive control | 21 / 4 / 7 exactly; zero interactive names | any other count stops the phase |
 | **D** Fallback qualification | RO1–RO9 and T7 for both widgets on API 24, 26, 31, 34, 36, minified build | every row PASS on emulators; phone rows stay as they are | — |
@@ -50,9 +50,11 @@ back.
 
 ## 2. Physical qualification plan
 
-Device: the owner's OnePlus on OxygenOS. **Each item needs its own
-authorization.** Times are estimates of the owner's hands-on time, from
-the 13H session (45 minutes for its partial set).
+Device: the owner's OnePlus on OxygenOS, except P-15 and P-16. **Each item
+needs its own authorization.** The steps, the corrected times and the phone
+each check needs are in the
+[runbook](PHASE_13I_PHYSICAL_RUNBOOK.md#1-decision-table); where its times
+differ from older ones, the runbook counts.
 
 "May it stay NOT RUN?" cites the clause or says there is none:
 
@@ -65,29 +67,35 @@ the 13H session (45 minutes for its partial set).
 - **[—]** No clause found that allows it. Leaving it unrun is a decision
   only you can make, and it would be recorded as a deviation.
 
-| ID | Check | Requirement | Mandatory | May it stay NOT RUN? | Changes on the phone | Time |
-|---|---|---|---|---|---|---|
-| P-01 | Arc Progress: place, resize through 2×1 / 4×1 / 2×2 / 4×2, several instances, remove | RO1 | yes | [W] | home screen only | 5 min |
-| P-02 | Open Water: the same, plus the button and body taps, cold and warm | RO1, T7, § 6.10 | yes | [W] | home screen only | 5 min |
-| P-03 | Lock screen and hub don't offer either widget | RO5, T11 | yes; Arc Progress passed in 13H, Open Water is new | [W] | none | 3 min |
-| P-04 | TalkBack U-2: swipe order and double-tap on the main screens and both widgets | U-2, RO9 | yes | widgets [W], app [P] | TalkBack on, then off | 25 min |
-| P-05 | TalkBack U-1: speech while a completion sound plays | U-1 | yes | [P] | TalkBack, media sound | 5 min |
-| P-06 | Large text, bold, display size, reduced motion, landscape | RC-36, E2-G2 | yes | [—]; E2-G2 is already an accepted limitation | four display settings | 15 min |
-| P-07 | Focus Guard live: access, measuring, one nudge, paused | RC-37 | yes | [—]; [P] for a delayed check only | Usage Access, notifications | 30 min |
-| P-08 | Reminders with the app closed 1–3 h, and in each battery mode | J1–J5, Q15 | no; Q15's part is [W] | [W] for Q15 | battery mode of the tested app | 3 h, mostly waiting |
-| P-09 | Widgets across a natural midnight, a reboot and a force-stop | RO8 | yes | [W] | one reboot | overnight, 10 min hands-on |
-| P-10 | Launch and frame timing | U-8, M9, RR12's launch part | no | not needed | none | 10 min |
-| P-11 | Battery use over a day with both widgets | Q15 / RO8 | yes, as part of RO8 | [W] | none | one day, 5 min hands-on |
-| P-12 | Watch the motion and celebrations | M10 | no | not needed | none | 5 min |
-| P-13 | Perfect Day sound; wired headphones | 13H-12I-05, U-4 | yes | [P] | media volume | 10 min |
-| P-14 | Completion vibration | 13H-AUD-01 | no | not needed | vibration on | 2 min |
-| P-15 | Smoke test of the v1.4 screens | RC-31 | yes | [—] | none | 15 min |
-| P-16 | **Signed in-place upgrade on a phone** | RC-27 to RC-30, WF-A12 [device] | listed as mandatory; see § 4 | [—]; the roadmap allows it only with explicit authorization | replaces v1.3.0 with v1.4.0 on whichever phone is used | 20 min |
+| ID | Check | Requirement | Mandatory | May it stay NOT RUN? | Changes on the phone |
+|---|---|---|---|---|---|
+| P-01 | Arc Progress: place, resize through 2×1 / 4×1 / 2×2 / 4×2, several instances, remove | RO1 | yes | [W] | home screen only |
+| P-02 | Open Water: the same, plus the button and body taps, cold and warm | RO1, T7, § 6.10 | yes | [W] | home screen only |
+| P-03 | Lock screen and hub don't offer either widget | RO5, T11 | yes; Arc Progress passed in 13H, Open Water is new | [W] | none |
+| P-04 | TalkBack U-2: swipe order and double-tap on the main screens and both widgets | U-2, RO9 | yes | widgets [W], app [P] | TalkBack on, then off |
+| P-05 | TalkBack U-1: speech while a completion sound plays | U-1 | yes | [P] | TalkBack, media sound |
+| P-06 | Large text, bold, display size, reduced motion, landscape | RC-36, E2-G2 | yes | [—]; E2-G2 is already an accepted limitation | four display settings |
+| P-07 | Focus Guard live: access, measuring, one nudge, paused | RC-37 | yes | [—]; [P] for a delayed check only | Usage Access, notifications |
+| P-08 | (a) widgets in each battery mode; (b) reminders with the app closed 1–3 h | (a) Q15 in part; (b) J1–J5, 13H-13A-01 | (a) **yes**; (b) no | (a) [W]; (b) not needed | battery mode of the tested app |
+| P-09 | Widgets across a natural midnight, a reboot and a force-stop | RO8 | yes | [W] | one reboot |
+| P-10 | Launch and frame timing | U-8, M9, RR12's launch part | no | not needed | none |
+| P-11 | Battery use over a day with both widgets | Q15 / RO8 | yes, as part of RO8 | [W] | none |
+| P-12 | Watch the motion and celebrations | M10 | no | not needed | none |
+| P-13 | Perfect Day sound; wired headphones | 13H-12I-05, U-4 | yes | [P] | media volume |
+| P-14 | Completion vibration | 13H-AUD-01 | no | not needed | vibration on |
+| P-15 | Smoke test of the v1.4 screens, **with the signed candidate** | RC-31 | yes | [—] | none |
+| P-16 | **Signed in-place upgrade on a phone** | RC-27 to RC-30, WF-A12 [device] | listed as mandatory; see § 4 | [—]; the roadmap allows it only with explicit authorization | replaces v1.3.0 with v1.4.0 on whichever phone is used |
 
-**Data safety.** P-01 to P-15 use a separate package with its own name,
+**Data safety.** P-01 to P-14 use a separate package with its own name,
 signer and synthetic data (`com.nextrep.nextrep.qualification`), as in
 13H. The real NextRep is never opened, stopped, read or changed. An item
 that needs the real app name can't be proven this way and is recorded so.
+
+**P-15 needs the signed candidate** (corrected on 1 January 2027; this
+paragraph used to include it above, against § 2.1). It runs on a separate
+phone, or after P-16 on the same phone, never by itself on a phone that has
+the owner's NextRep:
+[why](PHASE_13I_PHYSICAL_RUNBOOK.md#91-why-p-15-needs-the-signed-file).
 
 **P-16 is different.** § 4 separates what must be proven from whose phone
 proves it. If the owner chooses their own installation, it upgrades their
@@ -103,10 +111,10 @@ package uninstalled, the real app's version and update time confirmed
 unchanged (except after P-16). No serial, account name or notification
 text is recorded, and screenshots are cropped to NextRep.
 
-**Suggested minimum if you want one short session:** P-01, P-02, P-03,
-P-04 and P-15, about 55 minutes. They cover what is new in v1.4.0 and what
-emulators can't show. P-16 follows separately, once a signed candidate has
-passed step K.
+**Suggested first session:** P-01, P-02 and P-03, about 35 minutes. It needs
+no personal data and includes the only privacy check. The order of the rest
+is in the
+[runbook](PHASE_13I_PHYSICAL_RUNBOOK.md#10-recommended-order).
 
 ### 2.1 What each check needs (13I-B)
 
@@ -126,7 +134,7 @@ data. "Candidate" says whether the row waits for the signed build.
 | P-05 | U-1 | no clause; precedent for v1.3.0 only | no | yes | media sound |
 | P-06 | RC-36 | no clause | no | yes | four display settings, each restored |
 | P-07 | RC-37 | no clause | no | yes, for behaviour | Usage Access is granted per package, so the real app's own grant isn't tested |
-| P-08 | J1–J5 (not mandatory), Q15 in part | Q15 part: owner, § 3 | no | yes | battery mode of the QA package only |
+| P-08 | (a) Q15 in part; (b) J1–J5 and 13H-13A-01, not mandatory | (a) owner, § 3; (b) not needed | no | yes | battery mode of the QA package only |
 | P-09 | RO8 | owner, § 3 | no | yes | one reboot; the owner's other apps restart too |
 | P-10 | none mandatory | not needed | no | yes, minified | synthetic data |
 | P-11 | RO8 / Q15 | owner, § 3 | no | yes | none |
@@ -173,11 +181,11 @@ Each check falls in one of these groups:
 | Group | Checks |
 |---|---|
 | A. Emulator evidence is enough by the clause | RO2, RO3, RO4, RO6, RO7, T7 |
-| B. Phone run, or explicit acceptance of NOT RUN | RO1, RO5, RO8, RO9 on OxygenOS: P-01 to P-04, P-09, P-11 |
-| C. Phone run with no acceptance clause | P-05, P-06, P-07, P-13, P-15: leaving one unrun would be a recorded deviation |
+| B. Phone run, or explicit acceptance of NOT RUN | RO1, RO5, RO8, RO9 and Q15's shared half on OxygenOS: P-01 to P-03, P-04's widget part, P-08's widget part, P-09, P-11 |
+| C. Phone run with no acceptance clause | P-04's app part (U-2), P-05, P-06, P-07, P-13, P-15: leaving one unrun would be a recorded deviation |
 | D. Needs the signed candidate | P-15, P-16 |
 | E. Needs the real package | P-16 |
-| F. Not mandatory | P-08 except Q15's part, P-10, P-12, P-14 |
+| F. Not mandatory | P-08's reminder part, P-10, P-12, P-14 |
 | G. No longer applicable | Q5, Q8 and the interactive half of Q13 and Q15 |
 
 **The conflict.** § 9.1 and § 9.3 allow the owner to accept NOT RUN. § 34.1
@@ -190,7 +198,7 @@ On that reading nothing is waived today, and silence never counts as
 acceptance.
 
 **One exception we recommend not accepting: P-03**, the lock-screen and hub
-check. It is the only privacy check in the group, takes about 3 minutes,
+check. It is the only privacy check in the group, takes about 10 minutes,
 and Phase 13H's PASS was for a different widget build. Until it is run, the
 physical privacy of Open Water is **NOT RUN**.
 
@@ -255,3 +263,127 @@ owner data" would then be unmet.
 test phone and accept synthetic data for RC-30; run it on the owner's own
 installation, with D; or record a deviation for not running it. Nothing is
 authorized now.
+
+The three ways side by side, what each settles and risks, and the steps:
+[runbook § 9.2](PHASE_13I_PHYSICAL_RUNBOOK.md#92-p-16-what-the-owner-decides-rel-p16-conflict).
+
+## 5. Gate 13I: what it needs
+
+Gate 13I is the owner's final review and the permission to merge. **It is
+pending. Nothing below is ticked by planning.**
+
+| # | Needed | State on 1 January 2027 |
+|---|---|---|
+| 1 | every mandatory check passed, or settled in the way its clause allows | 19 phone rows open |
+| 2 | each acceptance of NOT RUN recorded by name | none recorded |
+| 3 | each deviation reviewed and recorded | none asked for |
+| 4 | physical privacy settled (P-03) | NOT RUN |
+| 5 | REL-P16-CONFLICT answered | open |
+| 6 | the candidate unchanged | yes: `d6d42118…6ce972`, checked today |
+| 7 | no open data-loss or security defect | none known |
+| 8 | release notes complete | limits known today are in; results of the phone checks are still missing |
+| 9 | both CI jobs green on the exact final commit | checked for each pushed commit; the result is in the pull request |
+| 10 | independent final review | not started |
+| 11 | the owner's explicit permission to merge | not given |
+
+**REL-P16-CONFLICT needs six answers:** which phone; made-up or the owner's
+data; whether made-up data satisfies "on owner data"; whether the OnePlus
+is required; for the owner's own app, the exact permission and the backup
+steps; and what remains unproven.
+
+**Also put to the owner at this gate**
+
+| Question | Why |
+|---|---|
+| Is the simulated phone-to-phone transfer enough? | PHASE_13E2 § 34.1 lists device transfer as still required. Row A7 is PASS on an emulator's simulation; no check between two phones is planned, and no row blocks on it |
+| May a fix found by a phone check wait for a later release? | any change to the app needs a new freeze, a new signed candidate and the affected checks again |
+
+### 5.1 The merge, and the link to the signed file (REL-SOURCE-LINK)
+
+The candidate was built from `5069ed4`. Later commits changed documents and
+one test. Three identical builds of that source don't show what the *merged*
+source builds. After the owner merges:
+
+1. Write down the merge commit. It doesn't exist yet, and none is assumed.
+2. Check that it follows `cf379c3`, or whatever `main` is by then, in the
+   way the owner chose to merge.
+3. The merged tree is the same as the reviewed head's tree.
+4. Between `5069ed4` and the merge, nothing changed in `lib`, `android`,
+   `ios`, `assets`, `pubspec.yaml`, `pubspec.lock` or `tool/release`.
+5. Nothing else came in with the merge.
+6. Both CI jobs are green on the merge commit.
+7. **With its own permission:** a clean production build of the merge commit,
+   in the signing checkout only, with `prepare_android_release.sh`.
+8. Compare it with the candidate, byte for byte.
+9. Check its signer.
+10. Record commit, tree and checksum together. Only then is REL-SOURCE-LINK
+    done.
+
+**If anything differs: stop.** Keep the candidate and the other file. Find
+the exact input or tool that changed. Publish neither. An independent review
+then decides whether a new freeze and candidate are needed, and which checks
+run again. The same version and the same signer don't replace the same bytes.
+
+## 6. Gate P: publication
+
+**Separate, and not authorized.** v1.3.0 stays the published release. An
+earlier release's permission doesn't carry over.
+
+### 6.1 Before
+
+- [ ] Gate 13I passed; merged by the owner; CI green on the merge commit
+- [ ] § 5.1 done: the merged source gives the same file
+- [ ] Checksum, size, signer, package and version checked again
+- [ ] Every phone row run, accepted by name, or a recorded deviation
+- [ ] Release notes reviewed: the backup warning, every accepted limit, and
+      **every check that wasn't run, named as not run** (13H-RC-40)
+- [ ] Size and SHA-256 added to the notes (13H-RC-16)
+- [ ] The path inside the APK reviewed (§ 6.4)
+- [ ] The owner's explicit permission to publish
+
+### 6.2 Publishing
+
+As for v1.3.0 ([PHASE_12I.md § X](PHASE_12I.md#x-publication-outcome-gate-p),
+[DIRECT_DISTRIBUTION.md](DIRECT_DISTRIBUTION.md)). None of this exists yet, a
+draft included.
+
+| | Must be exactly |
+|---|---|
+| Tag | `v1.4.0`, annotated "NextRep v1.4.0", on the merge commit |
+| Release | "NextRep v1.4.0", first as a draft, then full and latest; never a pre-release |
+| File 1 | `NextRep-v1.4.0-android.apk`, 69,149,453 bytes, SHA-256 `d6d42118673138f39d9f5422d7c1c8a24174258650e79fd258af844d4b6ce972` |
+| File 2 | `NextRep-v1.4.0-android.apk.sha256` |
+| Anything else attached | nothing |
+| Text | `docs/releases/v1.4.0.md` without its status block; links point to the files at the tag; size and checksum added |
+
+The draft's two files are downloaded and compared with the candidate before
+it goes public.
+
+### 6.3 After
+
+- [ ] The release page opens without signing in, with exactly the two files
+- [ ] The public download has the same checksum, signer, package and version
+- [ ] `releases/latest` answers `v1.4.0`
+- [ ] **Check for updates** in a published v1.3.0 offers v1.4.0, and v1.4.0
+      says it is the latest. Android 7.0 can still fail, as the notes say
+- [ ] README, DIRECT_DISTRIBUTION, CHANGELOG, PRIVACY and PROJECT_STATE name
+      v1.4.0 as published, schema 8 and backup format 5, in a separate pull
+      request. Until then they name v1.3.0
+
+### 6.4 For the owner to review: a path inside the APK
+
+The compiled code contains the path of one generated file on the signing
+Mac. That path includes the Mac's user-folder name.
+
+| | |
+|---|---|
+| New? | no; the published v1.3.0 has it too |
+| A key, password or token? | no |
+| Who can see it | anyone who takes the APK apart |
+| Can it be removed from this file? | no. It needs another build setup, a new candidate and new checks |
+| Same file again? | proven three times, always in the same folder. In another folder the bytes would differ; that isn't claimed |
+| State | **open. The owner hasn't accepted it for v1.4.0** |
+
+**What we recommend:** accept it for v1.4.0, as it reveals no secret and is
+already public in v1.3.0, and plan a neutral build folder for a later
+release.
