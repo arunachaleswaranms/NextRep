@@ -158,3 +158,18 @@ Nothing else under `lib`, `android`, `ios`, `assets` or `tool` changed.
 | `features/phase11d_about_flow_test.dart` | same | same | expects 1.4.0, Build 5 |
 
 No test was skipped. JVM tests: 257, unchanged.
+
+## 7. Closing 13I-C, and checkpoint 13I-D
+
+Baseline: the reviewed head `eefa250`. Its §§ 1 to 6 above stay as accepted.
+
+| File | Kind | What changed |
+|---|---|---|
+| `test/app/open_water_attach_test.dart` | test only | the test gives the database a folder of its own, waits until it is open and closes it at the end ([why](PHASE_13I_QUALIFICATION.md#141-the-test-that-stopped-build-b)). Every earlier check is still there |
+| documents | — | the closure, the signed upgrade and the matrix |
+
+**No production code, dependency, asset, resource or build setting changed.**
+A clean signed build after the test change gave the same file, byte for byte.
+
+Flutter tests: 4,073, unchanged. JVM tests: 257, unchanged. No test was
+added, removed or skipped; the upgrade needed none.

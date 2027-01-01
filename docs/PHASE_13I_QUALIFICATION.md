@@ -734,3 +734,127 @@ still not known**, and that reading stays recorded as a failure.
 - Seven more runs were invalid and don't count: four while the script learned
   the form for a new habit, two lost their place in Android's log, one lost
   its connection. Two were stopped by hand. None showed missing data.
+
+
+## 16. Checkpoint 13I-D: the signed upgrade (1 January 2027)
+
+The published v1.3.0 (`a7067597…54ec7f`) was updated in place by the signed
+v1.4.0 (`d6d42118…6ce972`) with `adb install -r`, on wiped emulators with
+made-up data. Both files' checksums and signer were checked before every
+installation. Nothing was uninstalled, cleared or downgraded, and no phone
+was used.
+
+**Every upgrade kept every row.** 35 upgrades, repeats included, each judged
+again at the end from the saved databases alone: same Android app (user ID,
+signer, first install time, folders, permissions, usage access), schema 7 to
+8, every row of all 13 old tables identical in every column, SQLite's
+integrity and foreign-key checks clean, and one new table, Weekly Focus,
+empty. In two of them the first opening then closed an Arc that had ended
+the day before, as it should (§ 16.3). Those rows did change, and were
+compared with what v1.3.0 does by itself.
+
+### 16.1 Where
+
+| Android | What ran |
+|---|---|
+| 7.0 and 16 | everything below |
+| 7.1, 8.0, 12 and 14 | the running Arc: identity, migration, pages, Weekly Focus, logging and Undo, both widgets, format 5 refused before the update, export, reboot |
+
+### 16.2 The data
+
+Made in v1.3.0. A backup with three Arcs was restored through v1.3.0's own
+screen; then settings and today's entries were made by hand there: reminders
+at 8:00 and 20:30, Hydration Coach, the Summit Spark sound, Focus Guard with
+two apps, a goal that changes tomorrow, a reflection, water. In all 1,839
+rows: 3 Arcs, 26 habits, 783 daily entries, 872 XP entries (14,625 XP), 64
+achievements, 68 reflections, 14 Minimum Day choices, a pause. Time zone
+Kolkata; clock set to 5 January 2027 unless stated.
+
+Restarting v1.3.0 before the update changed nothing, so any change after it
+would be the update's.
+
+### 16.3 What was seen
+
+| State before the update | After it |
+|---|---|
+| Running Arc, day 20 | as above; three more starts and a reboot change nothing |
+| Setup saved for later | the same nine habits in the same order, no reminders; starts when the person starts it |
+| Paused | still paused, no reminders; **Resume** moves the end by the day missed |
+| Completed only | the summary and Arc History with the same figures; nothing changed |
+| Seasonal Arc on its last day, first opened on 1 January | closed on 31 December with its last achievement. v1.3.0, left to do the same by itself, gives the same rows, XP and achievements |
+
+| | |
+|---|---|
+| Between the update and the first opening | Android starts NextRep's process by itself. The database stays at schema 7, untouched |
+| Pages | Today, Journey, Calendar, Journal, History, Achievements and Insights compared in both versions: every figure is the same. What differs is v1.4.0's approved wording and menus |
+| Habits, goals | order, minimums, on or off, and the goal planned in v1.3.0 takes effect the next day |
+| Logging | water up and down, a habit undone and done again: XP 14,625, 14,610, 14,625; no double XP |
+| Weekly Focus | starts empty, earlier weeks can't be given one; choose, replace, clear and choose again touch only its own table; a new week starts without one |
+| Reminders | 59 before, the same 59 after, in NextRep's list and in Android's alarms; off, on, pause, resume and reboot each give the right list. The evening reflection reminder arrived by itself and opened the Journal |
+| Focus Guard | its two apps and budget are kept. With Clock open past 15 minutes, Android ran the check by itself and it gave one nudge; later checks gave no second one. After a force-stop and one opening, the reminders were back and the check ran again. On Android 16 one check came over an hour late (§ 16.7) |
+| Sound | Summit Spark still chosen; on Android 16 one completion started one player. What is heard wasn't tried |
+| Widgets | both placed on the home screen of the updated app, with the right day, counts and names. Open Water only opens NextRep, also at the goal; no row changed; unsaved habit and focus edits stayed |
+| **Check for updates** | v1.3.0 and v1.4.0 both fail on Android 7.0 and both get an answer on the others: the update neither causes nor cures it |
+
+### 16.4 Backups
+
+| File | Into | Result |
+|---|---|---|
+| Format 4, exported by v1.3.0 from this data | separate v1.4.0, Android 7.0 and 16; the updated app, Android 7.0 and 16 | every record the same; reminders, Hydration Coach and Focus Guard off; sound choice kept; no Weekly Focus invented; the next export is format 5 |
+| Formats 1, 2, 3 and 4: files written by NextRep 1.0.0 to 1.3.0 at the time, kept with the tests | v1.3.0 and v1.4.0, side by side | the same records from both |
+| Format 5, exported by v1.4.0, with one focus and one cleared week | separate v1.4.0, Android 7.0 and 16 | every record the same, the cleared week too |
+| Format 5 | **v1.3.0**, on all six Android versions, with data in it | refused: "That backup was made by a newer version of NextRep. Update the app to restore it. Nothing was changed." Every row the same, also after reopening |
+
+### 16.5 Interrupted on purpose
+
+The first opening after the update was ended from outside after 0.15 to 1.2
+seconds, six times. Twice the database was still the whole old one, four
+times the whole new one. Every time the next opening finished with every row
+identical. **None of the six fell inside the migration itself**, so this
+doesn't show what happens there; the migration tests do that on a computer.
+
+**Updated while v1.3.0 had Android's Save window open** (Android 12): the
+icon then opened NextRep itself, and every row was identical.
+
+### 16.6 Repeats
+
+Every step is logged, also the ones that stopped. All but one came from the
+test scripts or from a dropped connection to the emulator. The one is Focus
+Guard's late check on Android 16 (§ 16.7). A run that didn't count was
+repeated, and the first one is kept.
+
+| Run | What went wrong | Then |
+|---|---|---|
+| Running Arc, single steps | the script didn't find a button, a file or a widget | that step run again |
+| Saved setup, first try, both emulators | the script went on though no setup was saved | repeated |
+| Saved setup, starting it afterwards | the script looked for another button, then for one below the visible part | repeated; the update itself counts |
+| Paused and completed, first try | dropped connection, or the script's clock step | repeated |
+| Completed only, reading the pages | the script looked for tabs; with no running Arc there are none, in v1.3.0 either | repeated; the update itself counts |
+| Android 12, first opening | the script had left Android's Save window open from v1.3.0, so that window showed instead of NextRep, and the database was still the untouched old one. Opened later: every row kept | repeated in full |
+| Focus Guard, Android 7.0 and 16 | dropped connection after the nudge; on 16 the script never opened Clock | repeated in full |
+| The repeats of those | on 7.0 the script again failed to open Clock; on 16 it would have stopped waiting too early | carried on, on the same installation |
+| Widgets, Android 7.1 and 8.0 | an unanswered Android question; dropped connection | continued on the same installation |
+| Backup restores, Android 7.0 and 16 | the script waited for a wrong button name, or stopped in Android's file list | repeated |
+
+43 of the 631 steps stopped or were marked false; `index.html` lists each one.
+
+### 16.7 What this doesn't show
+
+- No phone, no owner's data, no One UI or OxygenOS, and no screen reader
+  after the update.
+- Other time zones and clock changes weren't repeated after the update; they
+  ran on the same file in 13I-C (§ 14.2).
+- On Android 7.0, sound has no log to check.
+- **How promptly Focus Guard warns.** On Android 7.0 the check ran every 15
+  minutes. On Android 16 the third one was due at 10:51 and hadn't run at
+  11:56, when NextRep was opened and it ran at once. The next, due at 12:11,
+  hadn't run at 12:46. Android listed the first of these as ready and held
+  it back together with another app's job. The worker and its library are
+  v1.3.0's, unchanged. The published v1.3.0, watched for 90 minutes on the
+  same Android 16 image, did the same: checks at 10:03, 10:19 and 10:35,
+  then one due at 10:50 that hadn't run at 11:37, listed as ready. So v1.4.0
+  didn't bring this delay in. A similar delay on a phone, with NextRep
+  closed, was accepted for v1.3.0 (RELEASE_CHECKLIST).
+
+Records, databases, screenshots and scripts:
+`~/nextrep-qualification/13i/checkpoint-13i-d/` (`index.html`).

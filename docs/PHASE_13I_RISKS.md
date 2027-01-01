@@ -346,8 +346,9 @@ as FAIL.
   with that one root added, it connects.
 - **What it doesn't touch:** everything else in NextRep works offline, and
   nothing is sent or lost. New versions can still be installed by hand.
-- **Since when:** the update-check code is the same as v1.3.0's, so v1.3.0
-  should fail on Android 7.0 too. That is reasoning; v1.3.0 wasn't run.
+- **Since when:** it isn't new in v1.4.0. The published v1.3.0, with the same
+  code, was run later that day on Android 7.0 and fails the same way
+  ([13I-D](PHASE_13I_QUALIFICATION.md#163-what-was-seen)).
 - **Our own record was wrong at first:** the network check looked only at how
   many bytes moved, and called this a pass.
 
