@@ -407,6 +407,37 @@ Focus Guard's background check runs, and can hold it back for a long time.
 
 Evidence: [PHASE_13I_QUALIFICATION.md § 16.7](PHASE_13I_QUALIFICATION.md#167-what-this-doesnt-show).
 
+## Open Water is drawn smaller than 48 dp on OxygenOS (found 2 January 2027)
+
+**Open: the owner decides.** Found by P-02; row REL-OW-PHONE is FAIL.
+
+- **What:** ANDROID_WIDGET_SPEC § 6.10 offers the button "only where a 48 dp
+  button fits unclipped". On the owner's OnePlus it is drawn 45.7 dp high at
+  2×2 and 42.9 dp high at 4×2. At 4×1 it is 48.0 dp; at 2×1 it is left out.
+- **Why:** NextRep makes the button exactly 48 dp high. OxygenOS then draws
+  widgets two rows high at about 95 % and 89 % of their size. The button has
+  no spare height to make up for it.
+- **For a person:** a button up to 5 dp (under 1 mm) lower than intended, and
+  90 dp wide or more. It is whole, and every single tap on it worked. Somebody with
+  shaky hands may miss it more easily; a miss opens NextRep as from its icon
+  and changes nothing.
+- **Not the cause:** the test app. Its layout is the signed file's.
+
+| Way | What it costs |
+|---|---|
+| **Accept it for v1.4.0** as a recorded deviation, and make the button taller (about 54 dp) in a later release | nothing now. **We recommend this** |
+| Correct it now | a change to the app: a new freeze, a new signed candidate, and its checks again, the phone's included |
+
+If it is accepted, whether the release notes mention it is for the owner too.
+Nothing was added to them.
+
+## The widget list on OxygenOS shows no preview (found 2 January 2027)
+
+OxygenOS 16 shows NextRep's icon where other launchers show our preview of the
+widget, and cuts the description to one line. The placed widgets are right.
+No requirement depends on it, and **nothing was changed**. A later release
+could add a picture for launchers that don't draw previews.
+
 ## The Phase 6 test's own failures (found 30 and 31 December 2026)
 
 None of these is A11Y-1. Nothing the test checks was weakened.

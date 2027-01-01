@@ -3,7 +3,7 @@
 **Status: answered.** The owner decided every row below in the checkpoint
 13I-B brief (28 December 2026), § 0, and added the decisions of § 0.1 on 30
 and §§ 0.2 and 0.4 on 31 December 2026,
-and §§ 0.5 and 0.6 on 1 January 2027. §§ 1 to 9 are the register as it was
+§§ 0.5 and 0.6 on 1 January 2027, and § 0.7 on 2 January. §§ 1 to 9 are the register as it was
 put to the owner at 13I-A, kept unchanged as the record of what each
 approval covers. Wording there is copied from `cf379c3`.
 
@@ -66,7 +66,8 @@ approval covers. Wording there is copied from `cf379c3`.
 
 | ID | Question | When |
 |---|---|---|
-| Phone checks P-01 to P-15 | run or, where the clause allows, accept; one by one. What each needs: [the runbook's decision table](PHASE_13I_PHYSICAL_RUNBOOK.md#1-decision-table) | by Gate 13I |
+| **Open Water's button, 45.7 and 42.9 dp high in two sizes on OxygenOS** (REL-OW-PHONE, FAIL) | accept as a deviation for v1.4.0, which we recommend, or correct it with a new signed candidate ([both ways](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027)) | by Gate 13I |
+| Phone checks P-04 to P-15 | run or, where the clause allows, accept; one by one. What each needs: [the runbook's decision table](PHASE_13I_PHYSICAL_RUNBOOK.md#1-decision-table) | by Gate 13I |
 | REL-P16-CONFLICT | the signed upgrade on a phone: which phone, whose data, or a recorded deviation ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16), [three ways side by side](PHASE_13I_PHYSICAL_RUNBOOK.md#92-p-16-what-the-owner-decides-rel-p16-conflict)) | by Gate 13I |
 | Phone-to-phone transfer | is the simulated transfer on an emulator enough? ([PHASE_13I_PLANS.md § 5](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs)) | Gate 13I |
 | The path inside the APK | accept it for v1.4.0, or build again elsewhere ([PHASE_13I_PLANS.md § 6.4](PHASE_13I_PLANS.md#64-for-the-owner-to-review-a-path-inside-the-apk)) | before Gate P |
@@ -110,6 +111,16 @@ approval covers. Wording there is copied from `cf379c3`.
 | Focus Guard's late background check | **accepted as a documented limitation** (`accept_documented`), with the release-note text in [the record](PHASE_13I_RISKS.md#focus-guards-late-check-accepted-1-january-2027) | not fixed; no promise of an exact time. P-07 and 13H-RC-37 are still owed |
 | 13I-E, phone checks | **plan only** (`plan_only`) | no phone used, no QA build made, no check authorized, accepted or waived |
 | REL-P16-CONFLICT, Gate 13I, merge, Gate P | unchanged: open, each with its own authorization | |
+
+### 0.7 Owner decisions, 2 January 2027: planning accepted, session A
+
+| ID | Decision | What it doesn't mean |
+|---|---|---|
+| 13I-E, planning | **accepted** | no gate passed |
+| QA build and session A (P-01, P-02, P-03) | **authorized** (`qa_and_session_a`) on the owner's OnePlus, with made-up data | nothing with the real NextRep or the signed file; not sessions B, C or D |
+| Screen timeout | may be changed and must be put back (`allow_restore`) | no other setting. Done: 15 seconds before and after |
+| Result | P-01 and P-03 PASS; P-02 FAIL on the button's size ([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)) | not accepted yet: it waits for review |
+| Phone-to-phone transfer, the path inside the APK, REL-P16-CONFLICT, Gate 13I, Gate P | unchanged: open | |
 
 **Read with care:** M10's approval is about the design; the phone motion
 check stays NOT RUN. RC-47 is the owner's statement; nobody inspected the

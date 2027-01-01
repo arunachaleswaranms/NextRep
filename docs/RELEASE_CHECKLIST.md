@@ -54,7 +54,9 @@ On emulators with made-up data ([what was run](PHASE_13I_QUALIFICATION.md#16-che
 Phone, Gate 13I and Gate P
 
 - [x] Limits accepted by the owner are in the release notes: time zones, interrupted updates, force-stop, Android 7.0's update check, Focus Guard's late reminder
-- [ ] Phone checks P-01 to P-16, one by one: planned, **none run or authorized** ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md))
+- [x] P-01, Arc Progress on OxygenOS, and P-03, the locked phone: PASS, with the QA build, 2 January 2027 ([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027))
+- [ ] P-02, NextRep Water on OxygenOS: run, **FAIL** on the button's size in two sizes; the owner decides ([finding](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027))
+- [ ] Phone checks P-04 to P-16, one by one: planned, **none run or authorized** ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md))
 - [ ] The signed upgrade on a phone: which phone and whose data (REL-P16-CONFLICT)
 - [ ] Gate 13I: independent review, owner merge, post-merge CI; the merged source gives the same file ([steps](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs))
 - [ ] The path inside the APK reviewed by the owner ([§ 6.4](PHASE_13I_PLANS.md#64-for-the-owner-to-review-a-path-inside-the-apk))

@@ -1,10 +1,11 @@
 # Phase 13I: v1.4.0 release qualification
 
-**Status: checkpoints 13I-A to 13I-D are accepted. Checkpoint 13I-E is
-planned only: the phone checks are written down, none was run, and each
-waits for the owner's authorization.** The signed candidate `1.4.0+5` is
+**Status: checkpoints 13I-A to 13I-D and the planning of 13I-E are accepted.
+The first phone session (P-01 to P-03, 2 January 2027) is done and waits for
+review: two checks passed, and one failed on the size of a button. The other
+phone checks each wait for the owner's authorization.** The signed candidate `1.4.0+5` is
 unchanged, local and not published. What still blocks the release:
-[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md). No phone, tag or
+[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md). No tag or
 release was touched. Phase 13I is **not ready to merge or release**.
 
 | Checkpoint | State |
@@ -14,7 +15,7 @@ release was touched. Phase 13I is **not ready to merge or release**.
 | A11Y-1, before signing | accepted by the owner on 31 December 2026: [the finding](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026), [what was run](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1) |
 | 13I-C, version and signed candidate | accepted by the owner on 1 January 2027, on conditions, all met, and the closure accepted the same day ([closure](PHASE_13I_QUALIFICATION.md#15-closing-checkpoint-13i-c-1-january-2027)): [the candidate](PHASE_13I_CANDIDATE.md), [what was run](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze). It is local and not published |
 | 13I-D, signed upgrade on emulators | accepted by the owner on 1 January 2027: [what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027) |
-| 13I-E, phone checks and the gates | **planned, 1 January 2027; running them isn't authorized**: [the runbook](PHASE_13I_PHYSICAL_RUNBOOK.md), [Gate 13I](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs), [Gate P](PHASE_13I_PLANS.md#6-gate-p-publication) |
+| 13I-E, phone checks and the gates | planning accepted; **session A run on 2 January 2027** ([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)); sessions B, C and D aren't authorized: [the runbook](PHASE_13I_PHYSICAL_RUNBOOK.md), [Gate 13I](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs), [Gate P](PHASE_13I_PLANS.md#6-gate-p-publication) |
 
 The rest of this page is the 13I-A record, kept as it was reviewed.
 

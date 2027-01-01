@@ -401,14 +401,17 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoints 13I-A to 13I-D are accepted; 13I-E is planned only,
-with every phone check written down and none run or authorized (1 January
-2027, [runbook](PHASE_13I_PHYSICAL_RUNBOOK.md)).** The read-only "Open Water" widget is
+**Status: checkpoints 13I-A to 13I-D and the planning of 13I-E are accepted.
+Phone session A ran on 2 January 2027: P-01 and P-03 passed, P-02 failed on a
+button's size
+([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)).
+The other phone checks are only planned
+([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md)).** The read-only "Open Water" widget is
 implemented and the interactive one removed; Open Water never discards
 unsaved input; reminders are scheduled before obsolete ones are cancelled.
 H5, R-W11, what remains of R-W6, the update check on Android 7.0 and Focus
 Guard's late background check are accepted as documented limitations. The
-version is `1.4.0+5`. Phone checks, Gate 13I and Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
+version is `1.4.0+5`. The remaining phone checks, Gate 13I and Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze

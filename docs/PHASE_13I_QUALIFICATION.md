@@ -2,12 +2,14 @@
 
 **Status: §§ 1 to 12 are accepted by the owner (31 December 2026);
 §§ 13 to 16, checkpoints 13I-C and 13I-D, on 1 January 2027.
-[§ 17](#17-checkpoint-13i-e-planning-only-1-january-2027) is planning only.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
+[§ 17](#17-checkpoint-13i-e-planning-only-1-january-2027) is planning only,
+since accepted. [§ 18](#18-session-a-on-the-phone-2-january-2027), the first
+phone session, waits for review.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
 [§ 11](#11-corrections-after-the-review-b-f1-to-b-f4) is the accepted
 correction cycle, on build `1ac79e9`; [§ 12](#12-before-signing-a11y-1) is
 A11Y-1. All of those ran on version `1.3.0+4`, without a signing key. The
 signed candidate has its own record:
-[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md). No phone, tag or release was
+[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md). No tag or release was
 touched. PR #44 stays a draft.
 
 | Record | Where |
@@ -879,3 +881,118 @@ or signing key was used, and no verdict changed.
 sessions, not tried. OxygenOS menus may have moved. Times are estimates.
 
 Evidence: `~/nextrep-qualification/13i/checkpoint-13i-e/planning/`.
+
+## 18. Session A on the phone (2 January 2027)
+
+**P-01 and P-03 passed. P-02 failed on one point:** in two of the four sizes,
+OxygenOS draws the "Open Water" button a little smaller than the 48 dp our
+spec asks for. Everything else in P-02 passed: **no tap on a widget changed
+any record.**
+
+It ran from 00:23 to 01:46 on the owner's OnePlus CPH2707 (Android 16,
+OxygenOS 16), with a separate test app and made-up data. **This isn't a test
+of the signed file.**
+
+| Row | Result |
+|---|---|
+| RO1 [phone]: both widgets on the OxygenOS home screen | PASS |
+| RO5 [phone]: Arc Progress never on a locked phone | PASS |
+| REL-OW-LOCKSCREEN: NextRep Water never on a locked phone | PASS |
+| REL-OW-PHONE: NextRep Water on OxygenOS | **FAIL**, for the owner to decide ([finding](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027)) |
+
+### 18.1 The QA build
+
+| | |
+|---|---|
+| Source | `5069ed4` and four changed lines, never committed: package suffix, app name, two widget names |
+| Package | `com.nextrep.nextrep.qualification`, "NextRep QA", 1.4.0 (5) |
+| SHA-256 | `eb0e4104e9ffda75fe9e6bfcbd08ce64aba995d4ade7543c2ff5661325ce7f1f`, the same on the phone; 69,149,481 bytes |
+| Signer | the Mac's Android debug key, not the permanent one |
+| Checks before it was installed | 28 of 28: 21 components, 4 exported, 7 permissions, no interactive logging. Only the manifest, the resource table and two compiled libraries differ from the candidate |
+| Kept apart from the real NextRep | own data, own providers, own widget taps. First tried beside the published v1.3.0 on an Android 16 emulator: 10 of 10 checks, and v1.3.0's files didn't change |
+
+One check first failed by our own mistake: it took an always-empty field for a
+leftover of interactive logging. The check was corrected; the first result is
+kept.
+
+### 18.2 P-01, Arc Progress
+
+| Checked | Seen |
+|---|---|
+| Widget list | both widgets, right names. **OxygenOS shows the app icon instead of our preview**, and one line of the description |
+| 2×1, 4×1, 2×2, 4×2, and back | whole and readable; the date, the Arc day and the habit count in each, the Arc's percentage in all but 2×1 |
+| Private text | none: no habit name, Journal text, XP or streak |
+| Two widgets in different sizes | same numbers; both followed a habit done in the app. After one was removed, the other still did |
+| Taps, app last left on Today, Journey and Settings | NextRep QA opened as from its icon; no record changed |
+| No Arc yet, and a saved setup | "Open NextRep", and "Your setup is saved" |
+
+### 18.3 P-02, NextRep Water
+
+**The button's size**
+
+| Widget | Widget, drawn | Button, drawn | 48 dp |
+|---|---|---|---|
+| 2×1 | 149.7 × 84.6 dp | left out | as designed |
+| 4×1 | 315.4 × 84.6 dp | 101.1 × **48.0** dp | met |
+| 2×2 | 140.6 × 140.6 dp | 96.3 × **45.7** dp | **not met** |
+| 4×2 | 306.3 × 140.9 dp | 90.0 × **42.9** dp | **not met**, measured twice |
+
+Nothing was cut off, and every single tap on the button worked.
+
+**What the taps changed.** Each block has its own backup before and after,
+compared record by record, so a tap can't hide behind a change made in the
+app.
+
+| Blocks | Done | Records changed |
+|---|---|---|
+| N1 | opened from the app icon, for comparison | none |
+| N2, N3, N6a, N6b | Open Water with the app on Today and on Journal, and on each of two widgets: Today at the Water card | none |
+| N4 | Open Water ten times quickly | none |
+| N5 | tapped beside the button: opens as from the icon | none |
+| D1, D2, D3 | Open Water over an unsaved habit name, Journal text and Weekly Focus: each stayed, nothing was saved. After Cancel, a new tap reached Water | none |
+| C1 | Water switched off and on again in the app. It counts from tomorrow, so today's widget rightly stayed the same | only that setting |
+| C2, then a tap at 8 of 8 | 3 to 8 glasses in the app: +15 XP. The tap added no ninth glass, XP or achievement | the app's own; the tap none |
+| C3, then a tap | back to 3 in the app: the 15 XP went | the app's own; the tap none |
+
+**Ten quick taps.** The app opened once, never in several copies. Two runs
+read Android's launch log live, and each shows one Open Water request. In
+three of five runs the page stopped with Water only partly in view: the spare
+taps landed in the opened app, and touching a page stops its scrolling. One
+tap followed by nine touches on the empty margin also stopped it early. One
+more tap reached Water. In a sixth run ten taps were sent at the same instant
+and none arrived, so it shows nothing.
+
+### 18.4 P-03, the locked phone
+
+The owner looked, and locked and unlocked the phone. No picture was taken.
+
+| Place | NextRep there? |
+|---|---|
+| Lock screen's "Add widget" list, to its end | no |
+| Lock screen, woken but not unlocked, swiped every way it allows | no widget, no number, no way in |
+| Always-on display | no |
+| The Shelf and other places on this phone | no |
+| Screen saver | off on this phone, **not tested** |
+
+The phone's log shows it locked for 74 seconds, with no start of either app.
+After unlocking, both widgets were as before.
+
+### 18.5 Afterwards
+
+The widgets and the test app are gone. The screen timeout went from 15 seconds
+to 10 minutes and back, read again. Every other recorded setting is the same.
+The owner's NextRep has the same version (1.3.0) and update time as before; it
+was never opened, so we can't say more about its data than that nothing
+touched it. The owner confirmed that the phone is as it was. The signed
+candidate is unchanged: `d6d42118…6ce972`.
+
+### 18.6 What this doesn't show
+
+- **Not run:** a first start of the app from a widget (it was always still
+  running), the "no Water today" widget (needs midnight), larger text or
+  display, TalkBack, restart, battery.
+- One phone, one OxygenOS version, default text and display size, battery
+  saver on, as the owner had it.
+- Nothing about the signed file, an update, or moving to another phone.
+
+Evidence: `~/nextrep-qualification/13i/checkpoint-13i-e/session-a/`.

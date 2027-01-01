@@ -128,16 +128,16 @@ feels. The clock code, the locked packages and the Flutter version haven't
 changed since 13H. **The comparison itself never ran in the signed file**, and
 13H measured on emulators only.
 
-26 rows still block the release
+23 rows still block the release
 ([PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release)):
 
 | Waits for | Rows |
 |---|---|
 | The signed upgrade from v1.3.0 on emulators (13I-D) | none now |
 | A signed upgrade on a phone, with the phone half of WF-A12 | 5 |
-| Other phone checks | 14 |
+| Other phone checks | 10 |
 | After the owner's merge: REL-SOURCE-LINK | 1 |
-| Gate 13I | 2 |
+| Gate 13I, the size of Open Water's button included | 3 |
 | Gate P, publication | 3 |
 | CI on the final commit, recorded with the pull request | 1 |
 

@@ -1,10 +1,9 @@
 # Phase 13I: phone test runbook (P-01 to P-16)
 
-**Status: a plan. Every procedure here is
-`NOT RUN — awaiting owner authorization`.** No phone was connected, no test
-build was made and nothing was installed to write it (1 January 2027,
-checkpoint 13I-E, planning only). Writing a plan discharges nothing: all 19
-phone rows still block the release
+**Status: session A (P-01, P-02, P-03) was run on 2 January 2027
+([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)).
+Everything else is a plan: `NOT RUN — awaiting owner authorization`.** 15
+phone rows still need a run, and REL-OW-PHONE waits for the owner
 ([PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release)).
 
 - To decide: § 1, one table.
@@ -23,13 +22,14 @@ phone rows still block the release
 
 Times are estimates, not measurements. The only basis is the 42-minute 13H
 phone session; TalkBack was never run on a phone, so its time is the least
-certain.
+certain. Session A took 80 minutes instead of the estimated 55: every block
+of P-02 has its own backup before and after, and each takes a minute.
 
 | ID | Check | Mandatory | May it stay NOT RUN? | Build | Hands-on | Elapsed | Priority |
 |---|---|---|---|---|---|---|---|
-| P-01 | Arc Progress widget: place and resize | yes | Accept | QA | 10 min | same | 2 |
-| P-02 | NextRep Water widget and Open Water | yes | Accept | QA | 15 min | same | 2 |
-| **P-03** | **Lock screen and hub privacy** | **yes** | Accept, **but we advise running it** | QA | 10 min | same | **1** |
+| P-01 | Arc Progress widget: place and resize | yes | **run: PASS** | QA | 10 min | same | done |
+| P-02 | NextRep Water widget and Open Water | yes | **run: FAIL on the button's size**, the rest passed | QA | 15 min | same | done |
+| **P-03** | **Lock screen and hub privacy** | **yes** | **run: PASS** | QA | 10 min | same | done |
 | **P-04a** | **TalkBack in the app (U-2)** | **yes** | **Deviation** | QA | 35 min | same | 2 |
 | **P-04b** | **TalkBack on both widgets (RO9)** | **yes** | Accept | QA | 10 min | same | 2 |
 | P-05 | TalkBack speech while a sound plays | yes | Deviation | QA | 5 min | same | 3 |
@@ -63,10 +63,6 @@ A row passes only when **every** part named for it has passed.
 
 | Row | Settled by | May it stay NOT RUN? |
 |---|---|---|
-| RO1 [phone] | P-01 and P-02 | Accept |
-| REL-OW-PHONE | P-02 | Accept |
-| RO5 [phone] | P-03 | Accept |
-| REL-OW-LOCKSCREEN | P-03 | Accept |
 | U-2 | P-04a | Deviation |
 | RO9 [phone] | P-04b | Accept |
 | U-1 | P-05 | Deviation |
@@ -82,6 +78,15 @@ A row passes only when **every** part named for it has passed.
 | 13H-RC-29 | P-16: the install | Deviation |
 | 13H-RC-30 | P-16: the migration and the last backup | Deviation |
 | WF-A12 [device] | P-16: a focus afterwards | Deviation |
+
+Settled or run in session A:
+
+| Row | By | Result | Now |
+|---|---|---|---|
+| RO1 [phone] | P-01 and P-02 | PASS | settled |
+| RO5 [phone] | P-03 | PASS | settled |
+| REL-OW-LOCKSCREEN | P-03 | PASS | settled |
+| REL-OW-PHONE | P-02 | **FAIL** | the owner decides: [the finding](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027) |
 
 Optional rows that the same sessions can cover, none of them blocking:
 
@@ -150,7 +155,11 @@ candidate there would also update the owner's own NextRep.
 Android 16 with OxygenOS 16. A session starts by reading its model, Android
 version and OxygenOS version again. Its serial number is never written down.
 
-## 3. The QA build (a proposal; not authorized, not built)
+## 3. The QA build (authorized and built, 2 January 2027)
+
+Built as proposed below, checked, used in session A and removed from the
+phone ([record](PHASE_13I_QUALIFICATION.md#181-the-qa-build)). Another session
+needs its own permission to use it again.
 
 | | Proposed |
 |---|---|
@@ -266,8 +275,9 @@ hardware is missing. A failed first try is kept beside its repeat.
 
 ## 5. Authorization register
 
-Nothing is filled in for the owner. **Silence means no.** Today's state for
-every line: *plan only, NOT RUN*.
+Nothing is filled in for the owner. **Silence means no.** The QA build and
+session A were authorized, and are used up. Every other line: *plan only, NOT
+RUN*.
 
 | Needed | Allows | Doesn't allow |
 |---|---|---|
@@ -318,7 +328,13 @@ Weekly Focus.
 
 ### P-01: Arc Progress widget
 
-`NOT RUN — awaiting owner authorization`
+**Run on 2 January 2027: PASS**, with two differences from the steps
+([results](PHASE_13I_QUALIFICATION.md#182-p-01-arc-progress)).
+
+- **The preview isn't whole.** OxygenOS shows NextRep's icon instead of our
+  preview, and cuts the description to one line. No row asks for it.
+- **Step 6, "with the app closed", wasn't seen.** The app was always still
+  running in the background, and it may not be stopped for the test.
 
 | | |
 |---|---|
@@ -346,7 +362,24 @@ Weekly Focus.
 
 ### P-02: NextRep Water widget and Open Water
 
-`NOT RUN — awaiting owner authorization`
+**Run on 2 January 2027: FAIL on one point, the button's size at 2×2 and
+4×2. All else passed** ([results](PHASE_13I_QUALIFICATION.md#183-p-02-nextrep-water)).
+
+Learned, for a repeat:
+
+- **One backup before and after each tap**, not one for the whole procedure.
+  A single pair can't tell a tap's change from one made in the app.
+- **Measure the button.** OxygenOS draws widgets two rows high smaller than
+  NextRep made them.
+- **Step 9 was wrong.** Switching Water off counts from tomorrow, so today's
+  widget rightly keeps its button. The "no Water today" widget needs midnight
+  (P-09).
+- **Step 5:** taps that land after the app has opened touch the page and stop
+  its scrolling. Count the requests Android logs, not only where the page
+  stops.
+- At 2×1 there is no button. Use 4×1 and 2×2 for the taps.
+- OxygenOS: hold the widget and drag its corner to resize. Pressing Home twice
+  jumps to the first page.
 
 | | |
 |---|---|
@@ -379,7 +412,8 @@ the two backups shows whether anything was written.**
 
 ### P-03: lock screen and hub privacy
 
-`NOT RUN — awaiting owner authorization`
+**Run on 2 January 2027: PASS**
+([results](PHASE_13I_QUALIFICATION.md#184-p-03-the-locked-phone)).
 
 **High priority.** We advise running it before publication instead of
 accepting NOT RUN. 13H passed it with a different widget build, and never
@@ -1007,7 +1041,7 @@ app that can read it. It doesn't undo an update.
 
 | | When | Why |
 |---|---|---|
-| 1 | **Session A** | privacy first; nothing personal; shortest |
+| 1 | **Session A** | done, 2 January 2027 |
 | 2 | Session B | the most mandatory rows without a way out |
 | 3 | Session C | long waits; only worth starting when A and B are clean |
 | 4 | **Session D** | the signed file, and the only step that can't be undone if it is the owner's own app |

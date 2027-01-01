@@ -1,10 +1,12 @@
 # Phase 13I: release and physical qualification plans
 
 **Status: steps A to K are done and accepted; L, M and Gate P are open**
-(1 January 2027, checkpoint 13I-E, planning only). The signed candidate
+(2 January 2027, after phone session A). The signed candidate
 exists and passed on emulators, the signed upgrade included
-([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). **No phone check
-has been run or accepted, and none is authorized.**
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). **Of the phone
+checks, P-01 to P-03 have been run
+([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)).
+None of the others is authorized, and none was accepted as NOT RUN.**
 
 | Looking for | Where |
 |---|---|
@@ -272,16 +274,16 @@ The three ways side by side, what each settles and risks, and the steps:
 Gate 13I is the owner's final review and the permission to merge. **It is
 pending. Nothing below is ticked by planning.**
 
-| # | Needed | State on 1 January 2027 |
+| # | Needed | State on 2 January 2027 |
 |---|---|---|
-| 1 | every mandatory check passed, or settled in the way its clause allows | 19 phone rows open |
+| 1 | every mandatory check passed, or settled in the way its clause allows | 15 phone rows not run; REL-OW-PHONE is FAIL |
 | 2 | each acceptance of NOT RUN recorded by name | none recorded |
-| 3 | each deviation reviewed and recorded | none asked for |
-| 4 | physical privacy settled (P-03) | NOT RUN |
+| 3 | each deviation reviewed and recorded | none recorded. One is now needed, or a correction: the [button's size](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027) |
+| 4 | physical privacy settled (P-03) | PASS on 2 January 2027, waiting for review |
 | 5 | REL-P16-CONFLICT answered | open |
 | 6 | the candidate unchanged | yes: `d6d42118…6ce972`, checked today |
 | 7 | no open data-loss or security defect | none known |
-| 8 | release notes complete | limits known today are in; results of the phone checks are still missing |
+| 8 | release notes complete | limits accepted so far are in; whether the button's size belongs there is open |
 | 9 | both CI jobs green on the exact final commit | checked for each pushed commit; the result is in the pull request |
 | 10 | independent final review | not started |
 | 11 | the owner's explicit permission to merge | not given |
