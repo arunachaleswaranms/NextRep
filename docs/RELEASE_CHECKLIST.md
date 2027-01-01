@@ -53,9 +53,12 @@ On emulators with made-up data ([what was run](PHASE_13I_QUALIFICATION.md#16-che
 
 Phone, Gate 13I and Gate P
 
-- [ ] Phone checks P-01 to P-16, one by one ([PHASE_13I_PLANS.md § 2](PHASE_13I_PLANS.md#2-physical-qualification-plan))
-- [ ] Independent review, owner merge, post-merge CI; the merged tree's build inputs match the candidate's
-- [ ] Gate P: tag, release with both assets, public download checked
+- [x] Limits accepted by the owner are in the release notes: time zones, interrupted updates, force-stop, Android 7.0's update check, Focus Guard's late reminder
+- [ ] Phone checks P-01 to P-16, one by one: planned, **none run or authorized** ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md))
+- [ ] The signed upgrade on a phone: which phone and whose data (REL-P16-CONFLICT)
+- [ ] Gate 13I: independent review, owner merge, post-merge CI; the merged source gives the same file ([steps](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs))
+- [ ] The path inside the APK reviewed by the owner ([§ 6.4](PHASE_13I_PLANS.md#64-for-the-owner-to-review-a-path-inside-the-apk))
+- [ ] Gate P: tag, release with both assets, public download checked ([steps](PHASE_13I_PLANS.md#6-gate-p-publication))
 
 ## Direct distribution: v1.3.0 (Phase 12I)
 

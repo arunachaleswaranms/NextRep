@@ -1,8 +1,8 @@
 # Phase 13I: Open Water, reminder correction and pre-signing qualification
 
 **Status: §§ 1 to 12 are accepted by the owner (31 December 2026);
-[§ 13](#13-checkpoint-13i-c-before-the-freeze) is checkpoint 13I-C, for
-independent verification.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
+§§ 13 to 16, checkpoints 13I-C and 13I-D, on 1 January 2027.
+[§ 17](#17-checkpoint-13i-e-planning-only-1-january-2027) is planning only.** §§ 1 to 9 are the checkpoint as reviewed, on build `de96759`;
 [§ 11](#11-corrections-after-the-review-b-f1-to-b-f4) is the accepted
 correction cycle, on build `1ac79e9`; [§ 12](#12-before-signing-a11y-1) is
 A11Y-1. All of those ran on version `1.3.0+4`, without a signing key. The
@@ -858,3 +858,24 @@ repeated, and the first one is kept.
 
 Records, databases, screenshots and scripts:
 `~/nextrep-qualification/13i/checkpoint-13i-d/` (`index.html`).
+
+## 17. Checkpoint 13I-E: planning only (1 January 2027)
+
+**This section reports no test of the app.** No phone, emulator, test build
+or signing key was used, and no verdict changed.
+
+| Done | Result |
+|---|---|
+| Baseline | `main` at `cf379c3`, the accepted head `e620a00`, the frozen `5069ed4`: as expected |
+| Since the freeze | documents and one test; no file that goes into the build |
+| The signed candidate and the published v1.3.0, read only | checksum, size, signer, package, version, SDK levels and permissions as recorded |
+| Focus Guard | the accepted delay is recorded and in the release notes ([record](PHASE_13I_RISKS.md#focus-guards-late-check-accepted-1-january-2027)). Its two files and `pubspec.lock` are the same as in v1.3.0 |
+| Phone checks P-01 to P-16 | written down step by step, **all NOT RUN** ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md)) |
+| P-15 | needs the signed candidate; the plan said two different things ([why](PHASE_13I_PHYSICAL_RUNBOOK.md#91-why-p-15-needs-the-signed-file)) |
+| Gate 13I, the merge, Gate P | steps and conditions written down, **nothing done** ([PHASE_13I_PLANS.md §§ 5 and 6](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs)) |
+| Release matrix | 296 rows, 26 blockers, as before. Every phone blocker has a procedure, checked by a script |
+
+**Limits.** The steps were written from the source code and earlier phone
+sessions, not tried. OxygenOS menus may have moved. Times are estimates.
+
+Evidence: `~/nextrep-qualification/13i/checkpoint-13i-e/planning/`.

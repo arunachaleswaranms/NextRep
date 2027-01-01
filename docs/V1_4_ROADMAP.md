@@ -401,12 +401,13 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoints 13I-A, 13I-B and 13I-C and the A11Y-1 correction are
-accepted; checkpoint 13I-D, the signed upgrade on emulators, is done and
-waits for independent review (1 January 2027).** The read-only "Open Water" widget is
+**Status: checkpoints 13I-A to 13I-D are accepted; 13I-E is planned only,
+with every phone check written down and none run or authorized (1 January
+2027, [runbook](PHASE_13I_PHYSICAL_RUNBOOK.md)).** The read-only "Open Water" widget is
 implemented and the interactive one removed; Open Water never discards
 unsaved input; reminders are scheduled before obsolete ones are cancelled.
-H5, R-W11 and what remains of R-W6 are accepted as documented limitations. The
+H5, R-W11, what remains of R-W6, the update check on Android 7.0 and Focus
+Guard's late background check are accepted as documented limitations. The
 version is `1.4.0+5`. Phone checks, Gate 13I and Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
