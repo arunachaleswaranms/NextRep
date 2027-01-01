@@ -1,8 +1,7 @@
 # NextRep v1.4.0: signed release candidate
 
-**Status: Production-signed local candidate. Not published. Upgrade
-qualification, remaining physical requirements, Gate 13I and Gate P still
-pending.**
+**Status: Production-signed local candidate. Not published. Remaining
+physical requirements, Gate 13I and Gate P still pending.**
 
 There is no v1.4.0 tag, download or GitHub Release. The signed file exists
 only on the signing Mac and isn't in this repository, its pull request or
@@ -82,7 +81,8 @@ Read from the signed APK itself, not from the source.
 ## 4. How it was tried
 
 The signed file itself, freshly installed on disposable emulators with made-up
-data. No phone was used, and it was never installed over v1.3.0.
+data. No phone was used. Installing it over the published v1.3.0 came
+afterwards, in 13I-D: [every row was kept](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027).
 
 | Android | Cases | Last result |
 |---|---|---|
@@ -124,16 +124,16 @@ feels. The clock code, the locked packages and the Flutter version haven't
 changed since 13H. **The comparison itself never ran in the signed file**, and
 13H measured on emulators only.
 
-34 rows still block the release
+26 rows still block the release
 ([PHASE_13I_RELEASE_MATRIX.md § 2](PHASE_13I_RELEASE_MATRIX.md#2-what-blocks-the-release)):
 
 | Waits for | Rows |
 |---|---|
-| The signed upgrade from v1.3.0 on emulators (13I-D) | 7 |
-| A signed upgrade on a phone | 4 |
+| The signed upgrade from v1.3.0 on emulators (13I-D) | none now |
+| A signed upgrade on a phone, with the phone half of WF-A12 | 5 |
 | Other phone checks | 14 |
-| Signing group: the two above | 2 |
-| Gate 13I, with the update check on Android 7.0 | 3 |
+| After the owner's merge: REL-SOURCE-LINK | 1 |
+| Gate 13I | 2 |
 | Gate P, publication | 3 |
 | CI on the final commit, recorded with the pull request | 1 |
 
@@ -150,7 +150,7 @@ changed since 13H. **The comparison itself never ran in the signed file**, and
   give the same bytes. If either differs, this file must not be published.
 - **The unreliable test (§ 2)** was corrected in `edb2bcf`, as the owner
   decided. It isn't in the app, and build C gave the same file.
-- **The published v1.3.0 stays the baseline for 13I-D**, kept on the Mac apart
+- **The published v1.3.0 was the baseline for 13I-D**, kept on the Mac apart
   from this file: 68,142,073 bytes, SHA-256
   `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`, 1.3.0
   (4), the same signer.

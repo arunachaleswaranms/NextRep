@@ -9,8 +9,9 @@ check has been run or accepted**, and on 31 December 2026 the owner deferred
 them again, the signed upgrade on a phone included. The accessibility error
 A11Y-1 was investigated and corrected before signing
 ([PHASE_13I_QUALIFICATION.md § 12](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1));
-it needs no phone, and P-04 stays as it is. Step I onward and every phone
-check still need their own authorization. Nothing here has touched the
+it needs no phone, and P-04 stays as it is. Steps I and J are done on
+emulators in checkpoint 13I-D ([PHASE_13I_QUALIFICATION.md § 16](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027)).
+Every phone check still needs its own authorization. Nothing here has touched the
 owner's phone or a release.
 
 ## 1. Release qualification plan
@@ -225,7 +226,7 @@ Four different things were written as one before:
 
 | | What | Mandatory? | State |
 |---|---|---|---|
-| **A** | Signed upgrade rehearsal: published v1.3.0 with synthetic data, then the signed v1.4.0 over it, **on disposable emulators** (step I) | **yes**: V1_4_ROADMAP 13I, RELEASE_CHECKLIST, 13H-RC-17 | NOT RUN, needs the signed candidate |
+| **A** | Signed upgrade rehearsal: published v1.3.0 with synthetic data, then the signed v1.4.0 over it, **on disposable emulators** (step I) | **yes**: V1_4_ROADMAP 13I, RELEASE_CHECKLIST, 13H-RC-17 | **done**, 1 January 2027 (13I-D) |
 | **B** | A signed upgrade **on a physical phone** | listed as mandatory, with a conflict: next table | NOT RUN |
 | **C** | Using the owner's **own installation** for B | **no clause requires it**. It is a choice; v1.1 to v1.3 were done that way | not chosen |
 | **D** | The owner's authorization before their own installation is changed | always, whatever B and C say | not given |

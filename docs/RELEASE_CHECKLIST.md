@@ -39,15 +39,17 @@ Signed candidate
 - [x] Published v1.3.0 authenticated: checksum, signer, 1.3.0 (4)
 - [x] One signer `65:B7:0C:D0:…:F0:BA`, `com.nextrep.nextrep` 1.4.0 (5), not debuggable
 - [x] 21 components, 4 exported, 7 permissions; no interactive path, no diagnostic hook
-- [x] Two clean builds byte-identical
+- [x] Three clean builds byte-identical
 - [x] Fresh installs on disposable emulators, Android 7.0, 7.1, 8.0, 12, 14 and 16
-- [ ] **Check for updates** gets an answer on every supported version: **fails on Android 7.0**; the owner decides ([why](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027))
+- [ ] **Check for updates** gets an answer on every supported version: **fails on Android 7.0**, accepted by the owner as a documented limitation, and the release notes say so ([why](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027))
 
 Upgrade (checkpoint 13I-D)
 
-- [ ] Published v1.3.0 with its own synthetic data → `adb install -r` of the candidate: real v7 → v8, every row kept
-- [ ] Reminders, sound, Hydration Coach and Focus Guard settings kept
-- [ ] Formats 1 to 5 restore; v1.3.0 refuses a format 5 file and changes nothing
+On emulators with made-up data ([what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027)):
+
+- [x] Published v1.3.0 with its own synthetic data → `adb install -r` of the candidate: real v7 → v8, every row kept, on Android 7.0, 7.1, 8.0, 12, 14 and 16
+- [x] Reminders, sound, Hydration Coach and Focus Guard settings kept
+- [x] Formats 1 to 5 restore; v1.3.0 refuses a format 5 file and changes nothing
 
 Phone, Gate 13I and Gate P
 
@@ -345,7 +347,7 @@ ticked for a release yet.
 - [ ] Both previews are whole in Android 12's widget picker
 - [ ] The shell and an unprivileged app send `OPEN_WATER` with hostile extras: NextRep opens Today, database unchanged
 - [ ] After Force stop: taps write nothing; opening NextRep restores widgets and reminders
-- [ ] Signed upgrade rehearsal on a disposable emulator with synthetic data (v1.3.0 → candidate): widgets work after the first launch
+- [x] Signed upgrade rehearsal on a disposable emulator with synthetic data (v1.3.0 → candidate): widgets work after the first launch
 - [ ] Signed upgrade on a phone: **owner decision open** ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)); the emulator rehearsal doesn't tick this
 - [ ] Backup exclusion: `bmgr` backup holds no `widgets/` file; the export holds no widget field
 - [ ] Zero network for the app's UID across widget taps

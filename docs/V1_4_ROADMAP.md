@@ -401,14 +401,13 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
-**Status: checkpoints 13I-A and 13I-B and the A11Y-1 correction are
-accepted; signing checkpoint 13I-C is done and waits for independent review (1 January
-2027).** The read-only "Open Water" widget is
+**Status: checkpoints 13I-A, 13I-B and 13I-C and the A11Y-1 correction are
+accepted; checkpoint 13I-D, the signed upgrade on emulators, is done and
+waits for independent review (1 January 2027).** The read-only "Open Water" widget is
 implemented and the interactive one removed; Open Water never discards
 unsaved input; reminders are scheduled before obsolete ones are cancelled.
 H5, R-W11 and what remains of R-W6 are accepted as documented limitations. The
-version is `1.4.0+5`. The signed upgrade (13I-D), phone checks, Gate 13I and
-Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
+version is `1.4.0+5`. Phone checks, Gate 13I and Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
 
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze

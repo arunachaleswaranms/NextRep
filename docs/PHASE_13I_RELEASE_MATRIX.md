@@ -13,7 +13,7 @@ both, and the full table with 26 columns, are in
 | Accepted before it | `5b7fd2b`, its build `6166b8f3…adb5` from `ec9544a`. In the app, only the version and one label's fit differ ([PHASE_13I_CHANGES.md § 6](PHASE_13I_CHANGES.md#6-checkpoint-13i-c-version-and-the-label-correction)) |
 | 13H matrix it starts from | 260 rows, unchanged: PASS 163, FAIL 3, NOT RUN 57, INCONCLUSIVE 16, OWNER DECISION 18, N/A 3 |
 
-**The release is not ready.** 32 rows still block it. A count of PASS
+**The release is not ready.** 26 rows still block it. A count of PASS
 rows says nothing about how safe a release is.
 
 ## 1. Counts
@@ -26,9 +26,9 @@ rows says nothing about how safe a release is.
 | Fully applicable | 218 |
 | Applicable in part | 20 |
 | Not applicable | 58 |
-| Current PASS | 127 |
+| Current PASS | 133 |
 | Current FAIL | 1 |
-| Current NOT RUN | 79 |
+| Current NOT RUN | 73 |
 | Current INCONCLUSIVE | 0 |
 | Current OWNER DECISION | 31 |
 | Current N/A | 58 |
@@ -36,10 +36,10 @@ rows says nothing about how safe a release is.
 | Accepted documented limitations | 5 |
 | Accepted equivalent evidence | 1 |
 | Blocks checkpoint 13I-B | 1 |
-| Blocks release | 32 |
+| Blocks release | 26 |
 | of these: signing and candidate runs | 1 |
-| of these: signed upgrade | 7 |
-| of these: physical upgrade | 4 |
+| of these: signed upgrade | 0 |
+| of these: physical upgrade | 5 |
 | of these: other phone checks | 14 |
 | of these: Gate 13I decisions | 2 |
 | of these: Gate P | 3 |
@@ -73,8 +73,8 @@ rows says nothing about how safe a release is.
 | Waits for | Rows |
 |---|---|
 | Signing and the signed candidate | REL-SOURCE-LINK |
-| The signed upgrade rehearsal (emulators) | 13H-RC-18, 13H-RC-19, 13H-RC-20, 13H-RC-21, 13H-RC-48, 13H-RC-17, WF-A12 [device] |
-| A signed upgrade on a phone ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | 13H-RC-27, 13H-RC-28, 13H-RC-29, 13H-RC-30 |
+| The signed upgrade rehearsal (emulators) | none |
+| A signed upgrade on a phone ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)) | 13H-RC-27, 13H-RC-28, 13H-RC-29, 13H-RC-30, WF-A12 [device] |
 | Other phone checks | 13H-RC-31, 13H-RC-36, U-2, RO1 [phone], RO5 [phone], RO9 [phone], 13H-RC-37, Q15 [phone], RO8 [phone], 13H-12I-05, U-1, U-4 (wired headphones), REL-OW-PHONE, REL-OW-LOCKSCREEN |
 | Gate 13I | REL-P16-CONFLICT, REL-GATE-13I |
 | Gate P | 13H-RC-16, 13H-RC-40, 13H-RC-44 |
@@ -131,12 +131,12 @@ governing clause, evidence, environment, limitation and owner decision.
 | 13F F1 | PASS | yes | yes | PASS | run in this cycle | no | no | no |
 | 13H-12I-01 | PASS | yes | no | NOT RUN | not run | no | no | no |
 | 13H-BRIEF-02 | PASS | yes | yes | PASS | run in this cycle | no | no | no |
-| 13H-RC-18 | PASS | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
-| 13H-RC-19 | PASS | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
-| 13H-RC-20 | PASS | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
-| 13H-RC-21 | PASS | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
+| 13H-RC-18 | PASS | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
+| 13H-RC-19 | PASS | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
+| 13H-RC-20 | PASS | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
+| 13H-RC-21 | PASS | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
 | 13H-RC-24 | PASS | yes | yes | PASS | run in this cycle | done in 13I-C | no | no |
-| 13H-RC-48 | PASS | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
+| 13H-RC-48 | PASS | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
 | F1-R | PASS | yes | yes | PASS | run in this cycle | no | no | no |
 | Q11 | PASS | no | yes | N/A | excluded from the release | no | no | no |
 | WF S1, S6 | PASS | yes | no | PASS | run in this cycle | no | no | no |
@@ -341,7 +341,7 @@ governing clause, evidence, environment, limitation and owner decision.
 | 13H-RC-13 | NOT RUN | yes | yes | PASS | run in this cycle | done in 13I-C | no | no |
 | 13H-RC-15 | NOT RUN | yes | yes | PASS | run in this cycle | done in 13I-C | no | no |
 | 13H-RC-16 | NOT RUN | yes | yes | NOT RUN | not run | yes | no | Gate P |
-| 13H-RC-17 | NOT RUN | yes | yes | NOT RUN | not run | yes | no | signed upgrade |
+| 13H-RC-17 | NOT RUN | yes | yes | PASS | run in 13I-D | done in 13I-D | no | no |
 | 13H-RC-27 | NOT RUN | yes | yes | NOT RUN | not run | yes | yes | physical upgrade |
 | 13H-RC-28 | NOT RUN | yes | yes | NOT RUN | not run | yes | yes | physical upgrade |
 | 13H-RC-29 | NOT RUN | yes | yes | NOT RUN | not run | yes | yes | physical upgrade |
@@ -353,7 +353,7 @@ governing clause, evidence, environment, limitation and owner decision.
 | Q14 [signed] | NOT RUN | yes | yes | PASS | run in this cycle | done in 13I-C | no | no |
 | RR11 | NOT RUN | no | yes | N/A | excluded from the release | no | no | no |
 | RR16 [signed] | NOT RUN | no | yes | N/A | excluded from the release | no | no | no |
-| WF-A12 [device] | NOT RUN | yes | yes | NOT RUN | not run | yes | yes | signed upgrade |
+| WF-A12 [device] | NOT RUN | yes | yes | NOT RUN | run in part in 13I-D | yes | yes | physical upgrade |
 | 13H-12I-05 | NOT RUN | yes | yes | NOT RUN | not run | no | yes | physical |
 | 13H-AUD-01 | NOT RUN | yes | no | NOT RUN | not run | no | yes | no |
 | AC N5 [device] | NOT RUN | yes | no | NOT RUN | not run | no | yes | no |
