@@ -40,7 +40,7 @@ printed, and the checkout was put back on its own branch afterwards.
 | `pubspec.lock`, SHA-256 | `bd95031f09c71a7882d9b63579570a7b776a8e74d4aa23b92b0291000657174a`, unchanged by the builds |
 | Flags | release, minified (R8), no split per ABI, no defines |
 
-**Two clean builds are the same file.** `build/` and `.dart_tool/` were
+**Three clean builds are the same file.** `build/` and `.dart_tool/` were
 deleted and the build daemons stopped before each. The downloaded package
 caches were kept, as for v1.3.0.
 
@@ -48,8 +48,11 @@ caches were kept, as for v1.3.0.
 |---|---|---|---|
 | A, the candidate | 4,073 of 4,073 | 69,149,453 | `d6d42118…6ce972` |
 | B | 4,073 of 4,073 | 69,149,453 | `d6d42118…6ce972` |
+| C, 1 January 2027, from `edb2bcf` (one test corrected) | 4,073 of 4,073 | 69,149,453 | `d6d42118…6ce972` |
 
-`cmp` finds no difference. Two things to know:
+`cmp` finds no difference. C shows that correcting the test
+([PHASE_13I_QUALIFICATION.md § 15](PHASE_13I_QUALIFICATION.md#15-closing-checkpoint-13i-c-1-january-2027))
+didn't touch the app. Two things to know:
 
 - **B needed two attempts.** The first stopped at its test gate, before
   building anything, on an unreliable test:
@@ -137,7 +140,7 @@ changed since 13H. **The comparison itself never ran in the signed file**, and
 ## 6. This file and the source
 
 - **The frozen commit is what counts.** Commits after `5069ed4` in this pull
-  request change documents only. None of the 418 files that go into the build
+  request change documents and one test. None of the 418 files that go into the build
   changed, and no document is packed into the app. The check is repeated for
   the final commit and kept with the evidence.
 - **If a file that goes into the build changes, this candidate is void.** It
@@ -145,8 +148,8 @@ changed since 13H. **The comparison itself never ran in the signed file**, and
 - **The merge will be a new commit.** At Gate 13I its build files must be
   compared with this frozen source, and a rebuild, in the same folder, must
   give the same bytes. If either differs, this file must not be published.
-- **The unreliable test (§ 2)** isn't in the app, but correcting it changes
-  the frozen commit. It waits for the owner.
+- **The unreliable test (§ 2)** was corrected in `edb2bcf`, as the owner
+  decided. It isn't in the app, and build C gave the same file.
 - **The published v1.3.0 stays the baseline for 13I-D**, kept on the Mac apart
   from this file: 68,142,073 bytes, SHA-256
   `a706759703f8894c2ef33772bb7d48a04e23fb0685b0e0639ffce8997754ec7f`, 1.3.0

@@ -588,7 +588,7 @@ app is unchanged.
 - **Why the error came late:** the runtime opens its database by itself, and
   nothing in the test waited for that. The test now gives the database a
   folder of its own, waits until it is open, and closes it at the end. No
-  error is hidden: if the database can't open, the test fails. All eight
+  error is hidden: if the database can't open, the test fails. All five
   things it checked, it still checks.
 - **What it is worth:** 200 copies of the test per run, each in its own
   process.
@@ -679,7 +679,7 @@ scripts, not the app, with one exception:
 | Widget sizes on 7.0 and 16 | ran just after a reboot, or beside another script of ours |
 | A11Y-1 reading on 7.0 | our own connection blocked the reading; a log overflowed |
 | The tap times | the script tapped an old position and counted old alarms |
-| **Setup order on 7.0, 1 of 6** | **cause not known.** The script read an empty list from the database copy; the screen was right. The next five runs passed |
+| **Setup order on 7.0, 1 of 6** | **cause not known.** The script read an empty list from the database; the screen was right. The next five runs passed. Followed up in § 15.2 |
 
 The network case first called Android 7.0 a pass, because it looked only at
 bytes. A second case now asks for the answer.
@@ -687,3 +687,50 @@ bytes. A second case now asks for the answer.
 Records, screenshots and scripts:
 `~/nextrep-qualification/13i/checkpoint-13i-c/09-signed-candidate/`
 (`RUNS.md` lists every repeat).
+
+## 15. Closing checkpoint 13I-C (1 January 2027)
+
+The owner accepted 13I-C on conditions. All 20 were checked again by a script
+before anything was installed over v1.3.0, and all passed:
+**13I-C-CLOSURE: PASS**. That is our own record; the independent review is
+still to come. The list with its evidence is
+`~/nextrep-qualification/13i/checkpoint-13i-c/closure/05-gate/GATE.md`. The
+corrected test is § 14.1, the accepted clock comparison (13H-F7)
+[PHASE_13I_CANDIDATE.md § 5](PHASE_13I_CANDIDATE.md#5-what-is-still-owed).
+
+### 15.1 The corrected source still builds the same file
+
+A third clean signed build, from the commit with the corrected test
+(`edb2bcf`), with every gate on and its own 4,073 tests: 69,149,453 bytes,
+SHA-256 `d6d42118…6ce972`. `cmp` finds no difference from the candidate, and
+the audit of the new file reads the same line for line. None of the 418 files
+that go into the build had changed. This holds for the same folder and tools;
+it was not tried on another Mac.
+
+### 15.2 Is the order of habits ever lost on Android 7.0?
+
+**Not in 23 valid runs. What caused the one empty reading on 31 December is
+still not known**, and that reading stays recorded as a failure.
+
+- **What the old script could do wrong:** it returned an empty answer both
+  when the database held nothing and when its own connection failed. In the
+  new runs the connection to Android 7.0 broke off in the middle of an answer
+  three times. So this can produce what was seen; nothing proves that it did.
+- **The new reading:** SQLite's own backup of the live database, compared by
+  checksum after the copy, then checked for integrity, foreign keys and
+  schema. A failed reading counts as invalid, never as "empty". 15 of 15
+  control cases came out as they should, the 31 December case as a failure.
+- **The runs,** on the signed file, each from cleared data and through the
+  app's own screens, with 7 to 12 habits:
+
+| How the app was left and reopened | Passed |
+|---|---|
+| Left and reopened | 5 of 5 |
+| Process ended and started again | 6 of 6 |
+| Saved for later, then continued | 6 of 6 |
+| Saved for later, process ended, then continued | 6 of 6 |
+
+  At 209 points the screen, the copy and a direct query agreed.
+- Seven more runs were invalid and don't count: four while the script learned
+  the form for a new habit, two lost their place in Android's log, one lost
+  its connection. Two were stopped by hand. None showed missing data.
