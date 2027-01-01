@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../app/router/app_router.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
@@ -44,7 +45,11 @@ class DeleteArcScreen extends ConsumerStatefulWidget {
   ConsumerState<DeleteArcScreen> createState() => _DeleteArcScreenState();
 }
 
-class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen> {
+class _DeleteArcScreenState extends ConsumerState<DeleteArcScreen>
+    with KeepsDraft {
+  @override
+  bool get unsaved => _busy || _typed.text.isNotEmpty;
+
   final _typed = TextEditingController();
 
   /// What is shown: read once, so nothing on screen changes (or fails to

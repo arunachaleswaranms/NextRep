@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/draft_guard.dart';
 import '../../../app/theme/winter_tokens.dart';
 import '../../../core/errors/action_result.dart';
 import '../../../core/errors/app_failure.dart';
@@ -40,7 +41,18 @@ final _noLineBreaks = [
   FilteringTextInputFormatter.deny(RegExp(r'[\r\n]+'), replacementString: ' '),
 ];
 
-class _ReflectionEditorState extends State<ReflectionEditor> {
+class _ReflectionEditorState extends State<ReflectionEditor> with KeepsDraft {
+  @override
+  bool get unsaved =>
+      _saving ||
+      _mood != widget.initial?.mood ||
+      _win.text != (widget.initial?.win ?? '') ||
+      _improvement.text != (widget.initial?.improvement ?? '');
+
+  /// The Journal tab keeps its draft while another tab is shown.
+  @override
+  bool get holdsOnlyWhileShown => true;
+
   late Mood? _mood = widget.initial?.mood;
   late final _win = TextEditingController(text: widget.initial?.win);
   late final _improvement = TextEditingController(

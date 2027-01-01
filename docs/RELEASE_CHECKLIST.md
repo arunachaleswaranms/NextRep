@@ -13,6 +13,55 @@
 > with both assets attached, or the in-app check reports it as not ready
 > ([DIRECT_DISTRIBUTION.md](DIRECT_DISTRIBUTION.md#checking-for-updates-from-the-app)).
 
+## Direct distribution: v1.4.0 (Phase 13I)
+
+A fresh record for v1.4.0, started in checkpoint 13I-C on 2026-12-31.
+Nothing is carried over from v1.3.0. Tick an item only with evidence for
+**this** release's source, in
+[PHASE_13I_CANDIDATE.md](PHASE_13I_CANDIDATE.md) or
+[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md).
+
+Source and identity
+
+- [x] `pubspec.yaml` `1.4.0+5`; `appVersion` `1.4.0`; planned tag `v1.4.0` (not created)
+- [x] `applicationId` `com.nextrep.nextrep`, minSdk 24, targetSdk 36; no suffix in the source
+- [x] Schema **v8**, backup write **5** / read 1 to 5; 32 achievements; dependencies and Flutter 3.47.5 unchanged
+- [x] The signing checkout's `key.properties` is git-ignored, mode 600, never read or printed; the key wasn't rotated
+
+Automated, on the candidate's source
+
+- [x] Format, analyze, full `flutter test`, JVM tests, every focused CI suite
+- [x] iOS simulator and unsigned release builds, live simulator smokes
+- [x] Both CI jobs on the candidate's commit
+
+Signed candidate
+
+- [x] Published v1.3.0 authenticated: checksum, signer, 1.3.0 (4)
+- [x] One signer `65:B7:0C:D0:…:F0:BA`, `com.nextrep.nextrep` 1.4.0 (5), not debuggable
+- [x] 21 components, 4 exported, 7 permissions; no interactive path, no diagnostic hook
+- [x] Three clean builds byte-identical
+- [x] Fresh installs on disposable emulators, Android 7.0, 7.1, 8.0, 12, 14 and 16
+- [ ] **Check for updates** gets an answer on every supported version: **fails on Android 7.0**, accepted by the owner as a documented limitation, and the release notes say so ([why](PHASE_13I_RISKS.md#check-for-updates-fails-on-android-70-found-1-january-2027))
+
+Upgrade (checkpoint 13I-D)
+
+On emulators with made-up data ([what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027)):
+
+- [x] Published v1.3.0 with its own synthetic data → `adb install -r` of the candidate: real v7 → v8, every row kept, on Android 7.0, 7.1, 8.0, 12, 14 and 16
+- [x] Reminders, sound, Hydration Coach and Focus Guard settings kept
+- [x] Formats 1 to 5 restore; v1.3.0 refuses a format 5 file and changes nothing
+
+Phone, Gate 13I and Gate P
+
+- [x] Limits accepted by the owner are in the release notes: time zones, interrupted updates, force-stop, Android 7.0's update check, Focus Guard's late reminder
+- [x] P-01, Arc Progress on OxygenOS, and P-03, the locked phone: PASS, with the QA build, 2 January 2027 ([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027))
+- [ ] P-02, NextRep Water on OxygenOS: run, **FAIL** on the button's size in two sizes; the owner decides ([finding](PHASE_13I_RISKS.md#open-water-is-drawn-smaller-than-48-dp-on-oxygenos-found-2-january-2027))
+- [ ] Phone checks P-04 to P-16, one by one: planned, **none run or authorized** ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md))
+- [ ] The signed upgrade on a phone: which phone and whose data (REL-P16-CONFLICT)
+- [ ] Gate 13I: independent review, owner merge, post-merge CI; the merged source gives the same file ([steps](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs))
+- [ ] The path inside the APK reviewed by the owner ([§ 6.4](PHASE_13I_PLANS.md#64-for-the-owner-to-review-a-path-inside-the-apk))
+- [ ] Gate P: tag, release with both assets, public download checked ([steps](PHASE_13I_PLANS.md#6-gate-p-publication))
+
 ## Direct distribution: v1.3.0 (Phase 12I)
 
 A fresh record for v1.3.0, started in Phase 12I on 2026-11-25. Nothing is
@@ -273,7 +322,7 @@ Phase 13E2 qualified the read-only widget on emulators
 ([PHASE_13E2.md](PHASE_13E2.md)). A release carrying it re-verifies these
 on its own candidate; nothing here is ticked for a release yet.
 
-- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **22** components (20 with the Arc Progress widget alone, Phase 13E2; 22 since the Quick Hydration widget, Phase 13E3, corrected in Phase 13H), `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
+- [ ] CI "Release component and widget audit" green on the candidate's head: exactly **21** components (22 in development builds with the interactive widget, Phases 13E3–13H; 21 since it was removed in 13I-B), `ArcProgressWidgetProvider` not exported, in the main process, APPWIDGET_UPDATE / TIME_SET / TIMEZONE_CHANGED only, `home_screen` only, `updatePeriodMillis` 0, no configuration activity; exported allowlist and the seven permissions unchanged
 - [ ] `tool/release/prepare_android_release.sh` runs the same audit on the signed APK
 - [ ] Minified (R8) release build on an emulator: add the widget, publish, render, tap opens NextRep; no crash
 - [ ] A16: time forward, past the horizon, before generation, back; a time zone to the next and the previous date; each re-renders from the existing snapshot with the process cold, and reschedules midnight
@@ -285,26 +334,41 @@ on its own candidate; nothing here is ticked for a release yet.
 - [ ] 1.0×, 1.3× and 2× text at 2×1, 4×1, 4×2 and 2×2: no clipped row; every render dated
 - [ ] **Physical (owner's phone, OxygenOS):** home-screen placement, resize, launcher behaviour, lock screen and hub never offer the widget; force-stop and reboot behaviour
 - [ ] **Physical TalkBack:** the widget's single spoken label (title, date, detail) and the tap action
-- [ ] Interactive Quick Hydration widget: **absent** unless Gate 13E3 is approved (see the next section)
+- [ ] Interactive Water widget: **absent** (see the next section)
 
-## Android Quick Hydration widget (from v1.4.0, Phase 13E3, if Gate 13E3 approves it)
+## Android NextRep Water widget (from v1.4.0, Phase 13I-B)
 
-Phase 13E3 qualified the interactive widget on emulators
-([PHASE_13E3.md](PHASE_13E3.md)). A release carrying it re-verifies these
-on its own candidate; nothing here is ticked for a release yet.
+Read-only: today's Water and an "Open Water" button. It replaced the
+interactive widget of Phase 13E3, which isn't in the app
+([PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md)). A release
+carrying it re-verifies these on its own signed candidate; nothing here is
+ticked for a release yet.
 
-- [ ] CI "Release component and widget audit" green: exactly **22** components, **4** exported (unchanged), `QuickHydrationWidgetProvider` and `WidgetActionReceiver` not exported, `WidgetActionReceiver` with no intent filter; seven permissions unchanged
-- [ ] The same audit on the signed APK (`tool/release/prepare_android_release.sh`)
-- [ ] No fault hook in the candidate: no `Fault13E3` (13E3's out-of-tree fault patch) in the source or the release dex; no debug receiver; the receiver's trace silent in release
-- [ ] Minified (R8) signed candidate on an emulator: add the widget, tap "+1" cold and warm: one glass each, Today shows it, rapid taps on one render commit once
-- [ ] Shell uid 2000 and an unprivileged app: explicit broadcasts to `WidgetActionReceiver` never delivered; APPWIDGET_* refused; database and widget files unchanged
-- [ ] W58 on the candidate: force-stop and clear data with a held render; restore with kept ids: old token never revives
-- [ ] Signed upgrade rehearsal (v1.3.0 → candidate): first tap after the update with the database still at the old version is refused `needsUpdate`, nothing written; opening NextRep migrates and restores the widget
+- [ ] CI "Release component and widget audit" green: exactly **21** components by name, **4** exported (unchanged), seven permissions unchanged, `QuickHydrationWidgetProvider` not exported, `WidgetActionReceiver` absent, `MainActivity` filtering on MAIN only
+- [ ] The same audit on the signed APK (`tool/release/prepare_android_release.sh`), and the CI search of dex and `libapp.so` for the interactive path
+- [ ] No fault hook in the candidate: no `fault13ib` or `NextRepFault` in the source or the APK
+- [ ] Minified (R8) signed candidate on an emulator: add the widget, tap Open Water cold and warm: Today opens at the Water card, nothing is written
+- [ ] With an unsaved habit edit open, a tap on Open Water brings NextRep back with the edit still there, and nothing is saved; after Cancel, the next tap opens Today
+- [ ] Both previews are whole in Android 12's widget picker
+- [ ] The shell and an unprivileged app send `OPEN_WATER` with hostile extras: NextRep opens Today, database unchanged
+- [ ] After Force stop: taps write nothing; opening NextRep restores widgets and reminders
+- [x] Signed upgrade rehearsal on a disposable emulator with synthetic data (v1.3.0 → candidate): widgets work after the first launch
+- [ ] Signed upgrade on a phone: **owner decision open** ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)); the emulator rehearsal doesn't tick this
 - [ ] Backup exclusion: `bmgr` backup holds no `widgets/` file; the export holds no widget field
 - [ ] Zero network for the app's UID across widget taps
-- [ ] Text 1.0×, 1.3× and 2× and display size: "+1" never below 48 dp, withheld rather than clipped after a render (see 13E3 § 17 on the gap until the next render)
-- [ ] **Physical (owner's phone, OxygenOS, Phase 13H):** cold and warm taps, rapid taps, freezer/battery-saver behaviour, reboot with a held render, launcher resize; no second glass in any case
-- [ ] **Physical TalkBack (13H):** the card's spoken summary and the "Log one glass of water, N of M today" action
+- [ ] Text 1.0×, 1.3× and 2× and Larger display: "Open Water" never below 48 dp, withheld rather than clipped
+- [ ] **Physical (owner's phone, OxygenOS):** placement, resize, cold and warm taps, lock screen and hub never offer it, reboot, force-stop
+- [ ] **Physical TalkBack:** "NextRep Water…" and the "Open Water in NextRep" action
+
+## Android reminders (from v1.4.0, Phase 13I-B)
+
+- [ ] A process killed while re-planning reminders on a cold start leaves reminders pending, on the candidate; the next launch restores the exact plan
+- [ ] Release notes carry the time-zone, force-stop and interrupted re-plan limits (accepted for v1.4.0: H5, R-W11, R-W6)
+
+## Accessibility behind the keyboard (from v1.4.0, A11Y-1)
+
+- [ ] On the signed candidate, on an emulator with TalkBack on: open Journey (path, then calendar), write in the Journal and type a bedtime; every screen is still spoken afterwards
+- [ ] When Flutter is next upgraded: check that the version has [flutter#192724](https://github.com/flutter/flutter/pull/192724), then run `test/features/phase13i_hidden_journey_test.dart`
 
 ## iOS
 

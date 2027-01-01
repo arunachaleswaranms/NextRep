@@ -37,6 +37,7 @@ import '../../features/today/today_screen.dart';
 import '../app_restart.dart';
 import '../arc_status.dart';
 import '../dependencies.dart';
+import '../open_water.dart';
 
 abstract final class AppRoutes {
   static const onboarding = '/onboarding';
@@ -174,10 +175,13 @@ abstract final class AppRoutes {
   /// setup) falls back to [home] instead of a writable screen. A hydration
   /// nudge opens Today, where Water is logged; an unknown payload does too.
   /// Focus Guard's nudge ([focusGuardTapPayload]) opens Today as well, or
-  /// [home] without an active arc.
+  /// [home] without an active arc, and so does the widget's "Open Water"
+  /// ([openWaterTapPayload]).
   static String forReminder(String? payload, ArcResolution resolution) {
     if (resolution.active == null) return home(resolution);
-    if (payload == focusGuardTapPayload) return today;
+    if (payload == focusGuardTapPayload || payload == openWaterTapPayload) {
+      return today;
+    }
     return switch (ReminderKind.fromPayload(payload)) {
       ReminderKind.reflection => journal,
       ReminderKind.daily || ReminderKind.hydration || null => today,
@@ -243,18 +247,25 @@ abstract final class AppRoutes {
   }
 }
 
+/// The payload of the tap that opened this run of the app's UI, or null.
+///
+/// A restart (after a restore) resolves the boot location again, but the
+/// tap that cold-started the app only counts for the first launch. A
+/// relaunch on the same engine (13E3) carries its own payload.
+final launchPayloadProvider = Provider<String?>((ref) {
+  final epoch = ref.watch(appEpochProvider);
+  return epoch == 0
+      ? ref.read(reminderLaunchPayloadProvider)
+      : ref.read(appEpochProvider.notifier).launchPayloadFor(epoch);
+});
+
 /// The launch location, resolved once at startup after closing out an arc
 /// that ended while the app was away. A reminder that cold-started the app
 /// leads to its own (arc-checked) destination.
 final bootLocationProvider = FutureProvider<String>((ref) async {
-  // A restart (after a restore) resolves the boot location again, but the
-  // reminder that cold-started the app only counts for the first launch.
-  // A relaunch on the same engine (13E3) carries its own payload.
-  final epoch = ref.watch(appEpochProvider);
+  final payload = ref.watch(launchPayloadProvider);
+  ref.watch(appEpochProvider);
   final resolution = await ref.read(arcResolutionProvider.notifier).reconcile();
-  final payload = epoch == 0
-      ? ref.read(reminderLaunchPayloadProvider)
-      : ref.read(appEpochProvider.notifier).launchPayloadFor(epoch);
   return payload == null
       ? AppRoutes.home(resolution)
       : AppRoutes.forReminder(payload, resolution);

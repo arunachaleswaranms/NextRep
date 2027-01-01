@@ -87,10 +87,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/arc_progress_widget_info" />
         </receiver>
-        <!-- The Quick Hydration home-screen widget (Phase 13E3). Not exported:
-             only the system's widget host (APPWIDGET_UPDATE) reaches it.
-             Renders from the snapshot only; time changes and the midnight
-             alarm reach it through Arc Progress's provider. Main process. -->
+        <!-- The NextRep Water home-screen widget (Phase 13E3; read-only since
+             13I-B). Not exported: only the system's widget host
+             (APPWIDGET_UPDATE) reaches it. Renders from the snapshot only
+             and opens NextRep when tapped; time changes and the midnight
+             alarm reach it through Arc Progress's provider. Main process.
+             The name stays, so a placed widget survives the update. -->
         <receiver
             android:name=".widget.QuickHydrationWidgetProvider"
             android:exported="false"
@@ -102,13 +104,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/quick_hydration_widget_info" />
         </receiver>
-        <!-- Quick Hydration's "+1 glass" (ANDROID_WIDGET_SPEC § 6.5). Not
-             exported and no intent filter: only NextRep's own explicit,
-             immutable PendingIntents reach it, and it validates every
-             extra anyway. Main process. -->
-        <receiver
-            android:name=".widget.WidgetActionReceiver"
-            android:exported="false" />
         <!-- Focus Guard's background check. Runs in its own process, the only
              one that opens NextRep's database outside Flutter (see
              FocusGuardDatabase.kt). Not exported. -->

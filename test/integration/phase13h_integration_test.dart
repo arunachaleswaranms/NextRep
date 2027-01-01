@@ -10,10 +10,10 @@ import 'package:nextrep/domain/reminder/hydration_planner.dart';
 import 'package:nextrep/domain/weekly_focus/weekly_focus.dart';
 import 'package:nextrep/domain/winter_arc/winter_arc_session.dart';
 import 'package:nextrep/features/arc_widget/arc_widget_snapshot.dart';
-import 'package:nextrep/features/arc_widget/quick_hydration_command.dart';
 
 import '../support/arcs.dart';
 import '../support/fakes.dart';
+import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 import '../support/reconciliation.dart';
 import '../support/restart_support.dart';

@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * tracking), no job is queued on the coordinator, and nothing polls. A
  * process that isn't running doesn't hear it: the next render (any
  * publish, the midnight alarm, a time change, a launcher update, a resize)
- * fits the new scale. Quick Hydration's text is sized in dp at render
+ * fits the new scale. NextRep Water's text is sized in dp at render
  * ([QuickHydrationViews]), so meanwhile it keeps the measured fit instead
  * of clipping.
  *

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/arc_refresh.dart';
 import '../../app/dependencies.dart';
+import '../../app/open_water.dart';
 import '../../app/router/app_router.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
@@ -15,6 +16,7 @@ import '../../domain/habit/habit.dart';
 import '../../domain/progress/day_summary.dart';
 import '../../domain/progress/habit_progress_rules.dart';
 import '../../domain/progress/progress_repository.dart';
+import '../../domain/reminder/hydration_planner.dart';
 import '../../domain/winter_arc/arc_pause.dart';
 import '../../domain/winter_arc/arc_restart.dart';
 import '../../domain/winter_arc/winter_arc_session.dart';
@@ -34,7 +36,9 @@ import '../arc_restart/restart_labels.dart';
 import '../celebration/celebration_queue.dart';
 import '../focus_guard/focus_guard_card.dart';
 import '../share/share_choice_sheet.dart';
+import '../review/weekly_review_controller.dart';
 import '../weekly_focus/today_focus_line.dart';
+import '../weekly_focus/weekly_focus_state.dart';
 import '../settings/settings_hub_screen.dart';
 import '../share/share_preview_screen.dart';
 import '../sound/sound_origin_scope.dart';
@@ -62,6 +66,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   bool _returningToFull = false;
   bool _cancellingPause = false;
 
+  late final WaterReveal _waterReveal = ref.read(waterRevealProvider);
+
+  /// The Water card, when today has one.
+  final _waterCard = GlobalKey();
+
   TodayController get _controller => ref.read(todayControllerProvider.notifier);
 
   @override
@@ -83,10 +92,59 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       ),
       (_, _) => renewSoundOrigin(),
     );
+    _waterReveal.addListener(_revealWater);
+    ref.listenManual(
+      todayControllerProvider,
+      (_, _) => _revealWater(),
+      fireImmediately: true,
+    );
   }
+
+  /// The widget's "Open Water" (Phase 13I-B): brings the Water card into
+  /// view, once the day and the lines above the habits are loaded, so
+  /// nothing moves the card afterwards. Taken whatever it finds: with Water
+  /// off or absent, on a paused date or after a failed load, Today simply
+  /// shows what it has. Scrolling only; at once under reduced motion.
+  void _revealWater() {
+    final today = ref.read(todayControllerProvider);
+    if (_loading(today)) return;
+    if (today.value case final day? when _showsWeek(day)) {
+      if (_loading(ref.read(weeklyReviewSourceProvider(null))) ||
+          _loading(ref.read(weeklyFocusRowsProvider(day.session.id)))) {
+        return; // Asked again when they load (build).
+      }
+    }
+    if (!_waterReveal.take()) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final card = _waterCard.currentContext;
+      final box = card?.findRenderObject();
+      if (card == null || box is! RenderBox) return;
+      final viewport = Scrollable.of(card).position.viewportDimension;
+      unawaited(
+        Scrollable.ensureVisible(
+          card,
+          // Centred, or from its top when it is taller than the screen.
+          alignment: box.size.height < viewport ? 0.5 : 0,
+          duration: card.motion.standard,
+          curve: WinterCurves.move,
+        ),
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  static bool _loading(AsyncValue<Object?> value) =>
+      value.isLoading && !value.hasValue;
+
+  /// Whether Today shows the This week and Weekly Focus lines for [day].
+  static bool _showsWeek(DaySummary day) =>
+      day.session.status == WinterArcStatus.active &&
+      day.position is ArcInProgress;
 
   @override
   void dispose() {
+    _waterReveal.removeListener(_revealWater);
     _lifecycle.dispose();
     super.dispose();
   }
@@ -356,6 +414,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     // The habit in focus this week gets a small Focus chip on its card;
     // the cards keep their order, controls and feedback (Phase 13G).
     final focusHabit = todayFocusHabitId(ref, summary);
+    // A waiting "Open Water" goes ahead once these lines have loaded.
+    if (_showsWeek(summary)) {
+      ref
+        ..listen(weeklyReviewSourceProvider(null), (_, _) => _revealWater())
+        ..listen(
+          weeklyFocusRowsProvider(summary.session.id),
+          (_, _) => _revealWater(),
+        );
+    }
     // At most a handful of habits, so build everything (no lazy list): tiles
     // keep their animation state while scrolled away.
     return _TodayScroll(
@@ -449,33 +516,38 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               ),
               const SizedBox(height: WinterSpacing.sm),
               for (final entry in summary.entries) ...[
-                XpGainFloat(
-                  key: ValueKey('xp-${entry.habit.id}'),
-                  habitId: entry.habit.id,
-                  child: entry.habit.type.isClockTime
-                      ? TimeBeforeHabitTile(
-                          key: ValueKey(entry.habit.id),
-                          entry: entry,
-                          enabled: summary.isTrackable,
-                          focus: entry.habit.id == focusHabit,
-                          streak: summary.streakFor(entry.habit.id).current,
-                          onSetTime: (time) => _perform(
-                            entry.habit,
-                            HabitAction.setTime,
-                            time: time,
+                KeyedSubtree(
+                  key: entry.habit.id == builtInWaterHabitId
+                      ? _waterCard
+                      : ValueKey('card-${entry.habit.id}'),
+                  child: XpGainFloat(
+                    key: ValueKey('xp-${entry.habit.id}'),
+                    habitId: entry.habit.id,
+                    child: entry.habit.type.isClockTime
+                        ? TimeBeforeHabitTile(
+                            key: ValueKey(entry.habit.id),
+                            entry: entry,
+                            enabled: summary.isTrackable,
+                            focus: entry.habit.id == focusHabit,
+                            streak: summary.streakFor(entry.habit.id).current,
+                            onSetTime: (time) => _perform(
+                              entry.habit,
+                              HabitAction.setTime,
+                              time: time,
+                            ),
+                            onClear: () =>
+                                _perform(entry.habit, HabitAction.clearTime),
+                          )
+                        : HabitProgressTile(
+                            key: ValueKey(entry.habit.id),
+                            entry: entry,
+                            enabled: summary.isTrackable,
+                            minimum: summary.mode.isMinimum,
+                            focus: entry.habit.id == focusHabit,
+                            streak: summary.streakFor(entry.habit.id).current,
+                            onAction: (action) => _perform(entry.habit, action),
                           ),
-                          onClear: () =>
-                              _perform(entry.habit, HabitAction.clearTime),
-                        )
-                      : HabitProgressTile(
-                          key: ValueKey(entry.habit.id),
-                          entry: entry,
-                          enabled: summary.isTrackable,
-                          minimum: summary.mode.isMinimum,
-                          focus: entry.habit.id == focusHabit,
-                          streak: summary.streakFor(entry.habit.id).current,
-                          onAction: (action) => _perform(entry.habit, action),
-                        ),
+                  ),
                 ),
                 const SizedBox(height: WinterSpacing.sm),
               ],

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/domain/focus_guard/focus_guard_service.dart';
 import 'package:nextrep/app/dependencies.dart';
+import 'package:nextrep/app/open_water.dart';
 import 'package:nextrep/app/router/app_router.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/domain/winter_arc/current_arc_service.dart';
@@ -80,6 +81,17 @@ void main() {
           isNull,
         );
       }
+    });
+
+    test('"Open Water" (13I-B) opens Today, or home without an active arc: '
+        'never a setup, a start or a finished Arc\'s writable screen', () {
+      String to(ArcResolution r) =>
+          AppRoutes.forReminder(openWaterTapPayload, r);
+      expect(to(active), AppRoutes.today);
+      expect(to(completed), AppRoutes.arc(1));
+      expect(to(setupOnly), AppRoutes.savedSetup);
+      expect(to(completedPlusSetup), AppRoutes.savedSetup);
+      expect(to(none), AppRoutes.onboarding);
     });
 
     test('an unknown payload falls back to Today', () {

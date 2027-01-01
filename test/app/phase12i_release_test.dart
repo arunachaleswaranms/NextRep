@@ -1,25 +1,15 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nextrep/app/app_info.dart';
 import 'package:nextrep/app/dependencies.dart';
 import 'package:nextrep/app/theme/winter_theme.dart';
 import 'package:nextrep/data/github_release_feed.dart';
 import 'package:nextrep/data/platform_app_info.dart';
-import 'package:nextrep/domain/achievement/achievement_catalog.dart';
-import 'package:nextrep/domain/backup/backup_codec.dart';
-import 'package:nextrep/domain/backup/backup_document.dart';
-import 'package:nextrep/domain/backup/backup_service.dart';
-import 'package:nextrep/domain/backup/backup_validator.dart';
 import 'package:nextrep/domain/update/release_version.dart';
 import 'package:nextrep/domain/update/update_checker.dart';
 import 'package:nextrep/features/about/about_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../support/fakes.dart';
 import '../support/updates.dart';
 
 /// Phase 12I: the v1.3.0 release identity (`1.3.0+4`), and how this build
@@ -27,6 +17,14 @@ import '../support/updates.dart';
 /// release, after v1.3.0 is published, and against a synthetic later
 /// release. GitHub is always [FakeGitHubClient]; no test reaches the
 /// network, and no release here is real.
+///
+/// Phase 13I (v1.4.0) moved the source on to `1.4.0+5`. The checks that
+/// pinned *this source* to 1.3.0 (pubspec, `appVersion`, Gradle, the schema
+/// and backup formats, the manifest, the version a fresh export records)
+/// moved, with the same strictness and the new values, to
+/// `phase13i_release_test.dart`. What stays here is the published v1.3.0
+/// install (1.3.0, build 4): its version comparisons, its update-check
+/// answers and its About screen, which v1.3.0 users still run.
 
 const _release = ReleaseVersion(1, 3, 0);
 const _published = ReleaseVersion(1, 2, 0);
@@ -50,11 +48,10 @@ Widget _about({
   child: MaterialApp(theme: buildWinterTheme(), home: const AboutScreen()),
 );
 
-/// This build as Android reports it: pubspec.yaml's name and code.
-FakeInstalledAppSource _thisBuild() {
-  final (name, build) = pubspecVersion();
-  return FakeInstalledAppSource(version: name, buildNumber: build);
-}
+/// The published v1.3.0 APK as Android reports it (versionName 1.3.0,
+/// versionCode 4).
+FakeInstalledAppSource _v130() =>
+    FakeInstalledAppSource(version: '1.3.0', buildNumber: '4');
 
 Future<UpdateCheckResult> _checkAgainst(Map<String, Object?> latest) =>
     UpdateChecker(
@@ -64,77 +61,8 @@ Future<UpdateCheckResult> _checkAgainst(Map<String, Object?> latest) =>
       ),
     ).check(_release);
 
-/// The source manifest's `<uses-permission>` names, split into those it
-/// requests and those it removes from the libraries' manifests
-/// (`tools:node="remove"`).
-({Set<String> requested, Set<String> removed}) _manifestPermissions() {
-  final manifest = File('android/app/src/main/AndroidManifest.xml')
-      .readAsStringSync();
-  final requested = <String>{};
-  final removed = <String>{};
-  for (final m in RegExp(r'<uses-permission\b([^>]*)>').allMatches(manifest)) {
-    final attributes = m.group(1)!;
-    final name = RegExp(r'android:name="([^"]+)"')
-        .firstMatch(attributes)!
-        .group(1)!;
-    (attributes.contains('tools:node="remove"') ? removed : requested).add(
-      name,
-    );
-  }
-  return (requested: requested, removed: removed);
-}
-
 void main() {
   group('release identity', () {
-    test('pubspec.yaml is 1.3.0+4: versionName 1.3.0, versionCode 4', () {
-      expect(pubspecVersion(), ('1.3.0', '4'));
-    });
-
-    test('appVersion is 1.3.0', () {
-      expect(appVersion, '1.3.0');
-      expect(ReleaseVersion.tryParse(appVersion), _release);
-    });
-
-    test('Android takes versionName and versionCode from pubspec.yaml; the '
-        'package id is unchanged and has no suffix', () {
-      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-      expect(gradle, contains('versionCode = flutter.versionCode'));
-      expect(gradle, contains('versionName = flutter.versionName'));
-      expect(gradle, contains('applicationId = "com.nextrep.nextrep"'));
-      expect(gradle, contains('namespace = "com.nextrep.nextrep"'));
-      expect(gradle, isNot(contains('applicationIdSuffix')));
-      expect(gradle, isNot(contains('versionNameSuffix')));
-    });
-
-    // Phase 13F (v1.4 Weekly Focus) moved these on from v1.3.0's v7 / 4.
-    test('schema v8; backups write format 5 and read 1 to 5; 32 '
-        'achievements', () {
-      final db = memoryDatabase();
-      addTearDown(db.close);
-      expect(db.schemaVersion, 8);
-      expect(BackupFormat.formatVersion, 5);
-      expect(BackupFormat.readableVersions, {1, 2, 3, 4, 5});
-      expect(AchievementCatalog.all, hasLength(32));
-    });
-
-    test('the source manifest is unchanged from v1.2.0: three requested, '
-        'two removed', () {
-      // The other four of the seven (VIBRATE, POST_NOTIFICATIONS, WAKE_LOCK
-      // and the app-private receiver permission) come from the plugins'
-      // manifests. The exact merged set is checked on the built APK by the
-      // release script and CI.
-      final permissions = _manifestPermissions();
-      expect(permissions.requested, {
-        'android.permission.INTERNET',
-        'android.permission.RECEIVE_BOOT_COMPLETED',
-        'android.permission.PACKAGE_USAGE_STATS',
-      });
-      expect(permissions.removed, {
-        'android.permission.FOREGROUND_SERVICE',
-        'android.permission.ACCESS_NETWORK_STATE',
-      });
-    });
-
     test('v1.2.0 < v1.3.0, by version and by tag; numeric ordering', () {
       expect(_published < _release, isTrue);
       expect(ReleaseVersion.tryParseTag('v1.2.0')! < _release, isTrue);
@@ -156,7 +84,7 @@ void main() {
         buildSignature: '',
       );
       final app = await const PlatformInstalledAppSource().read();
-      expect((app.version, app.buildNumber), pubspecVersion());
+      expect((app.version, app.buildNumber), ('1.3.0', '4'));
       expect(app.releaseVersion, _release);
     });
   });
@@ -234,7 +162,7 @@ void main() {
     });
   });
 
-  group('About on this build', () {
+  group('About on v1.3.0', () {
     Future<void> setPhone(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 3;
@@ -265,7 +193,7 @@ void main() {
         () async => githubResponse(200, json: releaseJson(tag: 'v1.2.0')),
       );
       await setPhone(tester);
-      await tester.pumpWidget(_about(github: github, installed: _thisBuild()));
+      await tester.pumpWidget(_about(github: github, installed: _v130()));
       await tester.pumpAndSettle();
       expect(find.text('Version 1.3.0'), findsOneWidget);
       expect(find.text('Build 4'), findsOneWidget);
@@ -291,7 +219,7 @@ void main() {
         () async => githubResponse(200, json: releaseJson(tag: 'v1.3.0')),
       );
       await setPhone(tester);
-      await tester.pumpWidget(_about(github: github, installed: _thisBuild()));
+      await tester.pumpWidget(_about(github: github, installed: _v130()));
       await tester.pumpAndSettle();
       await tapCheck(tester);
       expect(github.requests, hasLength(1));
@@ -305,7 +233,7 @@ void main() {
         () async => githubResponse(200, json: releaseJson(tag: 'v1.4.0')),
       );
       await setPhone(tester);
-      await tester.pumpWidget(_about(github: github, installed: _thisBuild()));
+      await tester.pumpWidget(_about(github: github, installed: _v130()));
       await tester.pumpAndSettle();
       await tapCheck(tester);
       expect(find.text('NextRep v1.4.0 is available.'), findsOneWidget);
@@ -314,48 +242,6 @@ void main() {
         findsOneWidget,
       );
       await shutDown(tester);
-    });
-  });
-
-  group('backups from this build', () {
-    test('record appVersion 1.3.0 in format 5; inspect, restore on a fresh '
-        'install and re-export the same data', () async {
-      final db = memoryDatabase();
-      addTearDown(db.close);
-      final clock = FakeClock(DateTime(2026, 11, 25, 9));
-      final app = TestApp(db, clock);
-      await app.winterArc.beginSetup();
-      await app.winterArc.startWinterArc();
-      // Wired as in dependencies.dart, with the real appVersion.
-      final backup = BackupService(
-        store: app.backupStore,
-        scheduler: app.scheduler,
-        clock: clock,
-        appVersion: appVersion,
-      );
-      final export = await backup.export();
-      final root = jsonDecode(utf8.decode(export.bytes)) as Map;
-      expect(root['appVersion'], '1.3.0');
-      expect(root['formatVersion'], 5);
-      expect(root['product'], 'NextRep');
-      final document = BackupCodec.decode(export.bytes);
-      expect(document.appVersion, '1.3.0');
-      expect(BackupValidator.validate(document).summary.arcCount, 1);
-
-      final target = memoryDatabase();
-      addTearDown(target.close);
-      final fresh = TestApp(target, clock);
-      final restoreInto = BackupService(
-        store: fresh.backupStore,
-        scheduler: fresh.scheduler,
-        clock: clock,
-        appVersion: appVersion,
-      );
-      await restoreInto.restore(await restoreInto.inspect(export.bytes));
-      final again =
-          jsonDecode(utf8.decode((await restoreInto.export()).bytes)) as Map;
-      expect(again['formatVersion'], 5);
-      expect(jsonEncode(again['data']), jsonEncode(root['data']));
     });
   });
 }

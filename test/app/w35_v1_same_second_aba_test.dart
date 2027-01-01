@@ -3,15 +3,14 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/dependencies.dart';
-import 'package:nextrep/app/runtime.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
 import 'package:nextrep/domain/reminder/hydration_planner.dart';
 import 'package:nextrep/features/arc_widget/arc_widget_platform.dart';
 import 'package:nextrep/features/arc_widget/arc_widget_snapshot.dart';
-import 'package:nextrep/features/arc_widget/quick_hydration_command.dart';
 
 import '../support/fakes.dart';
+import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 
 /// Phase 13E3 review, F5A: W35 V1, the same-second ABA, on the production
@@ -22,8 +21,9 @@ import '../support/pause_support.dart';
 /// at s (v + 1, s), and Today decrements at s: the stored pair is again
 /// exactly (v, s). The Dart command's own guard is the version (value and
 /// stamp), so it would accept T's extras again: the replay is refused only
-/// by the coordinator's token check (S3), before any marker. The JVM half,
-/// over the same sequence, is `W35SameSecondAbaTest`.
+/// by the coordinator's token check (S3), before any marker. That check, and
+/// its JVM half of this test, left with the interactive widget in Phase
+/// 13I-B. The guard's own behaviour is shared, so it stays tested here.
 void main() {
   late TestApp app;
   late ProviderContainer container;

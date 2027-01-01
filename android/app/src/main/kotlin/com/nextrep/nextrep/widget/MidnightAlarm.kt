@@ -9,7 +9,7 @@ import java.time.ZonedDateTime
 
 /**
  * One inexact, non-wakeup alarm for both widgets' populations
- * (ANDROID_WIDGET_SPEC § 5.5; Quick Hydration joins it in 13E3): `AlarmManager.set(RTC, …)` at the next
+ * (ANDROID_WIDGET_SPEC § 5.5; NextRep Water joined it in 13E3): `AlarmManager.set(RTC, …)` at the next
  * local midnight, targeting the provider with an explicit, immutable
  * PendingIntent. No exact-alarm permission, no `RTC_WAKEUP`, no repeating
  * alarm. It only re-renders from the existing snapshot; Android may

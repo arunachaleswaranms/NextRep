@@ -57,25 +57,18 @@ internal sealed class StoreResult {
  * the new snapshot is what readers see, but its durability isn't
  * established, so the publication is reported as failed, never as done.
  *
- * The command marker (13E3, § 5.3) is the coordinator's second file, and
- * this is its only writer too: [writeMarker] makes it durable the same
- * way before a command's `BEGIN`, and [deleteMarker] removes it after a
- * recovery publish. Publishing and invalidating never touch it.
+ * The command marker belongs to development builds of the interactive
+ * widget; no build writes one any more (Phase 13I-B). [deleteMarker]
+ * removes one that an upgrade left behind, after a publication from
+ * storage. Publishing and invalidating never touch it.
  */
 internal class AtomicSnapshotStore(val files: WidgetFiles, private val ops: FileOps) {
     private val temporary get() = File(files.dir, TEMPORARY)
+
+    /** Left by the interactive build if it died while writing a marker. */
     private val markerTemporary get() = File(files.dir, MARKER_TEMPORARY)
 
     fun publish(bytes: ByteArray): StoreResult = replace(files.snapshot, temporary, bytes)
-
-    /**
-     * Writes the command marker: a temporary file written and `fsync`ed,
-     * renamed over `command.json`, then the directory `fsync`ed. Done only
-     * when all of that is established; a [StoreResult.Failed] at
-     * [StoreStage.DIRECTORY_SYNC] means the marker exists but isn't proven
-     * durable, so the command must not begin its transaction.
-     */
-    fun writeMarker(bytes: ByteArray): StoreResult = replace(files.marker, markerTemporary, bytes)
 
     /** Deletes the marker. Done only when it is established to be gone and the directory is synced. */
     fun deleteMarker(): StoreResult = remove(files.marker, markerTemporary)

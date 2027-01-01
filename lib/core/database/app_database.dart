@@ -48,9 +48,10 @@ class AppDatabase extends _$AppDatabase {
   /// for milliseconds; [busyTimeout] lets a write here wait that out
   /// instead of failing.
   ///
-  /// [allowMigration] is false only for the headless start of a widget
-  /// command (ANDROID_WIDGET_SPEC H9), which opens the file only after
-  /// [SchemaGate] found it current.
+  /// [allowMigration] was false only for the headless start of a widget
+  /// command (ANDROID_WIDGET_SPEC H9), which opened the file only after
+  /// [SchemaGate] found it current. The app has no headless start since
+  /// Phase 13I-B: it always migrates. The guard stays, with its tests.
   factory AppDatabase.open({bool allowMigration = true}) => AppDatabase(
     driftDatabase(
       name: fileName,

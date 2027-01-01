@@ -17,9 +17,10 @@ final class LocalNotificationScheduler implements ReminderScheduler {
 
   final FlutterLocalNotificationsPlugin _plugin;
 
-  /// What this process last scheduled, by id. Null until the first
-  /// complete replacement, and after any failure, so the next [schedule]
-  /// starts from a clean slate. Only kept in memory.
+  /// What this process last scheduled, by id. Null until the first complete
+  /// [schedule], and after any failure: the next [schedule] then trusts
+  /// nothing that is pending and schedules the whole plan again. Only kept
+  /// in memory.
   Map<int, PlannedReminder>? _scheduled;
 
   /// Sets up the plugin and returns the payload of the notification that
@@ -46,8 +47,8 @@ final class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   /// The payload of the notification that launched the current activity,
-  /// if it was launched from one. The headless start (13E3) initializes
-  /// the plugin with no activity and asks this when one attaches.
+  /// if it was launched from one. Asked again when a new activity attaches
+  /// to the running engine (13E3).
   Future<String?> launchPayload() async {
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch == null || !launch.didNotificationLaunchApp) return null;
@@ -80,38 +81,54 @@ final class LocalNotificationScheduler implements ReminderScheduler {
 
   /// Makes the pending notifications exactly [reminders].
   ///
-  /// The first call in a process replaces everything pending. Later calls
-  /// cancel only pending ids that left the plan and (re)schedule only
-  /// reminders that are new or changed, so logging Water doesn't reschedule
-  /// every daily and reflection reminder. Notifications already shown are
-  /// never removed.
+  /// Reminders that are new or changed are scheduled first, each replacing
+  /// what its id held; only then are pending ids that left the plan
+  /// cancelled, one by one (Phase 13I-B, R-W6). So a process killed part
+  /// way leaves reminders pending, never none because of this: each id
+  /// holds its new reminder or its old one, and an id that left the plan
+  /// may still be pending. It isn't atomic: that mix of two plans can
+  /// repeat or miss a reminder when the day, time zone or times changed.
+  /// The next call puts it right.
+  ///
+  /// The first call in a process, and the first after a failure, doesn't
+  /// know what the pending ids hold, so it schedules the whole plan. Later
+  /// calls leave unchanged reminders alone, so logging Water doesn't
+  /// reschedule every daily and reflection reminder.
+  ///
+  /// The ids are a fixed set of at most [ReminderPlanner.maxPending], so an
+  /// old and a new plan together never pass iOS's limit of 64.
   @override
   Future<void> schedule(List<PlannedReminder> reminders) async {
     final known = _scheduled;
     _scheduled = null;
-    if (known == null) {
-      await _plugin.cancelAllPendingNotifications();
-      for (final reminder in reminders) {
-        await _zonedSchedule(reminder);
-      }
-    } else {
-      final changes = ReminderChanges.between(
-        pending: {
-          for (final request in await _plugin.pendingNotificationRequests())
-            request.id,
-        },
-        known: known,
-        next: reminders,
-      );
-      for (final id in changes.cancel) {
-        await _plugin.cancel(id: id);
-      }
-      for (final reminder in changes.schedule) {
-        await _zonedSchedule(reminder);
-      }
+    final changes = ReminderChanges.between(
+      pending: {
+        for (final request in await _plugin.pendingNotificationRequests())
+          request.id,
+      },
+      known: known ?? const {},
+      next: reminders,
+    );
+    for (final reminder in changes.schedule) {
+      await _zonedSchedule(reminder);
+    }
+    for (final id in changes.cancel) {
+      await _cancelPending(id);
     }
     _scheduled = {for (final reminder in reminders) reminder.id: reminder};
   }
+
+  /// Cancels what is pending under [id], and leaves a notification already
+  /// shown under it (an earlier day's) in the shade: Android's `cancel`
+  /// also removes a shown notification with the same id **and tag**, and
+  /// NextRep's reminders carry no tag. iOS ignores the tag and removes a
+  /// delivered notification with that id; the plugin has no call that
+  /// doesn't.
+  Future<void> _cancelPending(int id) =>
+      _plugin.cancel(id: id, tag: _pendingOnly);
+
+  /// A tag no notification is ever shown with.
+  static const _pendingOnly = 'pending_only';
 
   Future<void> _zonedSchedule(PlannedReminder reminder) =>
       _plugin.zonedSchedule(

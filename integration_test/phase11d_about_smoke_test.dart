@@ -44,8 +44,8 @@ void main() {
     await tester.tap(find.text('About NextRep'));
     await tester.pumpAndSettle();
     expect(find.byType(AboutScreen), findsOneWidget);
-    expect(find.text('Version 1.3.0'), findsOneWidget);
-    expect(find.text('Build 4'), findsOneWidget);
+    expect(find.text('Version 1.4.0'), findsOneWidget);
+    expect(find.text('Build 5'), findsOneWidget);
     expect(find.text('Check for updates'), findsNothing);
     expect(
       find.text(
@@ -56,7 +56,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     debugPrint(
-      'PHASE11D_ABOUT ${Platform.operatingSystem}: Version 1.3.0, Build 4, '
+      'PHASE11D_ABOUT ${Platform.operatingSystem}: Version 1.4.0, Build 5, '
       'no update check offered',
     );
 

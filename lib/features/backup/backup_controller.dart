@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_restart.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../domain/backup/backup_document.dart';
 import '../../domain/backup/backup_service.dart';
@@ -78,7 +79,7 @@ class BackupController extends Notifier<BackupActivity?> {
         final service = ref.read(backupServiceProvider);
         final epoch = ref.read(appEpochProvider.notifier);
         final widgets = ref.read(arcWidgetPlatformProvider);
-        final result = await runAction(
+        final restoring = runAction(
           'backup',
           () => withArcWidgetInvalidated(
             widgets,
@@ -86,6 +87,7 @@ class BackupController extends Notifier<BackupActivity?> {
             () => service.restore(backup),
           ),
         );
+        final result = await ref.read(draftGuardProvider).during(restoring);
         if (result is ActionSuccess) {
           epoch.restart(
             notice:

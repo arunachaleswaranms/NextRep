@@ -150,6 +150,34 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
     // Keep showing the previous Journey while a refresh is loading, so the
     // path (and its scroll position) is not torn down.
     final value = journey.hasError ? null : journey.value;
+    // Built here rather than in the LayoutBuilder below, so a new height
+    // alone (the keyboard opening over another tab, which resizes this one
+    // behind it) doesn't rebuild the path or the calendar: see [JourneyPath].
+    final header = value == null
+        ? const SizedBox.shrink()
+        : _Header(journey: value, historical: widget.sessionId != null);
+    final views = value == null
+        ? const SizedBox.shrink()
+        : IndexedStack(
+            key: _viewsKey,
+            index: view.index,
+            children: [
+              _FadeInWhenShown(
+                shown: view == JourneyView.path,
+                child: JourneyPath(journey: value),
+              ),
+              if (_calendarBuilt)
+                _FadeInWhenShown(
+                  shown: view == JourneyView.calendar,
+                  child: ArcCalendarView(
+                    journey: value,
+                    historical: widget.sessionId != null,
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+            ],
+          );
     return Scaffold(
       backgroundColor: colors.background,
       body: Stack(
@@ -165,30 +193,6 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> {
             child: switch (journey) {
               _ when value != null => LayoutBuilder(
                 builder: (context, constraints) {
-                  final header = _Header(
-                    journey: value,
-                    historical: widget.sessionId != null,
-                  );
-                  final views = IndexedStack(
-                    key: _viewsKey,
-                    index: view.index,
-                    children: [
-                      _FadeInWhenShown(
-                        shown: view == JourneyView.path,
-                        child: JourneyPath(journey: value),
-                      ),
-                      if (_calendarBuilt)
-                        _FadeInWhenShown(
-                          shown: view == JourneyView.calendar,
-                          child: ArcCalendarView(
-                            journey: value,
-                            historical: widget.sessionId != null,
-                          ),
-                        )
-                      else
-                        const SizedBox.shrink(),
-                    ],
-                  );
                   // A short, wide screen (a phone in landscape) puts the
                   // header beside the path instead of above it, so the
                   // path keeps the full height (Phase 13H, the owner's
@@ -631,7 +635,15 @@ class _SegmentLabel extends StatelessWidget {
           spacing: WinterSpacing.sm - WinterSpacing.xs * scale,
           children: [
             Icon(icon, size: 18, color: color),
-            Flexible(child: Text(label)),
+            // One line always: where the label doesn't fit (2× text on a
+            // 320 dp phone, or in the side-by-side header's column) it
+            // shrinks a little rather than break inside "Calendar".
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, softWrap: false),
+              ),
+            ),
           ],
         ),
       );

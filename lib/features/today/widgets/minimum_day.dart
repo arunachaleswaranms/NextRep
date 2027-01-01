@@ -31,7 +31,7 @@ class RoughDayCard extends StatelessWidget {
                 Text('Having a rough day?', style: text.titleMedium),
                 const SizedBox(height: WinterSpacing.xxs),
                 Text(
-                  'Keep your streaks alive with a Minimum Day.',
+                  'A Minimum Day still counts as a full day.',
                   style: text.bodyMedium,
                 ),
               ],

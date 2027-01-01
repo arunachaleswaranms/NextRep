@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/arc_refresh.dart';
 import '../../app/arc_status.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../app/router/app_router.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
@@ -43,7 +44,11 @@ class RestartScreen extends ConsumerStatefulWidget {
   ConsumerState<RestartScreen> createState() => _RestartScreenState();
 }
 
-class _RestartScreenState extends ConsumerState<RestartScreen> {
+class _RestartScreenState extends ConsumerState<RestartScreen> with KeepsDraft {
+  @override
+  bool get unsaved =>
+      _outcome == null && (_busy || _deleteOld || _typed.text.isNotEmpty);
+
   final _typed = TextEditingController();
   RestartPreview? _preview;
   bool _loadFailed = false;

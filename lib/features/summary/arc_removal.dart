@@ -4,6 +4,7 @@ import '../../app/app_restart.dart';
 import '../../app/arc_refresh.dart';
 import '../../app/arc_status.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../app/router/app_router.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
@@ -48,7 +49,10 @@ final class ArcRemoval {
 
   /// Cancels the arc in setup. The value is the location to go to: the
   /// latest completed arc's summary, or onboarding on a first install.
-  Future<ActionResult<String>> cancelSetup() async {
+  Future<ActionResult<String>> cancelSetup() =>
+      _ref.read(draftGuardProvider).during(_cancelSetup());
+
+  Future<ActionResult<String>> _cancelSetup() async {
     final service = _ref.read(winterArcServiceProvider);
     final widgets = _ref.read(arcWidgetPlatformProvider);
     final cancelled = await runAction(

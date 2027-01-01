@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/arc_status.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/error_reporter.dart';
@@ -77,7 +78,9 @@ class HabitSetupController extends AsyncNotifier<ArcSetup> {
     Future<T> Function(WinterArcService service) body,
   ) async {
     final service = ref.read(winterArcServiceProvider);
-    final result = await runAction('habit_setup', () => body(service));
+    final result = await ref
+        .read(draftGuardProvider)
+        .during(runAction('habit_setup', () => body(service)));
     final read = ++_reads;
     final reloaded = await AsyncValue.guard(service.setup);
     if (ref.mounted && read == _reads) state = reloaded;
@@ -102,7 +105,9 @@ class HabitSetupController extends AsyncNotifier<ArcSetup> {
   /// shows the new dates (see [WinterArcService.startWinterArc]).
   Future<ActionResult<WinterArcSession>> start({
     required LocalDate confirmedOn,
-  }) async {
+  }) => ref.read(draftGuardProvider).during(_start(confirmedOn));
+
+  Future<ActionResult<WinterArcSession>> _start(LocalDate confirmedOn) async {
     final status = ref.read(arcResolutionProvider.notifier);
     final result = await runAction(
       'habit_setup',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/draft_guard.dart';
 import '../../../app/theme/winter_tokens.dart';
 import '../../../domain/habit/habit.dart';
 import '../../../domain/habit/habit_edit.dart';
@@ -43,7 +44,13 @@ class HabitEditSheet extends StatefulWidget {
   State<HabitEditSheet> createState() => _HabitEditSheetState();
 }
 
-class _HabitEditSheetState extends State<HabitEditSheet> {
+class _HabitEditSheetState extends State<HabitEditSheet> with KeepsDraft {
+  @override
+  bool get unsaved =>
+      _title.text != widget.setting.habit.title ||
+      _target != widget.setting.editable.target ||
+      _minimum != widget.setting.editable.minimumTarget;
+
   late final _title = TextEditingController(text: widget.setting.habit.title);
   late int _target = widget.setting.editable.target;
   late int _minimum = widget.setting.editable.minimumTarget;

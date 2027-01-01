@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/arc_status.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../domain/habit/habit.dart';
@@ -45,7 +46,7 @@ class NewArcController extends Notifier<NewArcBaseline?> {
     }
     state = baseline;
     final status = ref.read(arcResolutionProvider.notifier);
-    final result = await runAction('new_arc', () async {
+    final creating = runAction('new_arc', () async {
       final session = await ref
           .read(winterArcServiceProvider)
           .startNewArc(baseline, kind: kind);
@@ -53,6 +54,7 @@ class NewArcController extends Notifier<NewArcBaseline?> {
       await status.reconcile();
       return session;
     });
+    final result = await ref.read(draftGuardProvider).during(creating);
     if (ref.mounted) state = null;
     return result;
   }

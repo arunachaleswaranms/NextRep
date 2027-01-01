@@ -183,9 +183,10 @@ jobs:
           test/app/network_boundary_test.dart
           test/app/app_routes_test.dart
 
-      - name: Release qualification tests (release identity 1.3.0+4, lifecycle, accessibility, dates)
+      - name: Release qualification tests (release identity 1.4.0+5, lifecycle, accessibility, dates)
         run: >-
           flutter test
+          test/app/phase13i_release_test.dart
           test/app/phase12i_release_test.dart
           test/app/phase11f_release_test.dart
           test/app/day_change_test.dart
@@ -224,14 +225,29 @@ jobs:
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
 
-      - name: Phase 13E3 tests (Quick Hydration widget - one-glass command in one transaction with eligibility, schema gate, command bridge, source boundaries, two-provider component audit)
+      - name: Phase 13E3 tests (guarded Water write in one transaction with eligibility, schema gate, widget source boundaries, two-provider component audit)
         run: >-
           flutter test
           test/domain/transactional_eligibility_test.dart
           test/core/schema_gate_test.dart
-          test/app/widget_command_bridge_test.dart
+          test/app/guarded_water_write_test.dart
           test/app/arc_widget_boundary_test.dart
           test/tool/android_component_audit_test.dart
+
+      - name: Phase 13I-B tests (Open Water navigation and reveal, unsaved input kept, nothing written, the interactive widget excluded, reminders scheduled before obsolete ones are cancelled, Minimum Day copy, accessibility tree intact behind the keyboard and on Insights, Journey's switch at large text)
+        run: >-
+          flutter test
+          test/features/phase13i_open_water_test.dart
+          test/features/phase13i_draft_protection_test.dart
+          test/app/open_water_attach_test.dart
+          test/app/app_routes_test.dart
+          test/app/interactive_widget_exclusion_test.dart
+          test/data/reminder_schedule_first_test.dart
+          test/app/reminder_epoch_serialization_test.dart
+          test/features/phase13i_minimum_day_copy_test.dart
+          test/features/phase13i_hidden_journey_test.dart
+          test/features/phase13i_insights_accessibility_test.dart
+          test/features/phase13i_journey_switch_test.dart
 
       - name: Phase 13F tests (Weekly Focus persistence - schema v8, evidence guard and every rollback scenario, clock read inside the transaction, format 5, genuine v1.3.0 file, native schema gate parity)
         run: >-
@@ -378,22 +394,37 @@ jobs:
             'com.nextrep.nextrep.focusguard.FocusGuardWorker <init>(android.content.Context,androidx.work.WorkerParameters)' \
             'com.nextrep.nextrep.focusguard.FocusGuardCheckProvider <init>()' \
             'com.nextrep.nextrep.widget.ArcProgressWidgetProvider <init>()' \
-            'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider <init>()' \
-            'com.nextrep.nextrep.widget.WidgetActionReceiver <init>()'; do
+            'com.nextrep.nextrep.widget.QuickHydrationWidgetProvider <init>()'; do
             if ! grep -qF "$kept" dex.txt; then
               echo "::error::Release APK lost $kept to shrinking"
               exit 1
             fi
           done
+          # The interactive widget is not in the app (Phase 13I-B): nothing
+          # of its receiver, its action or its headless start is left.
+          if grep -qF 'WidgetActionReceiver' dex.txt; then
+            echo "::error::Release APK contains the interactive widget receiver"
+            exit 1
+          fi
+          mkdir -p dex lib && unzip -qo "$APK" 'classes*.dex' -d dex && unzip -qo "$APK" 'lib/*/libapp.so' -d lib
+          for gone in 'widget.action.LOG_GLASS' 'nextrep-headless' 'runCommand' 'hostReady'; do
+            if grep -rqaF "$gone" dex lib; then
+              echo "::error::Release APK contains the interactive widget's $gone"
+              exit 1
+            fi
+          done
+          # The same search finds what must be there (it isn't blind).
+          grep -rqaF 'com.nextrep.nextrep.action.OPEN_WATER' dex
+          grep -rqaF 'takeOpenWater' lib
 
-      # Phases 13E2 and 13E3: exactly 22 components, the unchanged exported
-      # allowlist and seven permissions, and exactly two widget providers
-      # (not exported, main process; Arc Progress takes the three system
-      # broadcasts, Quick Hydration APPWIDGET_UPDATE only) whose infos are
-      # home screen only, never polled and never configured, plus Quick
-      # Hydration's action receiver: not exported, main process, no intent
-      # filter. Rules: tool/release/android_component_audit.dart, tested in
-      # test/tool.
+      # Phases 13E2, 13E3 and 13I-B: exactly 21 components by name, the
+      # unchanged exported allowlist and seven permissions, a launcher
+      # activity that filters on MAIN only, no interactive widget receiver,
+      # and exactly two widget providers (not exported, main process; Arc
+      # Progress takes the three system broadcasts, NextRep Water
+      # APPWIDGET_UPDATE only) whose infos are home screen only, never
+      # polled and never configured. Rules:
+      # tool/release/android_component_audit.dart, tested in test/tool.
       - name: Release component and widget audit
         run: |
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"

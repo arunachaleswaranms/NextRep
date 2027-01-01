@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nextrep/app/app_restart.dart';
 import 'package:nextrep/app/dependencies.dart';
-import 'package:nextrep/app/runtime.dart';
 import 'package:nextrep/app/theme/winter_theme.dart';
 import 'package:nextrep/core/time/local_date.dart';
 import 'package:nextrep/core/utils/serial_queue.dart';
@@ -16,11 +15,11 @@ import 'package:nextrep/domain/achievement/achievement_repository.dart';
 import 'package:nextrep/domain/progress/habit_progress_rules.dart';
 import 'package:nextrep/domain/reminder/hydration_planner.dart';
 import 'package:nextrep/features/achievements/achievements_controller.dart';
-import 'package:nextrep/features/arc_widget/quick_hydration_command.dart';
 import 'package:nextrep/features/celebration/celebration_overlay.dart';
 import 'package:nextrep/features/celebration/celebration_queue.dart';
 
 import '../support/fakes.dart';
+import '../support/guarded_glass.dart';
 import '../support/pause_support.dart';
 import '../support/sound_app.dart' show recordHaptics;
 

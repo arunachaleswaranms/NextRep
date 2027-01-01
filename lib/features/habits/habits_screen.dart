@@ -83,8 +83,9 @@ class HabitsScreen extends ConsumerWidget {
     if (result == PauseSheetResult.openFocusGuard && context.mounted) {
       await context.push(AppRoutes.focusGuard);
     }
-    // A pause scheduled from here changes what an edit waits for.
-    ref.invalidate(habitsControllerProvider);
+    // A pause scheduled from here changes what an edit waits for. The screen
+    // may have closed with the sheet ("Open Water", a tapped reminder).
+    if (context.mounted) ref.invalidate(habitsControllerProvider);
   }
 
   @override

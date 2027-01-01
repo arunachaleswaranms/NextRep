@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/arc_refresh.dart';
 import '../../app/dependencies.dart';
+import '../../app/draft_guard.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
 import '../../core/errors/error_reporter.dart';
@@ -19,6 +20,12 @@ import '../../domain/winter_arc/winter_arc_session.dart';
 /// Dependencies are read before the first await, so the action completes
 /// even if the sheet or screen that started it has closed.
 Future<ActionResult<WinterArcSession>> runPauseAction(
+  WidgetRef ref,
+  String context,
+  Future<WinterArcSession> Function(ArcPauseService service) body,
+) => ref.read(draftGuardProvider).during(_run(ref, context, body));
+
+Future<ActionResult<WinterArcSession>> _run(
   WidgetRef ref,
   String context,
   Future<WinterArcSession> Function(ArcPauseService service) body,

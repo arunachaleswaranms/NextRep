@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased (v1.4.0 in development)
+## 1.4.0 (release candidate, not published)
 
-Not in any release. The version is still `1.3.0+4`; v1.4.0 is not
-published, signed or release-qualified. Built in Phases 13B–13G and
-integration-hardened in Phase 13H ([docs/PHASE_13H.md](docs/PHASE_13H.md)).
+Not in any release yet. Version `1.4.0+5`. Installs over 1.3.0 and keeps
+your data: the database moves from schema v7 to v8 on first launch, only
+adding to it. The signed upgrade, the remaining phone checks, Gate 13I and
+publication are still open. Built in Phases 13B–13G and
+integration-hardened in Phase 13H ([docs/PHASE_13H.md](docs/PHASE_13H.md)),
+with release preparation in Phase 13I ([docs/PHASE_13I.md](docs/PHASE_13I.md)).
+Release notes: [docs/releases/v1.4.0.md](docs/releases/v1.4.0.md).
 
 Schema **v8** · backup format **5** (reads 1, 2, 3, 4 and 5)
 
-For the future release notes (required wording): "Backups made by v1.4.0
+Required wording: "Backups made by v1.4.0
 can't be restored into v1.3.0. Keep a backup made before updating if you
 might go back."
 
@@ -21,10 +25,9 @@ might go back."
   (format 5).
 - **Arc Progress widget** (Android, home screen only): the Arc day, its
   progress and today's habit count, always dated. Read-only.
-- **Quick Hydration widget** (Android, home screen only): today's Water
-  count and a "+1 glass" button that logs one glass, only for the day, Arc
-  and count shown; anything uncertain is refused rather than counted
-  twice.
+- **NextRep Water widget** (Android, home screen only): today's Water
+  count and an "Open Water" button that opens Today at the Water card. It
+  is read-only: Water is logged in the app.
 - **Settings hub and contextual help**: one place for Reminders, the
   Hydration Coach, Sound & Feedback, Focus Guard, Data & Backup and About,
   with "About …" help sheets on the screens that need explaining, and a
@@ -38,11 +41,36 @@ might go back."
   header sits beside the path instead of above it, so the path keeps the
   full height. Smaller landscape screens keep the stacked layout with a
   smaller header. Portrait is unchanged.
+- **Time picker** (Phase 13H): where the clock face doesn't fit, in
+  landscape or with large text, it asks for the hour and minute in two
+  fields instead.
+- Today's Minimum Day card now says "A Minimum Day still counts as a full
+  day." (Phase 13I).
 
 ### Fixed
 
 - The Minimum Day, custom habit, achievement and share sheets announce
   their titles as headings to screen readers (Phase 13H).
+- **Reminders** (Phase 13I): NextRep used to remove every reminder before
+  setting the new ones, so an interruption at that moment could leave none
+  until it was opened again. It now sets the new ones first and removes the
+  old ones last. An interruption can still leave some reminders wrong (see
+  Known limits).
+
+- With a screen reader on, opening the keyboard over another tab after a
+  visit to the Journey could leave the screen reader behind until the next
+  change (Phase 13I, A11Y-1; a Flutter defect that NextRep no longer sets
+  off).
+
+### Known limits
+
+- After you change time zones, open NextRep once so your reminders move to
+  the new local time.
+- Force-stopping NextRep may interrupt reminders and widget updates. Open
+  NextRep again to restore normal operation.
+- If NextRep is interrupted while updating reminders, some reminders may
+  repeat, be missed or arrive at an outdated time until you open NextRep
+  again.
 
 ## 1.3.0 — 2026
 

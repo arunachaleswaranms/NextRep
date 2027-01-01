@@ -3,34 +3,22 @@ package com.nextrep.nextrep.widget
 import java.time.LocalDate
 import kotlin.math.max
 
-/** What the Quick Hydration widget shows (ANDROID_WIDGET_SPEC § 6.1, § 6.2, § 6.6, § 6.8). */
+/** What the NextRep Water widget shows (ANDROID_WIDGET_SPEC § 6). */
 internal enum class WaterWidgetState {
-    /** Today's Water, below its target: "+1 glass" offered (if every § 6.2 condition holds). */
+    /** Today's Water, below its target: the count. */
     ACTIVE,
 
     /** Today is a Minimum Day: the effective target is the minimum. */
     MINIMUM_DAY,
 
-    /** At or above the effective target: no "+1". */
+    /** At or above the effective target. */
     GOAL_REACHED,
 
-    /** Today's entry of a snapshot generated on another date: display only (13E1, condition B). */
+    /** Today's entry of a snapshot generated on another date (13E1, condition B). */
     DISPLAY_ONLY,
 
-    /** The tapped instance, while its command is queued or running, up to the soft deadline. */
-    LOGGING,
-
-    /** A marker exists (O6, M7): no count, no "+1". */
+    /** A marker left by a development build of the interactive widget: no count (O6, M7). */
     UNCERTAIN,
-
-    /** O2: a failure established before the first write. */
-    FAILED,
-
-    /** O4: committed, but the publish after it failed. */
-    LOGGED_NOT_REFRESHED,
-
-    /** H9's withdrawn snapshot. */
-    NEEDS_UPDATE,
 
     /** Water absent from the Arc, or off today. */
     WATER_OFF,
@@ -43,29 +31,12 @@ internal enum class WaterWidgetState {
     COMPLETED,
     ENDED,
 
-    /** No snapshot, or one that isn't the contract. */
+    /** No snapshot, one that isn't the contract, or one the interactive build withdrew (H9). */
     UNAVAILABLE,
 }
 
 /**
- * What a "+1 glass" of one render carries (§ 6.5, H1): the render's
- * session, generation date, today's render version and its token. The
- * instance id is added per instance ([command]).
- */
-internal data class WaterAction(
-    val sessionId: Long,
-    val date: LocalDate,
-    val value: Int,
-    val stamp: Long,
-    val renderToken: String,
-    /** TalkBack's label for the button: "Log one glass of water, 3 of 8 today". */
-    val description: String,
-) {
-    fun command(widgetId: Int) = WidgetCommand(widgetId, sessionId, date, value, stamp, renderToken)
-}
-
-/**
- * One render of the Quick Hydration widget, before fitting it to a size.
+ * One render of the NextRep Water widget, before fitting it to a size.
  * Every word is fixed or a number: never a habit title, an Arc title, a
  * token, a stamp or an id.
  */
@@ -82,8 +53,8 @@ internal data class WaterWidgetContent(
     /** Today's stored value and effective target, for the bar; null where no count is shown. */
     val value: Int? = null,
     val target: Int? = null,
-    /** The "+1 glass" button; null hides it. */
-    val action: WaterAction? = null,
+    /** "Open Water" is offered: today's count is shown, so today's Water card exists in NextRep. */
+    val openWater: Boolean = false,
 ) {
     /** One spoken summary of the widget (the area that opens NextRep). */
     val description: String
@@ -92,31 +63,24 @@ internal data class WaterWidgetContent(
 }
 
 /**
- * Picks what the Quick Hydration widget shows from the snapshot, the
- * marker, the process's notice and whether this instance is logging.
- * Kotlin computes no progress: the value, the effective target, Minimum
- * Day and "reached" are Dart's, from storage.
+ * Picks what the NextRep Water widget shows from the snapshot and the
+ * marker. Kotlin computes no progress: the value, the effective target,
+ * Minimum Day and "reached" are Dart's, from storage.
  *
- * "+1 glass" ([WaterWidgetContent.action]) only when every § 6.2 / prompt
- * § 9 condition holds: a valid snapshot, not withdrawn (H9), generated
- * today, with an entry for today, the home Arc active, today a challenge
- * date the Arc participates in (counted), Water on today, today's Water
- * stamped, a valid token, no marker, and the value below the target. This
- * decides only what is drawn: the receiver and the coordinator check
- * every command again from durable state (H2, H10), and the transaction
- * checks it again (H7, H8).
+ * "Open Water" ([WaterWidgetContent.openWater]) is offered only beside
+ * today's count, reached or not: an active Arc, today a challenge date,
+ * Water among today's habits, and no marker. It only opens NextRep, which
+ * resolves everything again from storage. A snapshot's `renderToken`
+ * (interactive builds wrote one) is never read.
  */
 internal object QuickHydrationPresenter {
     const val LABEL = "Water"
-    const val BUTTON = "+1 glass"
+    const val BUTTON = "Open Water"
+    const val SPOKEN_BUTTON = "Open Water in NextRep"
     const val SPOKEN_NAME = "NextRep Water"
 
     const val WATER_OFF = "Water isn't in today's habits"
     const val UNCERTAIN = "Open NextRep to check today's Water"
-    const val LOGGED_NOT_REFRESHED = "Glass logged · Open NextRep to refresh"
-    const val FAILED = "Couldn't log a glass · Open NextRep"
-    const val NEEDS_UPDATE = "Open NextRep to finish updating"
-    const val LOGGING = "Logging…"
     const val OPEN = "Open NextRep"
     const val STALE = "Open NextRep to update"
     const val NO_ARC = "No Arc yet · Open NextRep"
@@ -128,25 +92,9 @@ internal object QuickHydrationPresenter {
     const val GOAL_REACHED = "Goal reached"
     const val MINIMUM_DAY = "Minimum Day"
 
-    private val TOKEN = Regex("^[A-Za-z0-9_-]{22}$")
-
-    fun present(
-        read: SnapshotRead,
-        marker: MarkerState,
-        today: LocalDate,
-        notice: WaterNotice?,
-        logging: Boolean,
-    ): WaterWidgetContent {
-        val snapshot = (read as? SnapshotRead.Valid)?.snapshot
+    fun present(read: SnapshotRead, marker: MarkerState, today: LocalDate): WaterWidgetContent {
+        val snapshot = (read as? SnapshotRead.Valid)?.snapshot?.takeUnless { it.needsUpdate }
             ?: return message(WaterWidgetState.UNAVAILABLE, OPEN, null)
-        if (snapshot.needsUpdate) return message(WaterWidgetState.NEEDS_UPDATE, NEEDS_UPDATE, null)
-        val generatedToday = snapshot.generatedOn == today
-        // The tapped instance until its job ends or passes the soft deadline.
-        // Never a count: the outcome isn't known yet.
-        if (logging) return message(WaterWidgetState.LOGGING, LOGGING, today)
-        if (generatedToday && notice == WaterNotice.LOGGED_NOT_REFRESHED) {
-            return message(WaterWidgetState.LOGGED_NOT_REFRESHED, LOGGED_NOT_REFRESHED, today)
-        }
         val stale = WaterWidgetContent(
             state = WaterWidgetState.STALE,
             status = listOf(STALE),
@@ -179,8 +127,7 @@ internal object QuickHydrationPresenter {
         val water = day.water ?: return message(WaterWidgetState.WATER_OFF, WATER_OFF, today)
         // Any marker, whatever its date (13E1): today's Water is uncertain.
         if (marker.makesTodayUncertain) return message(WaterWidgetState.UNCERTAIN, UNCERTAIN, today)
-        if (generatedToday && notice == WaterNotice.FAILED) return message(WaterWidgetState.FAILED, FAILED, today)
-        return counted(snapshot, day, water, today, generatedToday)
+        return counted(snapshot, day, water, today)
     }
 
     private fun counted(
@@ -188,7 +135,6 @@ internal object QuickHydrationPresenter {
         day: ArcSnapshot.Day,
         water: ArcSnapshot.Water,
         today: LocalDate,
-        generatedToday: Boolean,
     ): WaterWidgetContent {
         val v = water.value
         val t = water.target
@@ -211,23 +157,9 @@ internal object QuickHydrationPresenter {
             GOAL_REACHED.takeIf { reached },
             MINIMUM_DAY.takeIf { minimum },
         ).joinToString(". ")
-        val token = snapshot.renderToken
-        val stamp = water.stamp
-        val action = if (
-            generatedToday &&
-            snapshot.home == ArcSnapshot.Home.ACTIVE &&
-            snapshot.sessionId != null &&
-            stamp != null &&
-            token != null && TOKEN.matches(token) &&
-            !reached
-        ) {
-            WaterAction(snapshot.sessionId, today, v, stamp, token, "Log one glass of water, $v of $t today")
-        } else {
-            null
-        }
         val state = when {
             reached -> WaterWidgetState.GOAL_REACHED
-            !generatedToday -> WaterWidgetState.DISPLAY_ONLY
+            snapshot.generatedOn != today -> WaterWidgetState.DISPLAY_ONLY
             minimum -> WaterWidgetState.MINIMUM_DAY
             else -> WaterWidgetState.ACTIVE
         }
@@ -240,7 +172,7 @@ internal object QuickHydrationPresenter {
             spokenDate = ArcDates.short(today),
             value = v,
             target = t,
-            action = action,
+            openWater = snapshot.home == ArcSnapshot.Home.ACTIVE,
         )
     }
 
@@ -274,6 +206,8 @@ internal data class WaterStyle(
     val showMark: Boolean,
     /** The bar is allowed (it is drawn only where it has room). */
     val showBar: Boolean,
+    /** "Water" is written; without it the mark stands for it ([WaterWidgetSizing.SMALLEST_MARK] only). */
+    val showLabel: Boolean = true,
 )
 
 /**
@@ -295,28 +229,29 @@ internal data class WaterFit(
      */
     val dateInline: Boolean,
     val showBar: Boolean,
-    /** The "+1 glass" button is drawn (the content offers it, and it fits with every essential). */
+    /** "Open Water" is drawn (the content offers it, and it fits with every essential). */
     val showButton: Boolean,
     /**
-     * The content offers "+1" but this size can't draw it with the count,
-     * the date and the label at the user's text scale: the read-only
-     * fallback (no button; the widget opens NextRep). Pending owner
-     * approval (E3-G2): never a shrunken button.
+     * The content offers "Open Water" but this size can't draw it with the
+     * count, the date and the label at the user's text scale: no button,
+     * and the whole widget opens NextRep. Never a shrunken button.
      */
     val actionWithheld: Boolean,
     /** Every essential (label, status, date) is shown in full. False only in the last resort. */
     val complete: Boolean,
+    /** One row only: the date ends [status] ("3 / 8 · 8 Dec") and has no place of its own. */
+    val dateInStatus: Boolean = false,
 )
 
 /**
- * Measured fitting for the two Quick Hydration layouts.
+ * Measured fitting for the two NextRep Water layouts.
  *
  * At larger text the decoration goes first (the bar, then the mark), then
  * the style tightens, then the wording shortens; the label, the count or
  * the state's words, and the date are kept. The button is never shrunk
  * below 48 × 48 dp and is never drawn without the essentials beside it:
- * where it can't be, the action is withheld (read only) rather than
- * squeezed.
+ * where it can't be, it is withheld (the whole widget still opens NextRep)
+ * rather than squeezed.
  */
 internal object WaterWidgetSizing {
     const val BUTTON_MIN_DP = 48f
@@ -339,35 +274,74 @@ internal object WaterWidgetSizing {
         WaterStyle(13f, 12f, 12f, 13f, 8f, 4f, showMark = false, showBar = false),
     )
 
+    /** Tried without the button, only when no other style shows every essential. */
+    val SMALLEST = WaterStyle(12f, 12f, 12f, 12f, 8f, 4f, showMark = false, showBar = false)
+    val SMALLEST_MARK = SMALLEST.copy(showMark = true, showLabel = false)
+
     fun buttonWidth(m: TextMetrics, sp: Float): Float =
         max(BUTTON_MIN_DP, m.width(QuickHydrationPresenter.BUTTON, sp, true) * SLACK + 2 * BUTTON_PADDING_H_DP)
 
     fun fit(content: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics): WaterFit {
-        if (content.action != null) {
+        if (content.openWater) {
             place(content, widthDp, heightDp, m, button = true)?.let { return it }
         }
-        place(content, widthDp, heightDp, m, button = false)?.let {
-            return it.copy(actionWithheld = content.action != null)
-        }
+        val withheld = place(content, widthDp, heightDp, m, button = false) ?: smallest(content, widthDp, heightDp, m)
+        withheld?.let { return it.copy(actionWithheld = content.openWater) }
         // Last resort: the most compact style, the shortest wording, the
-        // status ellipsized, never blank.
+        // status ellipsized, never blank. A date only if it fits whole.
+        val style = SMALLEST
+        val beside = widthDp - 2 * style.paddingH - labelWidth(m, style) - GAP_DP
         return WaterFit(
             layout = WaterLayout.WIDE,
-            style = STYLES.last(),
+            style = style,
             status = content.status.last(),
             statusLines = MAX_STATUS_LINES,
             statusInline = false,
-            date = content.dateShort,
+            date = content.dateShort?.takeIf { m.width(it, style.dateSp, false) * SLACK <= beside },
             dateInline = true,
             showBar = false,
             showButton = false,
-            actionWithheld = content.action != null,
+            actionWithheld = content.openWater,
             complete = false,
         )
     }
 
-    private fun place(content: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics, button: Boolean): WaterFit? {
-        for (style in STYLES) {
+    /**
+     * No ordinary style fits (2 × 1 at the largest text): 12 sp throughout,
+     * then the count without its extra words, then the mark in place of
+     * "Water". The count and the whole date stay (13I-B: "29 Dec" wrapped
+     * and read "29"). TalkBack still reads everything.
+     */
+    private fun smallest(content: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics): WaterFit? {
+        fun at(c: WaterWidgetContent, style: WaterStyle) = place(c, widthDp, heightDp, m, button = false, styles = listOf(style))
+        at(content, SMALLEST)?.let { return it }
+        if (content.value == null || content.target == null) return null
+        val count = content.copy(status = listOf("${content.value}\u00A0/\u00A0${content.target}"))
+        return at(count, SMALLEST) ?: at(count, SMALLEST_MARK) ?: oneRow(count, widthDp, heightDp, m)
+    }
+
+    /** Too low for two rows (a landscape 2 × 1 at the largest text): "Water", the count and the date on one. */
+    private fun oneRow(c: WaterWidgetContent, widthDp: Float, heightDp: Float, m: TextMetrics): WaterFit? {
+        val style = SMALLEST
+        val date = c.dateShort ?: return null
+        val status = "${c.status.single()} · ${date.replace(' ', '\u00A0')}"
+        val used = labelWidth(m, style) + GAP_DP + m.width(status, style.statusSp, false) * SLACK
+        if (used > widthDp - 2 * style.paddingH || m.lineHeight(style.labelSp) > heightDp - 2 * style.paddingV) return null
+        return WaterFit(
+            WaterLayout.NARROW, style, status, statusLines = 1, statusInline = true, date = date, dateInline = true,
+            showBar = false, showButton = false, actionWithheld = false, complete = true, dateInStatus = true,
+        )
+    }
+
+    private fun place(
+        content: WaterWidgetContent,
+        widthDp: Float,
+        heightDp: Float,
+        m: TextMetrics,
+        button: Boolean,
+        styles: List<WaterStyle> = STYLES,
+    ): WaterFit? {
+        for (style in styles) {
             for (layout in WaterLayout.values()) {
                 val fit = when (layout) {
                     WaterLayout.WIDE -> wide(content, style, widthDp, heightDp, m, button)
@@ -383,7 +357,8 @@ internal object WaterWidgetSizing {
         listOfNotNull(content.date, content.dateShort).distinct().ifEmpty { listOf(null) }
 
     private fun labelWidth(m: TextMetrics, style: WaterStyle) =
-        m.width(QuickHydrationPresenter.LABEL, style.labelSp, true) * SLACK + (if (style.showMark) MARK_DP else 0f)
+        (if (style.showLabel) m.width(QuickHydrationPresenter.LABEL, style.labelSp, true) * SLACK else 0f) +
+            (if (style.showMark) MARK_DP else 0f)
 
     /** A TextView of [lines] lines at [sp], with its font padding. */
     private fun height(m: TextMetrics, sp: Float, lines: Int) = m.lineHeight(sp) + (lines - 1) * m.lineStep(sp)
@@ -424,7 +399,7 @@ internal object WaterWidgetSizing {
         val buttonRoom = if (button) buttonWidth(m, style.buttonSp) else 0f
         // The bottom row always lays out the bar (invisible when not drawn)
         // with its start margin, so that margin is taken whether or not the
-        // bar shows (13E3 review, F4: "+1" was squeezed by 8 dp beside the
+        // bar shows (13E3 review, F4: the button was squeezed by 8 dp beside the
         // full date at 2 × 1).
         val rowFixed = GAP_DP + if (button) BUTTON_GAP_DP + buttonRoom else 0f
         if (rowFixed > inner) return null

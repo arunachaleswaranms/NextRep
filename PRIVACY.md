@@ -4,7 +4,8 @@ _Last updated: 30 November 2026 (NextRep 1.3.0, published on 30 November
 2026: pauses, Arcs ended early and completion-sound settings, with no new
 permission or network request). Applies to NextRep 1.3.0; to 1.2.0, which
 adds Hydration Coach, Focus Guard and a manual update check; and to the
-earlier 1.0.0 and 1.1.0 (Winter Arc)._
+earlier 1.0.0 and 1.1.0 (Winter Arc). The two sections marked 1.4.0 describe
+the release candidate, which isn't published yet._
 
 NextRep is a local-first app that works offline. Everything you put into it
 stays on your device, in the app's own storage, unless you choose to move
@@ -27,7 +28,7 @@ In short:
 access at all: their Android APKs don't request the `INTERNET` permission.
 NextRep 1.2.0 requests `INTERNET` for the manual update check, and for
 nothing else. NextRep 1.3.0 requests exactly the same permissions as 1.2.0
-and adds no network request.
+and adds no network request. Neither does 1.4.0, which isn't published yet.
 
 This page describes what the app actually does, as built. It applies to
 the official Android APKs published on this repository's GitHub Releases
@@ -278,7 +279,7 @@ streamed or uploaded, and nothing about the sounds leaves your device.
   order, saved setup, Pause and Resume, Restart and deletion): they all
   work on data already on your device.
 
-## Arc Progress home-screen widget (Android, in development for 1.4.0)
+## Arc Progress home-screen widget (Android, from 1.4.0, not published yet)
 
 Not in any published release yet. If you add the Arc Progress widget to
 your home screen:
@@ -306,46 +307,33 @@ your home screen:
 - **Nothing is sent:** no network request, analytics or new permission
   comes with the widget.
 
-## Quick Hydration home-screen widget (Android, in development for 1.4.0)
+## NextRep Water home-screen widget (Android, from 1.4.0, not published yet)
 
-Not in any published release yet. If you add the Quick Hydration widget:
+Not in any published release yet. If you add the NextRep Water widget:
 
 - **What it shows:** "Water", today's glasses and goal ("3 / 8 glasses"),
   a Minimum Day or goal note, and the date. **No** other habit, habit name,
   Journal entry, mood, XP, level or streak. Home screen only, never the
-  lock screen: anyone who can see your home screen can read it, and
-  anyone holding your unlocked phone can tap "+1 glass".
-- **What it can change:** one thing only: adding one glass of Water to
-  today, through the same save as Today's "+". It can't remove a glass,
-  change another habit, or touch settings, backups or the Journal.
-- **Where its data lives:** the same private, no-backup `widgets/` folder
-  as the Arc Progress widget: `snapshot.json`, now also holding a random
-  one-time code for the button (not tied to you or your device), and,
-  only while a tap is being saved, a short `command.json` note so NextRep
-  never counts a tap twice. Both are excluded from Android's device backup
-  and device-to-device transfer, are not part of backups you export, and
-  are removed by clearing the app's data or uninstalling.
-- **Who can send a tap:** only your launcher, through the widget's own
-  button. The part of NextRep that receives taps isn't reachable by other
-  apps or by adb commands, and taps that don't match what the widget is
-  showing are ignored.
-- **Reminders:** after a glass, Hydration Coach re-plans exactly as if you
-  had logged it in the app.
+  lock screen: anyone who can see your home screen can read it.
+- **Read-only:** it can't log Water or change anything. **Open Water**
+  opens NextRep on Today at your Water card; the rest of the widget opens
+  NextRep.
+- **Where its data lives:** the same private, no-backup snapshot file as
+  the Arc Progress widget. It stores nothing of its own.
+- **Other apps:** another app can ask Android to open NextRep on Today, as
+  it can open any app. It can't log or change anything that way, and
+  NextRep ignores whatever else it sends along.
 - **Nothing is sent:** no network request, analytics or new permission
   comes with the widget.
 
-**What has been checked so far (Phase 13H, before any release):** on
-Android emulators (Android 7.0, 8.0, 12, 14 and 16) with a minified build:
-both widgets declare the home screen only; their files stay out of
-Android's device backup; NextRep's network traffic was zero; taps from
-the shell or another app were never delivered; and a tap never logged
-more than one glass, including after Force stop, data clearing and
-injected crashes. **On a OnePlus phone (OxygenOS 16), with a separate
-test copy of the app:** the lock screen's widget picker does not offer
-NextRep's widgets, nothing from NextRep appeared on the locked screen,
-the widgets lived only on the home screen, and the test copy used no
-network. Whether the "+1 glass" button ships in v1.4.0 is still the
-owner's decision (a version that only opens NextRep is the fallback).
+**What has been checked so far (before any release):** Phase 13H checked
+on Android emulators, and on a OnePlus phone (OxygenOS 16) with a separate
+test copy of the app, that the lock screen doesn't offer NextRep's widgets
+and that they used no network. Those checks were made with an earlier
+version of the Water widget, which could also log a glass. That version
+isn't part of v1.4.0. The new one was checked on emulators in Phase 13I
+([docs/PHASE_13I_QUALIFICATION.md](docs/PHASE_13I_QUALIFICATION.md)), not
+yet on a phone.
 
 ## Permissions (Android release build)
 

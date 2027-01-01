@@ -4,8 +4,8 @@ Planned in Phase 13A ([PHASE_13A.md](PHASE_13A.md)). Feature rules are in
 [UI_UX_V1_4_SPEC.md](UI_UX_V1_4_SPEC.md),
 [ANDROID_WIDGET_SPEC.md](ANDROID_WIDGET_SPEC.md) and
 [WEEKLY_FOCUS_SPEC.md](WEEKLY_FOCUS_SPEC.md). This roadmap is a plan.
-**v1.4.0 is not released and no implementation phase is authorized.** The
-published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
+**v1.4.0 is not released.** Its features are built and frozen; release
+qualification is in Phase 13I, checkpoint by checkpoint. The published release is v1.3.0 (`1.3.0+4`, tag `v1.3.0` on `bba684b`).
 
 **Status of this revision:** everything below is **proposed**.
 Revision 2 applies the independent review's corrections F1–F4
@@ -401,6 +401,18 @@ not production qualification:
 
 ### 13I: v1.4.0 release qualification
 
+**Status: checkpoints 13I-A to 13I-D and the planning of 13I-E are accepted.
+Phone session A ran on 2 January 2027: P-01 and P-03 passed, P-02 failed on a
+button's size
+([results](PHASE_13I_QUALIFICATION.md#18-session-a-on-the-phone-2-january-2027)).
+The other phone checks are only planned
+([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md)).** The read-only "Open Water" widget is
+implemented and the interactive one removed; Open Water never discards
+unsaved input; reminders are scheduled before obsolete ones are cancelled.
+H5, R-W11, what remains of R-W6, the update check on Android 7.0 and Focus
+Guard's late background check are accepted as documented limitations. The
+version is `1.4.0+5`. The remaining phone checks, Gate 13I and Gate P are open: see [PHASE_13I.md](PHASE_13I.md).
+
 - Version bump to **`1.4.0+5`** (the only phase that changes it).
 - Full automated suite, JVM tests, focused suites; format and analyze
   clean.
@@ -409,8 +421,8 @@ not production qualification:
   `65b70cd096d1bbf2c0f50ee02f4b55974625cc4cdbead739225f0675afc8f0ba`;
   package `com.nextrep.nextrep`.
 - Exact permission audit: **the same 7 permissions**. Component audit:
-  the 19 v1.3.0 components **plus exactly** the widget components
-  approved at Gate 13E1, each with its exported flag.
+  the 19 v1.3.0 components **plus exactly** the two widget providers
+  (OW-2): 21, 4 exported.
 - Interactive logging is in the candidate only if every Q criterion is
   PASS at its release stage with no open security, data-integrity or
   privacy item; otherwise the candidate carries the "Open Water"
@@ -423,7 +435,9 @@ not production qualification:
   with synthetic data (a real v7 → v8 migration if 13F shipped, else no
   migration and every table byte-identical).
 - Physical OnePlus signed in-place upgrade only after explicit owner
-  authorization.
+  authorization. The rehearsal above is mandatory by itself and doesn't
+  depend on it; which phone and whose data is an open owner decision
+  ([PHASE_13I_PLANS.md § 4](PHASE_13I_PLANS.md#4-the-signed-upgrade-what-is-owed-and-on-whose-phone-p-16)).
 - Release notes `docs/releases/v1.4.0.md`; README, CHANGELOG, PRIVACY,
   DIRECT_DISTRIBUTION, RELEASE_CHECKLIST, PROJECT_STATE.
 - Independent PR review → owner merge → **separate publication

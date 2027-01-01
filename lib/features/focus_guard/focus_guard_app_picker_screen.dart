@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/draft_guard.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
 import '../../core/errors/app_failure.dart';
@@ -26,7 +28,22 @@ class FocusGuardAppPickerScreen extends ConsumerStatefulWidget {
 }
 
 class _FocusGuardAppPickerScreenState
-    extends ConsumerState<FocusGuardAppPickerScreen> {
+    extends ConsumerState<FocusGuardAppPickerScreen>
+    with KeepsDraft {
+  @override
+  bool get unsaved =>
+      _saving ||
+      (_selected != null &&
+          !listEquals(
+            _selected,
+            ref
+                .read(focusGuardSettingsProvider)
+                .value
+                ?.status
+                .settings
+                .selectedPackages,
+          ));
+
   final _search = TextEditingController();
 
   /// The selection being edited, in the order it will be saved. Null until

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/draft_guard.dart';
 import '../../app/router/app_router.dart';
 import '../../app/theme/winter_tokens.dart';
 import '../../core/errors/action_result.dart';
@@ -34,7 +35,10 @@ class NewArcScreen extends ConsumerStatefulWidget {
   ConsumerState<NewArcScreen> createState() => _NewArcScreenState();
 }
 
-class _NewArcScreenState extends ConsumerState<NewArcScreen> {
+class _NewArcScreenState extends ConsumerState<NewArcScreen> with KeepsDraft {
+  @override
+  bool get unsaved => _kind != null;
+
   /// The kind picked in step 1; null while choosing it.
   ArcKind? _kind;
 

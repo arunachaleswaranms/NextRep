@@ -15,6 +15,7 @@ internal class RobotoMetrics(
 ) : TextMetrics {
     private fun advance(c: Char, bold: Boolean): Float = when {
         c.code in 32..126 -> (if (bold) BOLD else REGULAR)[c.code - 32]
+        c == '\u00A0' -> if (bold) 0.249f else 0.248f // as the space
         c == '·' -> if (bold) 0.301f else 0.261f
         else -> 0.7f // ✓ and anything else: a wide fallback glyph
     }

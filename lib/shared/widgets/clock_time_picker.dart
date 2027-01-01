@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/draft_guard.dart';
 import '../../app/theme/winter_text.dart';
 import '../../app/theme/winter_tokens.dart';
 
@@ -17,6 +18,9 @@ import '../../app/theme/winter_tokens.dart';
 /// Without one, the dial shows Material's own ("Select time", or "Enter
 /// time" in its keyboard entry) and the compact picker shows Material's
 /// "Enter time", the heading Material gives typing a time.
+///
+/// An open picker keeps "Open Water" away, touched or not: the dial can't
+/// say whether a time is being chosen ([DraftWhileOpen]).
 ///
 /// Where Material's dial picker fits it is used, unchanged, with its
 /// keyboard toggle. Where it doesn't (a short landscape screen, a narrow
@@ -40,12 +44,14 @@ Future<TimeOfDay?> showClockTimePicker({
       context: context,
       initialTime: initialTime,
       helpText: heading,
-      builder: (context, child) => _KeyboardRoom(child: child!),
+      builder: (context, child) =>
+          DraftWhileOpen(child: _KeyboardRoom(child: child!)),
     ),
     ClockPickerMode.compact => showDialog<TimeOfDay>(
       context: context,
-      builder: (context) =>
-          CompactClockPicker(initialTime: initialTime, heading: heading),
+      builder: (context) => DraftWhileOpen(
+        child: CompactClockPicker(initialTime: initialTime, heading: heading),
+      ),
     ),
   };
 }
