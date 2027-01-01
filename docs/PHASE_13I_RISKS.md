@@ -2,7 +2,8 @@
 
 **Status: decided.** H5 and R-W11 are accepted limitations (28 December
 2026). R-W6 is corrected, and what remains of it is accepted (30 December
-2026): see the record below. After that comes the 13I-A investigation as
+2026): see the record below. Focus Guard's late background check is accepted
+(1 January 2027): [record](#focus-guards-late-check-accepted-1-january-2027). After that comes the 13I-A investigation as
 reviewed, when nothing was implemented.
 
 ## R-W6 acceptance record (30 December 2026)
@@ -375,6 +376,36 @@ A was recommended because the cause is outside NextRep, one optional button on
 one Android version is affected, and no data is involved.
 
 Evidence: `~/nextrep-qualification/13i/checkpoint-13i-c/09-signed-candidate/UPDATE_CHECK_API24.md`.
+
+## Focus Guard's late check (accepted 1 January 2027)
+
+**OWNER ACCEPTED DOCUMENTED LIMITATION. Not fixed.** Android decides when
+Focus Guard's background check runs, and can hold it back for a long time.
+
+- **What:** NextRep asks Android for a check about every 15 minutes. On
+  Android 7.0 it came every 15 minutes. On Android 16 one check due at 10:51
+  hadn't run at 11:56; it ran when NextRep was opened. Another, due at 12:11,
+  hadn't run at 12:46.
+- **Is it new in v1.4.0?** No. The published v1.3.0 on the same Android 16
+  image was late in the same way: due at 10:50, not run at 11:37. The check's
+  code and its library are the same in both. On the owner's OnePlus the check
+  waited until NextRep was opened, which was accepted for v1.3.0.
+- **What a person notices:** the one reminder a day can come late, mostly
+  while NextRep is closed. In the cases we saw it came after NextRep was
+  opened. **We don't claim that opening always brings it at once.**
+- **What isn't affected:** the apps and the budget chosen, the measured time,
+  and the rest of NextRep.
+- **Why it stays:** an exact time would need exact alarms, a service that
+  always runs, or an exception from battery saving. Focus Guard was designed
+  to do without them, and nothing was changed.
+- **What is still owed:** the live check on a phone (P-07, 13H-RC-37) is
+  **NOT RUN**. A late reminder can be accepted there; one that never comes,
+  comes twice or counts the wrong app can't
+  ([runbook](PHASE_13I_PHYSICAL_RUNBOOK.md#p-07-focus-guard-live)).
+
+**In the release notes:** "Android’s background and battery restrictions can delay Focus Guard reminders, especially when NextRep is closed. Focus Guard is a gentle reminder, not an app blocker or a real-time enforcement tool."
+
+Evidence: [PHASE_13I_QUALIFICATION.md § 16.7](PHASE_13I_QUALIFICATION.md#167-what-this-doesnt-show).
 
 ## The Phase 6 test's own failures (found 30 and 31 December 2026)
 

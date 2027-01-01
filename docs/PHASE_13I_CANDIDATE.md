@@ -3,6 +3,10 @@
 **Status: Production-signed local candidate. Not published. Remaining
 physical requirements, Gate 13I and Gate P still pending.**
 
+The owner accepted this candidate's checkpoint (13I-C) and its signed upgrade
+on emulators (13I-D) on 1 January 2027. On the same day its checksum, size,
+signer, package and version were read again and are as below.
+
 There is no v1.4.0 tag, download or GitHub Release. The signed file exists
 only on the signing Mac and isn't in this repository, its pull request or
 its CI.
@@ -147,7 +151,8 @@ changed since 13H. **The comparison itself never ran in the signed file**, and
   then needs a new freeze, two new builds and the signed checks again.
 - **The merge will be a new commit.** At Gate 13I its build files must be
   compared with this frozen source, and a rebuild, in the same folder, must
-  give the same bytes. If either differs, this file must not be published.
+  give the same bytes. If either differs, this file must not be published. The
+  steps: [PHASE_13I_PLANS.md § 5.1](PHASE_13I_PLANS.md#51-the-merge-and-the-link-to-the-signed-file-rel-source-link).
 - **The unreliable test (§ 2)** was corrected in `edb2bcf`, as the owner
   decided. It isn't in the app, and build C gave the same file.
 - **The published v1.3.0 was the baseline for 13I-D**, kept on the Mac apart

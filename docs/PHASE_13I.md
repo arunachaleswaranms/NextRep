@@ -1,23 +1,20 @@
 # Phase 13I: v1.4.0 release qualification
 
-**Status: checkpoints 13I-A, 13I-B and 13I-C and the A11Y-1 correction are
-accepted, 13I-C on conditions that are now met. Checkpoint 13I-D, the signed
-upgrade from the published v1.3.0 on emulators, is done and waits for
-independent review: [what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027).** Open Water, the reminder correction (R-W6) and
-the approved wording are implemented and qualified on emulators:
-[PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md). What still blocks
-the release: [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md). The version
-is `1.4.0+5`. No phone, tag or release was touched. Phase 13I is **not ready
-to merge or release**.
+**Status: checkpoints 13I-A to 13I-D are accepted. Checkpoint 13I-E is
+planned only: the phone checks are written down, none was run, and each
+waits for the owner's authorization.** The signed candidate `1.4.0+5` is
+unchanged, local and not published. What still blocks the release:
+[PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md). No phone, tag or
+release was touched. Phase 13I is **not ready to merge or release**.
 
 | Checkpoint | State |
 |---|---|
 | 13I-A, preflight and proposals | accepted; the owner's answers are in [PHASE_13I_OWNER_DECISIONS.md](PHASE_13I_OWNER_DECISIONS.md) § 0 |
 | 13I-B, implementation and pre-signing qualification | accepted by the owner on 31 December 2026: [PHASE_13I_QUALIFICATION.md](PHASE_13I_QUALIFICATION.md), [PHASE_13I_CHANGES.md](PHASE_13I_CHANGES.md), [PHASE_13I_RELEASE_MATRIX.md](PHASE_13I_RELEASE_MATRIX.md) |
 | A11Y-1, before signing | accepted by the owner on 31 December 2026: [the finding](PHASE_13I_RISKS.md#a11y-1-a-flutter-accessibility-error-behind-the-keyboard-found-30-december-2026), [what was run](PHASE_13I_QUALIFICATION.md#12-before-signing-a11y-1) |
-| 13I-C, version and signed candidate | accepted by the owner on 1 January 2027, on conditions, all met ([closure](PHASE_13I_QUALIFICATION.md#15-closing-checkpoint-13i-c-1-january-2027)): [the candidate](PHASE_13I_CANDIDATE.md), [what was run](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze). It is local and not published |
-| 13I-D, signed upgrade on emulators | done on 1 January 2027, waiting for independent review: [what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027) |
-| 13I-E | not started, not authorized |
+| 13I-C, version and signed candidate | accepted by the owner on 1 January 2027, on conditions, all met, and the closure accepted the same day ([closure](PHASE_13I_QUALIFICATION.md#15-closing-checkpoint-13i-c-1-january-2027)): [the candidate](PHASE_13I_CANDIDATE.md), [what was run](PHASE_13I_QUALIFICATION.md#13-checkpoint-13i-c-before-the-freeze). It is local and not published |
+| 13I-D, signed upgrade on emulators | accepted by the owner on 1 January 2027: [what was run](PHASE_13I_QUALIFICATION.md#16-checkpoint-13i-d-the-signed-upgrade-1-january-2027) |
+| 13I-E, phone checks and the gates | **planned, 1 January 2027; running them isn't authorized**: [the runbook](PHASE_13I_PHYSICAL_RUNBOOK.md), [Gate 13I](PHASE_13I_PLANS.md#5-gate-13i-what-it-needs), [Gate P](PHASE_13I_PLANS.md#6-gate-p-publication) |
 
 The rest of this page is the 13I-A record, kept as it was reviewed.
 
